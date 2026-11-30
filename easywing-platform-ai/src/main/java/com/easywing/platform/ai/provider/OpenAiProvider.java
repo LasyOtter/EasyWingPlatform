@@ -5,9 +5,11 @@ import com.easywing.platform.ai.model.ChatCompletionRequest;
 import com.easywing.platform.ai.model.ChatCompletionResponse;
 import com.easywing.platform.ai.model.ChatMessage;
 import com.easywing.platform.ai.model.ModelInfo;
+import com.easywing.platform.ai.model.OpenAiToolCall;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,6 +147,7 @@ public class OpenAiProvider extends AbstractAiProvider {
         if (request.getMaxTokens() > 0) {
             body.put("max_tokens", request.getMaxTokens());
         }
+        applyTools(body, request);
 
         return webClient
                 .post()
@@ -316,6 +319,52 @@ public class OpenAiProvider extends AbstractAiProvider {
         return messages.stream().map(OpenAiContentFormatter::message).toList();
     }
 
+    /**
+     * 将工具定义与工具选择策略写入请求体。
+     * <p>
+     * 仅在 {@link ChatCompletionRequest#getTools()} 非空时生效；无工具的普通对话不携带这两个字段，
+     * 避免向不支持 Function Calling 的端点发送未知参数。
+     */
+    private void applyTools(Map<String, Object> body, ChatCompletionRequest request) {
+        if (request.getTools() != null && !request.getTools().isEmpty()) {
+            body.put("tools", request.getTools());
+            body.put("tool_choice", request.getToolChoice() != null ? request.getToolChoice() : "auto");
+        }
+    }
+
+    /**
+     * 解析响应消息中的 {@code tool_calls} 数组；缺失或格式异常时返回 {@code null}。
+     */
+    private List<OpenAiToolCall> parseToolCalls(JsonNode message) {
+        JsonNode toolCallsNode = message.get("tool_calls");
+        if (toolCallsNode == null || !toolCallsNode.isArray() || toolCallsNode.isEmpty()) {
+            return null;
+        }
+        try {
+            List<OpenAiToolCall> toolCalls = new ArrayList<>();
+            for (JsonNode toolCallNode : toolCallsNode) {
+                JsonNode functionNode = toolCallNode.get("function");
+                if (functionNode == null) {
+                    continue;
+                }
+                toolCalls.add(OpenAiToolCall.builder()
+                        .id(toolCallNode.has("id") ? toolCallNode.get("id").asText() : null)
+                        .type(toolCallNode.has("type") ? toolCallNode.get("type").asText() : "function")
+                        .function(OpenAiToolCall.FunctionCall.builder()
+                                .name(functionNode.has("name") ? functionNode.get("name").asText() : null)
+                                .arguments(functionNode.has("arguments")
+                                        ? functionNode.get("arguments").asText()
+                                        : "")
+                                .build())
+                        .build());
+            }
+            return toolCalls.isEmpty() ? null : toolCalls;
+        } catch (Exception e) {
+            log.warn("Failed to parse tool_calls: {}", e.getMessage());
+            return null;
+        }
+    }
+
     private ChatCompletionResponse parseResponse(String json, String defaultModel) {
         if (json == null || json.isEmpty()) {
             return ChatCompletionResponse.builder()
@@ -356,6 +405,7 @@ public class OpenAiProvider extends AbstractAiProvider {
             ChatMessage assistantMessage = ChatMessage.builder()
                     .role(message.has("role") ? message.get("role").asText() : "assistant")
                     .content(content)
+                    .toolCalls(parseToolCalls(message))
                     .build();
 
             ChatCompletionResponse.Usage usage = null;
