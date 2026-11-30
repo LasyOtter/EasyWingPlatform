@@ -57,7 +57,7 @@ jobs:
             ${{ runner.os }}-maven-
 
       - name: Build Native Image
-        run: mvn clean package -Pnative -DskipTests -B --no-transfer-progress
+        run: ./mvnw clean package -Pnative -DskipTests -B --no-transfer-progress
 
       - name: Upload Native Image artifacts
         uses: actions/upload-artifact@v4
@@ -96,7 +96,7 @@ jobs:
             ${{ runner.os }}-maven-
 
       - name: Build Native Image
-        run: mvn clean package -Pnative -DskipTests -B --no-transfer-progress
+        run: ./mvnw clean package -Pnative -DskipTests -B --no-transfer-progress
 
       - name: Upload Native Image artifacts
         uses: actions/upload-artifact@v4

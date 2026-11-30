@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(prefix = "easywing.ai.agent", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "easywing.langchain4j.agent", name = "enabled", havingValue = "true")
 public class AgentAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(AgentAutoConfiguration.class);

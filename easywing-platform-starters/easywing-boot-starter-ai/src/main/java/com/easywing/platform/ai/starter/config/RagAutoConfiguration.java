@@ -35,7 +35,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(prefix = "easywing.ai.rag", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "easywing.langchain4j.rag", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class RagAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(RagAutoConfiguration.class);
@@ -81,7 +81,7 @@ public class RagAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.rag.document-loader", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.rag.document-loader", name = "enabled", havingValue = "true")
     @ConditionalOnMissingBean
     public List<Document> documents(AiProperties properties) {
         List<Document> documents = new ArrayList<>();

@@ -26,13 +26,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(prefix = "easywing.ai.chat-model", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "easywing.langchain4j.chat-model", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class ChatModelAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(ChatModelAutoConfiguration.class);
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.chat-model.openai", name = "api-key")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.chat-model.openai", name = "api-key")
     @ConditionalOnMissingBean
     public OpenAiChatModel openAiChatModel(AiProperties properties) {
         AiProperties.ChatModel.OpenAi config = properties.getChatModel().getOpenAi();
@@ -52,7 +52,7 @@ public class ChatModelAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.chat-model.deepseek", name = "api-key")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.chat-model.deepseek", name = "api-key")
     @ConditionalOnMissingBean(ChatModel.class)
     public OpenAiChatModel deepSeekChatModel(AiProperties properties) {
         AiProperties.ChatModel.DeepSeek config = properties.getChatModel().getDeepSeek();
@@ -69,7 +69,7 @@ public class ChatModelAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.chat-model.qwen", name = "api-key")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.chat-model.qwen", name = "api-key")
     @ConditionalOnMissingBean(ChatModel.class)
     public OpenAiChatModel qwenChatModel(AiProperties properties) {
         AiProperties.ChatModel.Qwen config = properties.getChatModel().getQwen();
@@ -84,7 +84,7 @@ public class ChatModelAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.chat-model.ollama", name = "base-url")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.chat-model.ollama", name = "base-url")
     @ConditionalOnMissingBean(ChatModel.class)
     public ChatModel ollamaChatModel(AiProperties properties) {
         AiProperties.ChatModel.Ollama config = properties.getChatModel().getOllama();

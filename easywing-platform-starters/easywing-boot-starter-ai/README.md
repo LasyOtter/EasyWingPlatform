@@ -33,7 +33,7 @@ EasyWing AI Starter 是一个基于 LangChain4j 的 Spring Boot 自动配置启�
 
 ```yaml
 easywing:
-  ai:
+  langchain4j:
     chat-model:
       enabled: true
       openai:
@@ -50,7 +50,7 @@ easywing:
 
 ```yaml
 easywing:
-  ai:
+  langchain4j:
     chat-model:
       enabled: true
       deepseek:
@@ -65,7 +65,7 @@ easywing:
 
 ```yaml
 easywing:
-  ai:
+  langchain4j:
     chat-model:
       enabled: true
       qwen:
@@ -88,7 +88,7 @@ easywing:
 
 ```yaml
 easywing:
-  ai:
+  langchain4j:
     chat-model:
       enabled: true
       ollama:
@@ -159,7 +159,7 @@ public class ChatService {
 
 ```yaml
 easywing:
-  ai:
+  langchain4j:
     rag:
       enabled: true
       document-loader:
@@ -228,7 +228,7 @@ public class WeatherTool {
 
 ```yaml
 easywing:
-  ai:
+  langchain4j:
     agent:
       enabled: true
       tools:
@@ -267,10 +267,10 @@ public class ToolExample {
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.enabled` | 是否启用 AI 功能 | `true` |
-| `easywing.ai.chat-model.enabled` | 是否启用聊天模型 | `true` |
-| `easywing.ai.rag.enabled` | 是否启用 RAG 功能 | `true` |
-| `easywing.ai.agent.enabled` | 是否启用 Agent 功能 | `false` |
+| `easywing.langchain4j.enabled` | 是否启用 AI 功能 | `true` |
+| `easywing.langchain4j.chat-model.enabled` | 是否启用聊天模型 | `true` |
+| `easywing.langchain4j.rag.enabled` | 是否启用 RAG 功能 | `true` |
+| `easywing.langchain4j.agent.enabled` | 是否启用 Agent 功能 | `false` |
 
 ### ChatModel 配置
 
@@ -278,79 +278,79 @@ public class ToolExample {
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.chat-model.openai.api-key` | OpenAI API Key | - |
-| `easywing.ai.chat-model.openai.model-name` | 模型名称 | `gpt-4o-mini` |
-| `easywing.ai.chat-model.openai.base-url` | API 基础 URL | `https://api.openai.com/v1` |
-| `easywing.ai.chat-model.openai.temperature` | 温度（创造性） | `0.7` |
-| `easywing.ai.chat-model.openai.max-tokens` | 最大 Token 数 | `4000` |
-| `easywing.ai.chat-model.openai.top-p` | Top-P 采样 | `1.0` |
-| `easywing.ai.chat-model.openai.timeout` | 超时时间 | `60s` |
-| `easywing.ai.chat-model.openai.log-requests` | 记录请求日志 | `false` |
-| `easywing.ai.chat-model.openai.log-responses` | 记录响应日志 | `false` |
+| `easywing.langchain4j.chat-model.openai.api-key` | OpenAI API Key | - |
+| `easywing.langchain4j.chat-model.openai.model-name` | 模型名称 | `gpt-4o-mini` |
+| `easywing.langchain4j.chat-model.openai.base-url` | API 基础 URL | `https://api.openai.com/v1` |
+| `easywing.langchain4j.chat-model.openai.temperature` | 温度（创造性） | `0.7` |
+| `easywing.langchain4j.chat-model.openai.max-tokens` | 最大 Token 数 | `4000` |
+| `easywing.langchain4j.chat-model.openai.top-p` | Top-P 采样 | `1.0` |
+| `easywing.langchain4j.chat-model.openai.timeout` | 超时时间 | `60s` |
+| `easywing.langchain4j.chat-model.openai.log-requests` | 记录请求日志 | `false` |
+| `easywing.langchain4j.chat-model.openai.log-responses` | 记录响应日志 | `false` |
 
 #### DeepSeek
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.chat-model.deepseek.api-key` | DeepSeek API Key | - |
-| `easywing.ai.chat-model.deepseek.model-name` | 模型名称 | `deepseek-chat` |
-| `easywing.ai.chat-model.deepseek.base-url` | API 基础 URL | `https://api.deepseek.com/v1` |
-| `easywing.ai.chat-model.deepseek.temperature` | 温度 | `0.7` |
-| `easywing.ai.chat-model.deepseek.max-tokens` | 最大 Token 数 | `4000` |
-| `easywing.ai.chat-model.deepseek.timeout` | 超时时间 | `60s` |
+| `easywing.langchain4j.chat-model.deepseek.api-key` | DeepSeek API Key | - |
+| `easywing.langchain4j.chat-model.deepseek.model-name` | 模型名称 | `deepseek-chat` |
+| `easywing.langchain4j.chat-model.deepseek.base-url` | API 基础 URL | `https://api.deepseek.com/v1` |
+| `easywing.langchain4j.chat-model.deepseek.temperature` | 温度 | `0.7` |
+| `easywing.langchain4j.chat-model.deepseek.max-tokens` | 最大 Token 数 | `4000` |
+| `easywing.langchain4j.chat-model.deepseek.timeout` | 超时时间 | `60s` |
 
 #### Qwen（通义千问）
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.chat-model.qwen.api-key` | Qwen API Key | - |
-| `easywing.ai.chat-model.qwen.model-name` | 模型名称 | `qwen-plus` |
-| `easywing.ai.chat-model.qwen.temperature` | 温度 | `0.7` |
-| `easywing.ai.chat-model.qwen.max-tokens` | 最大 Token 数 | `4000` |
-| `easywing.ai.chat-model.qwen.enable-search` | 启用联网搜索 | `false` |
+| `easywing.langchain4j.chat-model.qwen.api-key` | Qwen API Key | - |
+| `easywing.langchain4j.chat-model.qwen.model-name` | 模型名称 | `qwen-plus` |
+| `easywing.langchain4j.chat-model.qwen.temperature` | 温度 | `0.7` |
+| `easywing.langchain4j.chat-model.qwen.max-tokens` | 最大 Token 数 | `4000` |
+| `easywing.langchain4j.chat-model.qwen.enable-search` | 启用联网搜索 | `false` |
 
 #### Ollama（本地部署）
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.chat-model.ollama.base-url` | Ollama 服务地址 | `http://localhost:11434` |
-| `easywing.ai.chat-model.ollama.model-name` | 模型名称 | `llama3.2` |
-| `easywing.ai.chat-model.ollama.temperature` | 温度 | `0.7` |
-| `easywing.ai.chat-model.ollama.num-predict` | 最大预测 Token 数 | `2048` |
+| `easywing.langchain4j.chat-model.ollama.base-url` | Ollama 服务地址 | `http://localhost:11434` |
+| `easywing.langchain4j.chat-model.ollama.model-name` | 模型名称 | `llama3.2` |
+| `easywing.langchain4j.chat-model.ollama.temperature` | 温度 | `0.7` |
+| `easywing.langchain4j.chat-model.ollama.num-predict` | 最大预测 Token 数 | `2048` |
 
 ### EmbeddingModel 配置
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.embedding-model.provider` | 嵌入模型提供商 | `openai` |
-| `easywing.ai.embedding-model.openai.api-key` | OpenAI API Key | - |
-| `easywing.ai.embedding-model.openai.model-name` | 模型名称 | `text-embedding-3-small` |
-| `easywing.ai.embedding-model.openai.dimensions` | 向量维度 | `1536` |
-| `easywing.ai.embedding-model.qwen.api-key` | DashScope API Key | - |
-| `easywing.ai.embedding-model.qwen.model-name` | 模型名称 | `text-embedding-v3` |
-| `easywing.ai.embedding-model.qwen.base-url` | DashScope OpenAI 兼容端点 | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
-| `easywing.ai.embedding-model.qwen.dimensions` | 向量维度（可选，仅部分模型支持） | - |
-| `easywing.ai.embedding-model.local.enabled` | 启用本地嵌入模型 | `false` |
-| `easywing.ai.embedding-model.local.model-name` | 本地模型名称 | `all-MiniLM-L6-v2` |
+| `easywing.langchain4j.embedding-model.provider` | 嵌入模型提供商 | `openai` |
+| `easywing.langchain4j.embedding-model.openai.api-key` | OpenAI API Key | - |
+| `easywing.langchain4j.embedding-model.openai.model-name` | 模型名称 | `text-embedding-3-small` |
+| `easywing.langchain4j.embedding-model.openai.dimensions` | 向量维度 | `1536` |
+| `easywing.langchain4j.embedding-model.qwen.api-key` | DashScope API Key | - |
+| `easywing.langchain4j.embedding-model.qwen.model-name` | 模型名称 | `text-embedding-v3` |
+| `easywing.langchain4j.embedding-model.qwen.base-url` | DashScope OpenAI 兼容端点 | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| `easywing.langchain4j.embedding-model.qwen.dimensions` | 向量维度（可选，仅部分模型支持） | - |
+| `easywing.langchain4j.embedding-model.local.enabled` | 启用本地嵌入模型 | `false` |
+| `easywing.langchain4j.embedding-model.local.model-name` | 本地模型名称 | `all-MiniLM-L6-v2` |
 
 ### RAG 配置
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.rag.document-loader.resource-paths` | 文档资源路径 | `classpath:/documents/` |
-| `easywing.ai.rag.document-loader.chunk-size` | 分块大小 | `1000` |
-| `easywing.ai.rag.document-loader.chunk-overlap` | 分块重叠 | `200` |
-| `easywing.ai.rag.vector-store.type` | 向量存储类型 | `in-memory` |
-| `easywing.ai.rag.vector-store.persist-directory` | 持久化目录 | - |
+| `easywing.langchain4j.rag.document-loader.resource-paths` | 文档资源路径 | `classpath:/documents/` |
+| `easywing.langchain4j.rag.document-loader.chunk-size` | 分块大小 | `1000` |
+| `easywing.langchain4j.rag.document-loader.chunk-overlap` | 分块重叠 | `200` |
+| `easywing.langchain4j.rag.vector-store.type` | 向量存储类型 | `in-memory` |
+| `easywing.langchain4j.rag.vector-store.persist-directory` | 持久化目录 | - |
 
 ### Agent 配置
 
 | 配置项 | 说明 | 默认值 |
 |--------|------|--------|
-| `easywing.ai.agent.tools.enabled` | 启用工具调用 | `true` |
-| `easywing.ai.agent.tools.include-packages` | 工具扫描包路径 | `["com.easywing.platform.ai.tools"]` |
-| `easywing.ai.agent.memory.type` | 记忆类型 | `in-memory` |
-| `easywing.ai.agent.memory.max-messages` | 最大消息数 | `100` |
+| `easywing.langchain4j.agent.tools.enabled` | 启用工具调用 | `true` |
+| `easywing.langchain4j.agent.tools.include-packages` | 工具扫描包路径 | `["com.easywing.platform.ai.tools"]` |
+| `easywing.langchain4j.agent.memory.type` | 记忆类型 | `in-memory` |
+| `easywing.langchain4j.agent.memory.max-messages` | 最大消息数 | `100` |
 
 ## 依赖版本
 
@@ -376,7 +376,7 @@ A: 只需在配置文件中修改对应提供商的配置即可，多个提供�
 A: 可以在自己的配置类中定义 `@Bean`，会自动覆盖自动配置的 Bean。
 
 ### Q: RAG 功能必须吗？
-A: 不是必须的。可以通过 `easywing.ai.rag.enabled=false` 禁用。
+A: 不是必须的。可以通过 `easywing.langchain4j.rag.enabled=false` 禁用。
 
 ### Q: 如何扩展自定义工具？
 A: 创建工具类并使用 `@Tool` 注解标记方法，确保在扫描的包路径下即可。

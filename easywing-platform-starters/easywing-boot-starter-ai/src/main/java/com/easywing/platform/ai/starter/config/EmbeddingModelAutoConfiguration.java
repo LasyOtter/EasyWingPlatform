@@ -26,17 +26,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(
-        prefix = "easywing.ai.embedding-model",
-        name = "enabled",
-        havingValue = "true",
-        matchIfMissing = true)
+@ConditionalOnProperty(prefix = "easywing.langchain4j.embedding-model", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class EmbeddingModelAutoConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(EmbeddingModelAutoConfiguration.class);
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.embedding-model.openai", name = "api-key")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.embedding-model.openai", name = "api-key")
     @ConditionalOnMissingBean
     public EmbeddingModel openAiEmbeddingModel(AiProperties properties) {
         AiProperties.EmbeddingModel.OpenAiEmbedding config =
@@ -52,7 +48,7 @@ public class EmbeddingModelAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.embedding-model.qwen", name = "api-key")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.embedding-model.qwen", name = "api-key")
     @ConditionalOnMissingBean(EmbeddingModel.class)
     public EmbeddingModel qwenEmbeddingModel(AiProperties properties) {
         AiProperties.EmbeddingModel.QwenEmbedding config =
@@ -70,7 +66,7 @@ public class EmbeddingModelAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "easywing.ai.embedding-model.local", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "easywing.langchain4j.embedding-model.local", name = "enabled", havingValue = "true")
     @ConditionalOnMissingBean(EmbeddingModel.class)
     public EmbeddingModel localEmbeddingModel(AiProperties properties) {
         log.info("Creating Local EmbeddingModel (AllMiniLmL6V2)");
