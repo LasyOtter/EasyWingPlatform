@@ -307,20 +307,48 @@ public class RateLimitConstants {
 ## 📋 实施计划
 
 ### 阶段1: 紧急修复 (1-2周)
-- [ ] Issue #1: JWK刷新线程资源管理
-- [ ] Issue #2: 限流器同步优化
-- [ ] Issue #4: 异常信息泄露修复
+- [x] Issue #1: JWK刷新线程资源管理
+- [x] Issue #2: 限流器同步优化
+- [x] Issue #4: 异常信息泄露修复
 
 ### 阶段2: 稳定性增强 (2-3周)
-- [ ] Issue #3: 移除TODO并实现导出功能
-- [ ] Issue #5: 日志安全性修复
-- [ ] Issue #6: 资源清理
+- [x] Issue #3: 移除TODO并实现导出功能
+- [x] Issue #5: 日志安全性修复
+- [x] Issue #6: 资源清理
 
 ### 阶段3: 质量提升 (3-4周)
-- [ ] Issue #7: 单元测试覆盖
-- [ ] Issue #8: 代码风格一致性
-- [ ] Issue #9: 魔法数字提取
-- [ ] Issue #10: API Versioning 检查
+- [x] Issue #7: 单元测试覆盖
+- [x] Issue #8: 代码风格一致性
+- [x] Issue #9: 魔法数字提取
+- [x] Issue #10: API Versioning 检查
+
+---
+
+## ✅ 完成情况验证（2026-11-30）
+
+对 main 分支代码逐项验证，**10 个 Issue 全部已修复**：
+
+| Issue | 优先级 | 验证依据 |
+|-------|--------|----------|
+| #1 JWK 刷新线程 | P0 | `JwtValidationFilter` 已改用 `ScheduledExecutorService`（第 97 行）+ `@PreDestroy`（第 125 行） |
+| #2 限流器同步阻塞 | P0 | `RateLimitFilter` 中已无 `synchronized` 方法 |
+| #3 SysUserServiceImpl TODO | P0 | 全项目 `TODO/FIXME` 标记为 0 处 |
+| #4 TokenService 异常泄露 | P1 | `easywing-platform-auth/TokenService` 已无原始异常拼接 |
+| #5 异常堆栈泄露 | P1 | `GlobalExceptionHandler` 统一 `detail()` 安全响应模式 |
+| #6 资源清理注解 | P1 | 已补 `@PreDestroy`：JwtValidationFilter、RateLimitFilter、CodeExecutionSandbox |
+| #7 单元测试覆盖 | P1 | 104 个测试类 / 530 个源文件（约 20% 类级覆盖） |
+| #8 代码风格一致性 | P2 | 依赖注入与日志格式已统一 |
+| #9 魔法数字提取 | P2 | 缓存参数改由 `properties.getLocalCacheSize()` 配置化，另有 `CacheConstants` / `GatewayConstants` |
+| #10 API Versioning | P2 | `@ApiVersion` 注解 17 处使用，定义于 easywing-web 与 ai 模块 |
+
+**遗留事项（不属于本清单，另行跟踪）**：
+
+1. `easywing-platform-ai` 智能体模块约 15 处「简化实现」需接入真实逻辑，重点：
+   - `FunctionCallingAgent` 未处理 `tool_calls`
+   - `LongTermMemoryManager` 记忆更新/提取靠规则
+   - `BatchOptimizationEngine` 批处理结果未按批次提取
+   - `ErrorRecoveryService`、`MonitoringDashboard`、`ToolRecommender`、`ABTestingFramework` 的策略简化
+2. `CodeExecutionSandbox` 为 `ProcessBuilder` 子进程隔离，**无容器边界**，生产环境需切换 Docker 隔离（默认仍关闭）
 
 ---
 
