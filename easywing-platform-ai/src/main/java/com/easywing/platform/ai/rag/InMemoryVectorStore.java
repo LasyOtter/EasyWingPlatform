@@ -74,6 +74,33 @@ public class InMemoryVectorStore implements VectorStore {
         return Mono.empty();
     }
 
+    /**
+     * 按切片 ID 删除。
+     * <p>{@link #deleteDocument(String)} 按 documentId 删除整篇文档的切片，
+     * 长期记忆等「一条记忆一片」的场景需要按条删除，因此单独提供此方法。
+     */
+    @Override
+    public Mono<Boolean> deleteById(String chunkId) {
+        if (chunkId == null) {
+            return Mono.just(false);
+        }
+        boolean removed = collections.values().stream()
+                .anyMatch(collection -> collection.getChunks().removeIf(chunk -> chunkId.equals(chunk.getId())));
+        log.debug("Delete chunk by id {}: {}", chunkId, removed);
+        return Mono.just(removed);
+    }
+
+    @Override
+    public Mono<Optional<DocumentChunk>> findById(String chunkId) {
+        if (chunkId == null) {
+            return Mono.just(Optional.empty());
+        }
+        return Mono.just(collections.values().stream()
+                .flatMap(collection -> collection.getChunks().stream())
+                .filter(chunk -> chunkId.equals(chunk.getId()))
+                .findFirst());
+    }
+
     @Override
     public Mono<Void> deleteCollection(String collectionName) {
         collections.remove(collectionName);

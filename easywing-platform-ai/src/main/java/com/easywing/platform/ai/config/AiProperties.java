@@ -53,6 +53,9 @@ public class AiProperties {
 
     private MemoryConfig memory = new MemoryConfig();
 
+    /** 长期记忆（跨会话知识积累，向量库存储）。 */
+    private LongTermMemoryConfig longTermMemory = new LongTermMemoryConfig();
+
     private SessionConfig session = new SessionConfig();
 
     private CompressionConfig compression = new CompressionConfig();
@@ -237,6 +240,25 @@ public class AiProperties {
         private int maxMessages = 100;
         private long ttlHours = 24;
         private int summaryThreshold = 20;
+    }
+
+    /**
+     * 长期记忆（跨会话知识积累）配置。
+     * <p>与 {@link MemoryConfig}（会话内上下文）区分：这里管理落在向量库里的用户级记忆。
+     */
+    @Data
+    public static class LongTermMemoryConfig {
+
+        private boolean enabled = true;
+
+        /** 从对话中提取记忆使用的模型。 */
+        private String extractionModel = "gpt-4o";
+
+        /** 生成记忆摘要使用的模型。 */
+        private String summaryModel = "gpt-4o";
+
+        /** 摘要时最多纳入的记忆条数。 */
+        private int summarizeTopK = 50;
     }
 
     @Data

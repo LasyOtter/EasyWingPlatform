@@ -75,6 +75,13 @@ easywing:
       ttlHours: 24              # 记忆过期时间（小时）
       summaryThreshold: 20      # 触发摘要的消息数量
 
+    # 长期记忆（跨会话知识积累，落在向量库；与上面的 memory 是两回事）
+    long-term-memory:
+      enabled: true                    # 关闭后 /memory/long-term/** 返回 503
+      extraction-model: gpt-4o         # 从对话中提取记忆使用的模型
+      summary-model: gpt-4o            # 生成记忆摘要使用的模型
+      summarize-top-k: 50              # 摘要时最多纳入的记忆条数
+
     # 会话管理配置
     session:
       enabled: true

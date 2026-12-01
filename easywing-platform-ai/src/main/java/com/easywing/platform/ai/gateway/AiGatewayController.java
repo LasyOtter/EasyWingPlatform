@@ -16,6 +16,7 @@ import com.easywing.platform.ai.mcp.McpClient;
 import com.easywing.platform.ai.mcp.McpResponse;
 import com.easywing.platform.ai.mcp.McpServerConfig;
 import com.easywing.platform.ai.mcp.McpToolAdapterService;
+import com.easywing.platform.ai.memory.LongTermMemoryManager;
 import com.easywing.platform.ai.memory.MemoryManager;
 import com.easywing.platform.ai.model.ChatCompletionRequest;
 import com.easywing.platform.ai.model.ChatCompletionResponse;
@@ -53,12 +54,14 @@ import com.easywing.platform.ai.tool.ParallelToolExecutor;
 import com.easywing.platform.ai.tool.ToolDefinition;
 import com.easywing.platform.ai.tool.ToolExecutor;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -123,6 +126,7 @@ public class AiGatewayController {
     private final com.easywing.platform.ai.session.ShareLinkService shareLinkService;
     private final com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService;
     private final com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService;
+    private final ObjectProvider<LongTermMemoryManager> longTermMemoryManager;
 
     public AiGatewayController(
             AiProviderRegistry providerRegistry,
@@ -157,7 +161,8 @@ public class AiGatewayController {
             ImageGenerationService imageGenerationService,
             com.easywing.platform.ai.session.ShareLinkService shareLinkService,
             com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService,
-            com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService) {
+            com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService,
+            ObjectProvider<LongTermMemoryManager> longTermMemoryManager) {
         this.providerRegistry = providerRegistry;
         this.agentExecutor = agentExecutor;
         this.toolExecutor = toolExecutor;
@@ -191,6 +196,7 @@ public class AiGatewayController {
         this.shareLinkService = shareLinkService;
         this.agentDefinitionService = agentDefinitionService;
         this.errorRecoveryService = errorRecoveryService;
+        this.longTermMemoryManager = longTermMemoryManager;
     }
 
     @PostMapping("/chat/completions")
@@ -1119,6 +1125,131 @@ public class AiGatewayController {
                 .map(ResponseEntity::ok);
     }
 
+    // ========== 长期记忆（跨会话知识积累） ==========
+    // 所有端点的作用域固定取自 JWT 主体，调用方无法读写他人记忆。
+
+    /**
+     * 解析长期记忆管理器；未启用（{@code easywing.ai.long-term-memory.enabled=false}）时返回 503。
+     */
+    private LongTermMemoryManager longTermMemory() {
+        LongTermMemoryManager manager = longTermMemoryManager.getIfAvailable();
+        if (manager == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "长期记忆未启用：easywing.ai.long-term-memory.enabled=false");
+        }
+        return manager;
+    }
+
+    @PostMapping("/memory/long-term/search")
+    public Mono<ResponseEntity<List<LongTermMemoryManager.LongTermMemory>>> searchLongTermMemory(
+            @Valid @RequestBody LongTermSearchRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return longTermMemory()
+                .retrieve(requiredUserId(jwt), request.getQuery(), request.getTopK())
+                .map(ResponseEntity::ok);
+    }
+
+    @GetMapping("/memory/long-term/type/{type}")
+    public Mono<ResponseEntity<List<LongTermMemoryManager.LongTermMemory>>> listLongTermMemoryByType(
+            @PathVariable String type,
+            @RequestParam(defaultValue = "20") @Min(1) int limit,
+            @AuthenticationPrincipal Jwt jwt) {
+        LongTermMemoryManager.MemoryType memoryType;
+        try {
+            memoryType = LongTermMemoryManager.MemoryType.valueOf(type.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return Mono.just(ResponseEntity.badRequest().build());
+        }
+        return longTermMemory()
+                .retrieveByType(requiredUserId(jwt), memoryType, limit)
+                .map(ResponseEntity::ok);
+    }
+
+    @PostMapping("/memory/long-term")
+    public Mono<ResponseEntity<Map<String, String>>> saveLongTermMemory(
+            @Valid @RequestBody LongTermSaveRequest request, @AuthenticationPrincipal Jwt jwt) {
+        LongTermMemoryManager.LongTermMemory memory = LongTermMemoryManager.LongTermMemory.builder()
+                .userId(requiredUserId(jwt))
+                .type(parseMemoryType(request.getType()))
+                .title(request.getTitle())
+                .content(request.getContent())
+                .importance(request.getImportance() == null ? 50 : request.getImportance())
+                .category(request.getCategory())
+                .source(request.getSource() == null ? "manual" : request.getSource())
+                .tags(request.getTags())
+                .build();
+
+        return longTermMemory().save(memory).map(id -> ResponseEntity.ok(Map.of("id", id)));
+    }
+
+    @PatchMapping("/memory/long-term/{memoryId}/importance")
+    public Mono<ResponseEntity<Map<String, Object>>> updateLongTermMemoryImportance(
+            @PathVariable String memoryId,
+            @Valid @RequestBody LongTermImportanceRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return longTermMemory()
+                .updateImportance(memoryId, request.getImportance())
+                .map(updated -> ResponseEntity.ok(Map.of(
+                        "memoryId", memoryId,
+                        "updated", updated)));
+    }
+
+    @DeleteMapping("/memory/long-term/{memoryId}")
+    public Mono<ResponseEntity<Map<String, Object>>> deleteLongTermMemory(
+            @PathVariable String memoryId, @AuthenticationPrincipal Jwt jwt) {
+        return longTermMemory()
+                .delete(requiredUserId(jwt), memoryId)
+                .map(deleted -> ResponseEntity.ok(Map.of(
+                        "memoryId", memoryId,
+                        "deleted", deleted)));
+    }
+
+    @DeleteMapping("/memory/long-term")
+    public Mono<ResponseEntity<Void>> clearLongTermMemory(@AuthenticationPrincipal Jwt jwt) {
+        return longTermMemory()
+                .clearUserMemories(requiredUserId(jwt))
+                .then(Mono.just(ResponseEntity.ok().<Void>build()));
+    }
+
+    /**
+     * 从一段对话文本中提取值得长期记住的信息。
+     * <p>只返回提取结果供确认，不自动入库——由调用方决定哪些真正保存，避免误记。
+     */
+    @PostMapping("/memory/long-term/extract")
+    public Mono<ResponseEntity<List<LongTermMemoryManager.LongTermMemory>>> extractLongTermMemory(
+            @Valid @RequestBody LongTermExtractRequest request, @AuthenticationPrincipal Jwt jwt) {
+        return longTermMemory()
+                .extractMemoriesFromConversation(requiredUserId(jwt), request.getConversationText())
+                .map(ResponseEntity::ok);
+    }
+
+    /**
+     * 整理并压缩长期记忆：生成一段综合摘要并作为新记忆写回。
+     */
+    @PostMapping("/memory/long-term/summarize")
+    public Mono<ResponseEntity<LongTermMemoryManager.SummaryResult>> summarizeLongTermMemory(
+            @RequestParam(required = false) String since, @AuthenticationPrincipal Jwt jwt) {
+        LocalDateTime sinceTime;
+        try {
+            sinceTime = since == null || since.isBlank() ? null : LocalDateTime.parse(since.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            return Mono.just(ResponseEntity.badRequest().build());
+        }
+        return longTermMemory()
+                .summarizeMemories(requiredUserId(jwt), sinceTime)
+                .map(ResponseEntity::ok);
+    }
+
+    private LongTermMemoryManager.MemoryType parseMemoryType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return LongTermMemoryManager.MemoryType.GENERAL;
+        }
+        try {
+            return LongTermMemoryManager.MemoryType.valueOf(raw.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return LongTermMemoryManager.MemoryType.GENERAL;
+        }
+    }
+
     /**
      * 按配置决定是否启用智能错误恢复。
      * <p>
@@ -1777,5 +1908,63 @@ public class AiGatewayController {
     @GetMapping("/image/models")
     public Mono<ResponseEntity<List<ImageGenerationService.ImageModelInfo>>> imageModels() {
         return Mono.just(ResponseEntity.ok(imageGenerationService.models()));
+    }
+
+    // ========== 长期记忆请求体 ==========
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LongTermSearchRequest {
+
+        @NotBlank(message = "查询内容不能为空")
+        private String query;
+
+        @Min(1)
+        @Max(50)
+        private int topK = 10;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LongTermSaveRequest {
+
+        /** 记忆类型；缺省或无法识别时按 GENERAL 处理。 */
+        private String type;
+
+        @NotBlank(message = "记忆内容不能为空")
+        private String content;
+
+        private String title;
+
+        @Min(0)
+        @Max(100)
+        private Integer importance;
+
+        private String category;
+
+        private String source;
+
+        private List<String> tags;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LongTermImportanceRequest {
+
+        @Min(0)
+        @Max(100)
+        private int importance;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LongTermExtractRequest {
+
+        @NotBlank(message = "对话内容不能为空")
+        private String conversationText;
     }
 }

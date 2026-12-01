@@ -2,6 +2,7 @@ package com.easywing.platform.ai.rag;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import reactor.core.publisher.Mono;
 
 /**
@@ -30,9 +31,25 @@ public interface VectorStore {
     Mono<List<DocumentChunk>> searchWithFilter(float[] queryEmbedding, int topK, Map<String, Object> filter);
 
     /**
-     * 删除文档
+     * 删除文档（按 documentId 删除其全部切片）
      */
     Mono<Void> deleteDocument(String documentId);
+
+    /**
+     * 按切片 ID 删除单个文档块。
+     * <p>默认不支持，由具体实现覆写；长期记忆的按条删除与原地更新依赖它。
+     */
+    default Mono<Boolean> deleteById(String chunkId) {
+        return Mono.error(new UnsupportedOperationException("当前向量存储不支持按切片 ID 删除"));
+    }
+
+    /**
+     * 按切片 ID 读取单个文档块。
+     * <p>默认不支持，由具体实现覆写；长期记忆的重要性更新依赖它。
+     */
+    default Mono<Optional<DocumentChunk>> findById(String chunkId) {
+        return Mono.error(new UnsupportedOperationException("当前向量存储不支持按切片 ID 读取"));
+    }
 
     /**
      * 删除集合
