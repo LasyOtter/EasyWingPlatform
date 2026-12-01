@@ -341,14 +341,27 @@ public class RateLimitConstants {
 | #9 魔法数字提取 | P2 | 缓存参数改由 `properties.getLocalCacheSize()` 配置化，另有 `CacheConstants` / `GatewayConstants` |
 | #10 API Versioning | P2 | `@ApiVersion` 注解 17 处使用，定义于 easywing-web 与 ai 模块 |
 
-**遗留事项（不属于本清单，另行跟踪）**：
+**遗留事项（已于 2026-12-01 全部处理）**：
 
-1. `easywing-platform-ai` 智能体模块约 15 处「简化实现」需接入真实逻辑，重点：
-   - `FunctionCallingAgent` 未处理 `tool_calls`
-   - `LongTermMemoryManager` 记忆更新/提取靠规则
-   - `BatchOptimizationEngine` 批处理结果未按批次提取
-   - `ErrorRecoveryService`、`MonitoringDashboard`、`ToolRecommender`、`ABTestingFramework` 的策略简化
-2. `CodeExecutionSandbox` 为 `ProcessBuilder` 子进程隔离，**无容器边界**，生产环境需切换 Docker 隔离（默认仍关闭）
+1. ~~`easywing-platform-ai` 智能体模块约 15 处「简化实现」需接入真实逻辑~~
+
+   经核查，其中 11 个类是零引用的死代码（`@Service`/`@Component` 但全仓库无调用方、无测试、无端点，也不在 LibreChat PRD 要求内）。处理方式：
+
+   | 类 | 处理 | 提交 |
+   |---|---|---|
+   | `FunctionCallingAgent` | 补全 `tool_calls` 多轮循环（解析 → 并行执行 → 按 call_id 回填 → 继续推理），并让 `OpenAiProvider` 真正下发 `tools`/`tool_choice` 与解析响应 | e2ba121 |
+   | `EnhancedFunctionCallingAgent` / `FunctionCallingConverter` | 删除（逻辑已并入主实现，零引用） | e2ba121 |
+   | `CodeExecutionSandbox` | 实现 `mode=docker` 容器隔离（见下） | b08d850 |
+   | `BatchOptimizationEngine`、`ToolRecommender`、`PromptOptimizer`、`ABTestingFramework`、`MonitoringDashboard`、`AgentCommunicationBus`、`AgentTemplateLibrary` | 删除 7 个死类共 2,770 行 | a7d900a |
+   | `ErrorRecoveryService` | 修复触发链路（原只监听异常，而 `AgentExecutor` 把异常收敛成了 `completed=false` 响应，即使被调用也永不触发）；工具剔除与替代、诊断回灌提示词、总重试上限；接入 `POST /agent/execute`（默认关闭） | 9ec4149 |
+   | `LongTermMemoryManager` | 原地更新重要性、按条删除、过期过滤、LLM 结构化提取（含规则回退）、记忆摘要写回；新增 8 个 `/memory/long-term/**` 端点；`VectorStore` 增加 `findById`/`deleteById` | e2d5dd0 |
+   | `PlanningAgent`、`SelfReflectionAgent` | 工具参数从空改为「规划给出 + schema 推断」，修复无 metadata 时的空指针，身份透传；接入 `POST /agent/execute/planned`、`POST /agent/execute/reflected` | 5b4d9de |
+
+   新增测试：`FunctionCallingAgentTest`(5)、`ErrorRecoveryServiceTest`(9)、`LongTermMemoryManagerTest`(16)、`PlanningAgentTest`(6)、`SelfReflectionAgentTest`(6)、`CodeExecutionSandboxDockerModeTest`(7)。
+
+2. ~~`CodeExecutionSandbox` 为 `ProcessBuilder` 子进程隔离，**无容器边界**，生产环境需切换 Docker 隔离~~
+
+   已实现 `easywing.ai.sandbox.mode=docker`：每次执行启动一次性容器，强制 `--network none`（除非显式允许联网）、`--memory`/`--cpus`/`--pids-limit`、`--cap-drop ALL`、`--security-opt no-new-privileges`、`--tmpfs /tmp`，仅挂载沙箱工作目录到 `/sandbox`；编译型语言在同一容器内完成编译 + 执行；Docker 不可用时直接拒绝执行，不静默降级。默认仍为 `process` 以保持向后兼容。
 
 ---
 
@@ -363,4 +376,4 @@ public class RateLimitConstants {
 
 ---
 
-*本文档由代码审查自动生成，最后更新: 2026*
+*本文档由代码审查自动生成，最后更新: 2026-12-01*
