@@ -1,5 +1,6 @@
 package com.easywing.platform.ai.sandbox;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -20,15 +21,23 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 /**
- * 代码执行沙箱 - 在子进程中执行用户代码
+ * 代码执行沙箱 - 在隔离环境中执行用户代码
  * <p>
- * <b>默认关闭。</b>当前实现为 {@link ProcessBuilder} 子进程隔离，没有容器边界：
- * {@code maxMemoryMB} 只是声明值，无强制手段；{@code DANGEROUS_PATTERNS} 是字符串
- * 黑名单，可被 base64/反射/拼接轻易绕过（见类内注释）。在公网可达的 AI 服务上，
- * 该 Bean 等价于远程代码执行。
+ * 支持两种隔离模式（{@code easywing.ai.sandbox.mode}）：
+ * <ul>
+ *   <li>{@code process}（默认）：{@link ProcessBuilder} 子进程 + 临时目录。
+ *       没有容器边界：{@code maxMemoryMB} 只是声明值，无强制手段；{@code DANGEROUS_PATTERNS}
+ *       是字符串黑名单，可被 base64/反射/拼接轻易绕过（见类内注释）。在公网可达的 AI 服务上，
+ *       该 Bean 等价于远程代码执行。</li>
+ *   <li>{@code docker}：每次执行启动一个一次性容器，强制 {@code --network none}、
+ *       {@code --memory}、{@code --cpus}、{@code --pids-limit}、{@code --cap-drop ALL}、
+ *       {@code --security-opt no-new-privileges}，仅把工作目录以绑定挂载方式暴露给容器。
+ *       这是生产环境推荐模式。</li>
+ * </ul>
+ * {@code mode=docker} 但 Docker 不可用时直接拒绝执行，不会静默降级到 process 模式。
  * <p>
- * 启用条件：{@code easywing.ai.sandbox.enabled=true}，且仅当 AI 服务不直接暴露
- * 给不可信调用方、或已用容器/沙箱替代本实现。
+ * 启用条件：{@code easywing.ai.sandbox.enabled=true}。process 模式仅当 AI 服务不直接暴露
+ * 给不可信调用方时才可启用。
  *
  * @author EasyWing Team
  * @since 1.0.0
@@ -38,9 +47,20 @@ import reactor.core.scheduler.Schedulers;
 @Service
 public class CodeExecutionSandbox {
 
+    /** 容器内的工作目录；宿主机临时目录以绑定挂载方式映射到此路径。 */
+    private static final String CONTAINER_WORK_DIR = "/sandbox";
+
     private final ExecutorService executorService;
     private final Map<String, LanguageConfig> languageConfigs;
     private final SandboxConfig config;
+    private final SandboxProperties properties;
+    private final boolean dockerMode;
+
+    /** Docker 可用性探测结果缓存；null 表示尚未探测。 */
+    private volatile Boolean dockerAvailable;
+
+    /** 镜像预热结果缓存，避免每次执行都重复检查。 */
+    private final Set<String> preparedImages = ConcurrentHashMap.newKeySet();
 
     /**
      * 无论是否开放文件/网络都必须拦截的高危调用（进程执行、反射、退出等）。
@@ -74,6 +94,27 @@ public class CodeExecutionSandbox {
     private static final List<String> NETWORK_PATTERNS =
             List.of("import socket", "require('net')", "urllib", "requests.", "http.client");
 
+    /**
+     * 各语言在 {@code mode=docker} 下使用的默认镜像。
+     * <p>
+     * 均为对应语言官方镜像，仅含运行期依赖；编译型语言（Java/C/C++/Go/Rust/Fortran）
+     * 的镜像已内置各自编译器，可完成「编译 + 执行」两步。可通过
+     * {@code easywing.ai.sandbox.docker.images.<language>} 覆盖，生产环境建议指向
+     * 内部已加固的镜像仓库。
+     */
+    private static final Map<String, String> DEFAULT_DOCKER_IMAGES = Map.ofEntries(
+            Map.entry("python", "python:3.12-slim"),
+            Map.entry("javascript", "node:22-slim"),
+            Map.entry("typescript", "node:22-slim"),
+            Map.entry("java", "maven:3.9-eclipse-temurin-21"),
+            Map.entry("go", "golang:1.23-alpine"),
+            Map.entry("c", "gcc:14"),
+            Map.entry("cpp", "gcc:14"),
+            Map.entry("c++", "gcc:14"),
+            Map.entry("php", "php:8.3-cli-alpine"),
+            Map.entry("rust", "rust:1.82-slim"),
+            Map.entry("fortran", "gcc:14"));
+
     public CodeExecutionSandbox() {
         this(new SandboxProperties());
     }
@@ -86,6 +127,10 @@ public class CodeExecutionSandbox {
             return thread;
         });
         this.languageConfigs = initializeLanguageConfigs();
+        this.properties = properties;
+        this.dockerMode = "docker"
+                .equalsIgnoreCase(
+                        properties.getMode() == null ? "" : properties.getMode().trim());
         this.config = SandboxConfig.builder()
                 .maxExecutionTime(properties.getMaxExecutionTime())
                 .maxMemoryMB(properties.getMaxMemoryMB())
@@ -99,9 +144,16 @@ public class CodeExecutionSandbox {
                 .maxOutputFileSize(properties.getMaxOutputFileSize())
                 .maxOutputTotalBytes(properties.getMaxOutputTotalBytes())
                 .build();
-        if (properties.getMode() != null
-                && !"process".equalsIgnoreCase(properties.getMode().trim())) {
-            log.warn("sandbox.mode={} 尚未实现，当前仅支持 process 模式", properties.getMode());
+        if (dockerMode) {
+            log.info(
+                    "代码沙箱以 docker 模式运行，二进制: {}（可用性与镜像预热在后台进行）",
+                    properties.getDocker().getBinary());
+        } else if (!"process"
+                .equalsIgnoreCase(
+                        properties.getMode() == null
+                                ? "process"
+                                : properties.getMode().trim())) {
+            log.warn("sandbox.mode={} 无效，仅支持 process 或 docker，已按 process 模式运行", properties.getMode());
         }
     }
 
@@ -265,6 +317,13 @@ public class CodeExecutionSandbox {
     }
 
     /**
+     * 返回当前隔离模式：{@code docker} 或 {@code process}。
+     */
+    public String getMode() {
+        return dockerMode ? "docker" : "process";
+    }
+
+    /**
      * 返回当前支持的语言标识（已排序），供 API 与前端展示。
      */
     public List<String> getSupportedLanguages() {
@@ -315,10 +374,19 @@ public class CodeExecutionSandbox {
 
         log.info("Executing {} code, length: {}, files: {}", language, code.length(), files == null ? 0 : files.size());
 
-        return Mono.fromCallable(() -> executeInSandbox(code, langConfig, input, files, customConfig))
+        final String image = dockerMode ? resolveImage(langConfig.getLanguage()) : null;
+        long timeoutMs = (long) (customConfig.getMaxExecutionTime() * langConfig.getTimeoutMultiplier());
+        // 镜像尚未就绪时，为首次拉取预留宽限；已预热或已就绪后不再叠加
+        if (dockerMode && !preparedImages.contains(image)) {
+            timeoutMs += properties.getDocker().getPullGraceMs();
+        }
+        final long overallTimeoutMs = timeoutMs;
+
+        return Mono.fromCallable(() -> dockerMode
+                        ? executeInDocker(code, langConfig, image, input, files, customConfig)
+                        : executeInSandbox(code, langConfig, input, files, customConfig))
                 .subscribeOn(Schedulers.boundedElastic())
-                .timeout(Duration.ofMillis(
-                        (long) (customConfig.getMaxExecutionTime() * langConfig.getTimeoutMultiplier())))
+                .timeout(Duration.ofMillis(overallTimeoutMs))
                 .onErrorResume(TimeoutException.class, e -> {
                     log.warn("Code execution timeout");
                     return Mono.just(ExecutionResult.builder()
@@ -614,7 +682,10 @@ public class CodeExecutionSandbox {
 
         ProcessBuilder pb = new ProcessBuilder();
         pb.command(command);
-        pb.directory(workingDir.toFile());
+        // workingDir 为 null 时沿用进程当前目录（docker 探测/拉取等管理命令）
+        if (workingDir != null) {
+            pb.directory(workingDir.toFile());
+        }
 
         // 启动进程
         Process process = pb.start();
@@ -705,6 +776,352 @@ public class CodeExecutionSandbox {
      */
     private long estimateMemoryUsage() {
         return -1L;
+    }
+
+    // ========== Docker 容器隔离（mode=docker） ==========
+
+    /**
+     * 服务启动后在后台拉取 docker 模式下会用到的默认镜像，避免首个请求承担拉取耗时。
+     * <p>仅在 {@code mode=docker} 且 {@code docker.warm-images-on-startup=true} 时执行；
+     * 探测与拉取都在后台线程完成，不阻塞应用启动。
+     */
+    @PostConstruct
+    public void warmDockerImages() {
+        if (!dockerMode || !properties.getDocker().isWarmImagesOnStartup()) {
+            return;
+        }
+        Thread warmer = new Thread(
+                () -> {
+                    if (!isDockerAvailable()) {
+                        log.error(
+                                "docker 模式已启用，但 {} 不可用；所有代码执行将被拒绝，不会降级到 process 模式",
+                                properties.getDocker().getBinary());
+                        return;
+                    }
+                    Set<String> images = new LinkedHashSet<>(DEFAULT_DOCKER_IMAGES.values());
+                    images.addAll(properties.getDocker().getImages().values());
+                    for (String image : images) {
+                        try {
+                            if (ensureImageAvailable(image)) {
+                                preparedImages.add(image);
+                            }
+                        } catch (Exception e) {
+                            log.warn("预热沙箱镜像失败: {}", image, e);
+                        }
+                    }
+                    log.info("沙箱镜像预热完成，已就绪 {}/{}", preparedImages.size(), images.size());
+                },
+                "sandbox-image-warmup");
+        warmer.setDaemon(true);
+        warmer.start();
+    }
+
+    /**
+     * 以一次性容器执行代码：工作目录绑定挂载到 {@value #CONTAINER_WORK_DIR}，
+     * 并施加网络、内存、CPU、进程数与能力限制。
+     */
+    private ExecutionResult executeInDocker(
+            String code,
+            LanguageConfig langConfig,
+            String image,
+            String input,
+            Map<String, byte[]> files,
+            SandboxConfig sandboxConfig) {
+
+        long startTime = System.currentTimeMillis();
+
+        // 静态安全检查作为第一道过滤，先于容器可用性判定（无需任何副作用）
+        SecurityCheckResult security = checkCodeSecurityBlocking(code, langConfig.getLanguage(), sandboxConfig);
+        if (security != null && !security.isSafe()) {
+            log.warn("Code blocked by sandbox security check: {}", security.getIssues());
+            return ExecutionResult.builder()
+                    .success(false)
+                    .error("代码未通过安全检查: " + String.join(", ", security.getIssues()))
+                    .executionTime(System.currentTimeMillis() - startTime)
+                    .build();
+        }
+
+        if (!isDockerAvailable()) {
+            log.error("docker 模式不可用，拒绝执行");
+            return ExecutionResult.builder()
+                    .success(false)
+                    .error("沙箱以 docker 模式运行，但 "
+                            + properties.getDocker().getBinary()
+                            + " 不可用；已拒绝执行，不会降级为无容器边界的 process 模式")
+                    .executionTime(System.currentTimeMillis() - startTime)
+                    .build();
+        }
+
+        Path tempDir = null;
+        try {
+            tempDir = Files.createTempDirectory("sandbox_");
+            log.debug("Created sandbox directory: {}", tempDir);
+
+            // 写入代码文件
+            createCodeFile(tempDir, code, langConfig);
+
+            // 写入用户上传的输入文件
+            writeInputFiles(tempDir, files);
+
+            if (!ensureImageAvailable(image)) {
+                return ExecutionResult.builder()
+                        .success(false)
+                        .error("沙箱镜像不可用: " + image)
+                        .executionTime(System.currentTimeMillis() - startTime)
+                        .build();
+            }
+            preparedImages.add(image);
+
+            // 编译（如果需要）
+            if (langConfig.getCompileCommand() != null) {
+                ExecutionOutput compileOutput = runInContainer(
+                        image,
+                        tempDir,
+                        buildContainerCommand(langConfig.getCompileCommand(), langConfig),
+                        null,
+                        sandboxConfig);
+                if (!compileOutput.isSuccess()) {
+                    return ExecutionResult.builder()
+                            .success(false)
+                            .error("Compilation failed: " + compileOutput.getStderr())
+                            .executionTime(System.currentTimeMillis() - startTime)
+                            .build();
+                }
+            }
+
+            // 执行前快照，用于识别程序产生/修改的结果文件
+            Map<String, Long> before = snapshotFiles(tempDir);
+
+            // 执行
+            ExecutionOutput execOutput = runInContainer(
+                    image,
+                    tempDir,
+                    buildContainerCommand(langConfig.getExecuteCommand(), langConfig),
+                    input,
+                    sandboxConfig);
+            List<OutputFile> outputFiles = collectOutputFiles(tempDir, before, sandboxConfig);
+
+            return ExecutionResult.builder()
+                    .success(execOutput.isSuccess())
+                    .output(execOutput.getStdout())
+                    .error(execOutput.getStderr())
+                    .exitCode(execOutput.getExitCode())
+                    .executionTime(System.currentTimeMillis() - startTime)
+                    .memoryUsed(-1L)
+                    .outputFiles(outputFiles)
+                    .build();
+
+        } catch (Exception e) {
+            log.error("Docker execution failed", e);
+            return ExecutionResult.builder()
+                    .success(false)
+                    .error("Execution failed: " + e.getMessage())
+                    .executionTime(System.currentTimeMillis() - startTime)
+                    .build();
+
+        } finally {
+            if (tempDir != null) {
+                cleanupDirectory(tempDir);
+            }
+        }
+    }
+
+    /**
+     * 组装 {@code docker run} 命令。
+     * <p>
+     * 强制项：{@code --rm}、{@code --network}（默认 none）、{@code --memory}、{@code --cpus}、
+     * {@code --pids-limit}、{@code --cap-drop ALL}、{@code --security-opt no-new-privileges}、
+     * {@code --tmpfs /tmp}。仅工作目录以绑定挂载暴露，容器内路径固定为
+     * {@value #CONTAINER_WORK_DIR}。
+     */
+    List<String> buildDockerRunArgs(
+            String image,
+            Path hostWorkDir,
+            List<String> containerCommand,
+            boolean hasInput,
+            SandboxConfig sandboxConfig) {
+
+        SandboxProperties.Docker docker = properties.getDocker();
+        List<String> args = new ArrayList<>();
+        args.add(docker.getBinary());
+        args.add("run");
+        args.add("--rm");
+        // 仅当有标准输入时保持 stdin 打开；否则容器内 stdin 立即 EOF，避免程序等待输入而挂起
+        if (hasInput) {
+            args.add("-i");
+        }
+        args.add("--name");
+        args.add("easywing-sandbox-" + UUID.randomUUID().toString().substring(0, 8));
+
+        // 网络：默认彻底断开，仅在显式允许时接入配置的网络
+        args.add("--network");
+        args.add(sandboxConfig.isAllowNetworkAccess() ? docker.getNetwork() : "none");
+
+        // 资源限额：内存、CPU 与进程数（防 fork 炸弹）
+        args.add("--memory");
+        args.add(sandboxConfig.getMaxMemoryMB() + "m");
+        args.add("--cpus");
+        args.add(String.valueOf(docker.getCpus()));
+        args.add("--pids-limit");
+        args.add(String.valueOf(docker.getPidsLimit()));
+
+        // 权限收敛：剥离全部 capability，禁止提权
+        args.add("--cap-drop");
+        args.add("ALL");
+        args.add("--security-opt");
+        args.add("no-new-privileges");
+        args.add("--tmpfs");
+        args.add("/tmp:size=64m,mode=1777");
+
+        if (docker.isReadOnlyRootfs()) {
+            args.add("--read-only");
+            for (String tmpfs : docker.getExtraTmpfs()) {
+                args.add("--tmpfs");
+                args.add(tmpfs);
+            }
+        }
+        if (docker.getUser() != null && !docker.getUser().isBlank()) {
+            args.add("--user");
+            args.add(docker.getUser().trim());
+        }
+
+        // 仅挂载工作目录，容器内路径固定
+        args.add("-v");
+        args.add(toMountSource(hostWorkDir) + ":" + CONTAINER_WORK_DIR);
+        args.add("-w");
+        args.add(CONTAINER_WORK_DIR);
+
+        args.addAll(docker.getExtraArgs());
+        args.add(image);
+        args.addAll(containerCommand);
+        return args;
+    }
+
+    /**
+     * 在容器中执行一条命令。
+     */
+    private ExecutionOutput runInContainer(
+            String image, Path hostWorkDir, List<String> containerCommand, String input, SandboxConfig sandboxConfig)
+            throws Exception {
+
+        List<String> args = buildDockerRunArgs(
+                image, hostWorkDir, containerCommand, input != null && !input.isEmpty(), sandboxConfig);
+        log.debug("Sandbox docker run: {}", args);
+        return executeCommand(args, hostWorkDir, input, sandboxConfig);
+    }
+
+    /**
+     * 解析语言对应的镜像：优先用户覆盖，其次内置默认，最后兜底镜像。
+     */
+    String resolveImage(String language) {
+        String override = properties.getDocker().getImages().get(language);
+        if (override != null && !override.isBlank()) {
+            return override.trim();
+        }
+        String builtin = DEFAULT_DOCKER_IMAGES.get(language);
+        if (builtin != null) {
+            return builtin;
+        }
+        return properties.getDocker().getImage();
+    }
+
+    /**
+     * 确认镜像可用；本地缺失时尝试拉取。
+     */
+    private boolean ensureImageAvailable(String image) {
+        try {
+            ExecutionOutput inspect = executeCommand(
+                    List.of(properties.getDocker().getBinary(), "image", "inspect", image),
+                    null,
+                    null,
+                    probeConfig(30000));
+            if (inspect.isSuccess()) {
+                return true;
+            }
+        } catch (Exception e) {
+            log.debug("镜像检查失败，尝试拉取: {}", image);
+        }
+
+        log.info("沙箱镜像本地缺失，开始拉取: {}", image);
+        try {
+            ExecutionOutput pull = executeCommand(
+                    List.of(properties.getDocker().getBinary(), "pull", image),
+                    null,
+                    null,
+                    probeConfig(properties.getDocker().getPullTimeoutMs()));
+            if (pull.isSuccess()) {
+                log.info("沙箱镜像拉取完成: {}", image);
+                return true;
+            }
+            log.error("沙箱镜像拉取失败: {} - {}", image, pull.getStderr());
+            return false;
+        } catch (Exception e) {
+            log.error("沙箱镜像拉取异常: {}", image, e);
+            return false;
+        }
+    }
+
+    /**
+     * 探测 {@code docker} 二进制是否可用。
+     * <p>成功结果永久缓存；失败结果不缓存，以便 Docker 后启动时自动恢复。
+     */
+    private boolean isDockerAvailable() {
+        if (Boolean.TRUE.equals(dockerAvailable)) {
+            return true;
+        }
+        boolean available;
+        try {
+            ExecutionOutput info =
+                    executeCommand(List.of(properties.getDocker().getBinary(), "info"), null, null, probeConfig(15000));
+            available = info.isSuccess();
+        } catch (Exception e) {
+            log.warn("Docker 探测失败: {}", e.getMessage());
+            available = false;
+        }
+        if (available) {
+            dockerAvailable = Boolean.TRUE;
+        }
+        return available;
+    }
+
+    /**
+     * 供探测/拉取等管理命令使用的临时配置：输出与超时放宽，不涉及隔离策略。
+     */
+    private SandboxConfig probeConfig(long timeoutMs) {
+        return SandboxConfig.builder()
+                .maxExecutionTime(timeoutMs)
+                .maxOutputSize(262144)
+                .build();
+    }
+
+    /**
+     * 把宿主机工作目录转换为 Docker 可识别的挂载源。
+     * <p>Windows 上 {@code C:\a\b} 需写作 {@code /c/a/b}（Docker Desktop 文件共享路径）。
+     */
+    private String toMountSource(Path hostDir) {
+        String absolute = hostDir.toAbsolutePath().toString();
+        if (isWindows() && absolute.length() > 2 && absolute.charAt(1) == ':') {
+            char drive = Character.toLowerCase(absolute.charAt(0));
+            String rest = absolute.substring(2).replace('\\', '/');
+            return "/" + drive + rest;
+        }
+        return absolute.replace('\\', '/');
+    }
+
+    /**
+     * 按容器内路径展开命令模板。
+     * <p>容器始终是 Linux 环境，可执行文件不带 {@code .exe} 后缀。
+     */
+    List<String> buildContainerCommand(List<String> template, LanguageConfig langConfig) {
+        String codeFile = CONTAINER_WORK_DIR + "/Main" + langConfig.getFileExtension();
+        String output = CONTAINER_WORK_DIR + "/main";
+        List<String> command = new ArrayList<>(template.size());
+        for (String token : template) {
+            command.add(token.replace("{file}", codeFile)
+                    .replace("{dir}", CONTAINER_WORK_DIR)
+                    .replace("{output}", output));
+        }
+        return command;
     }
 
     /**

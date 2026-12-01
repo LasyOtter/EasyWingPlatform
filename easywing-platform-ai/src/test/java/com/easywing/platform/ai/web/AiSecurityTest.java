@@ -1,5 +1,10 @@
 package com.easywing.platform.ai.web;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,12 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * AI 服务鉴权集成测试
@@ -62,16 +61,13 @@ class AiSecurityTest {
     void healthIsPublic() throws Exception {
         // Controller 返回 Mono，MockMvc 的 servlet 栈不会为其阻塞求值，响应体为空；
         // 此处断言鉴权结果（放行即 200，拦截即 401），这是该端点的安全契约。
-        mockMvc.perform(get("/api/v1/ai/health"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/ai/health")).andExpect(status().isOk());
     }
-
 
     @Test
     @DisplayName("无效令牌返回 401")
     void invalidTokenIsRejected() throws Exception {
-        mockMvc.perform(get("/api/v1/ai/models")
-                        .header("Authorization", "Bearer not-a-jwt"))
+        mockMvc.perform(get("/api/v1/ai/models").header("Authorization", "Bearer not-a-jwt"))
                 .andExpect(status().isUnauthorized());
     }
 }

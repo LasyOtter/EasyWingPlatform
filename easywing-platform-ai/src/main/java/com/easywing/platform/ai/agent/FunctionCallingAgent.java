@@ -66,8 +66,7 @@ public class FunctionCallingAgent {
                         .build();
 
         List<AgentIteration> iterations = new ArrayList<>();
-        List<ChatMessage> messages =
-                new ArrayList<>(request.getMessages() != null ? request.getMessages() : List.of());
+        List<ChatMessage> messages = new ArrayList<>(request.getMessages() != null ? request.getMessages() : List.of());
 
         // 添加用户消息
         if (request.getPrompt() != null) {
@@ -144,8 +143,7 @@ public class FunctionCallingAgent {
         }
 
         // 转换工具为 OpenAI Tools 格式（按当前 Agent 白名单过滤）
-        List<ToolDefinition> tools =
-                ToolExecutor.filterByAllowed(toolExecutor.getAvailableTools(), config.getTools());
+        List<ToolDefinition> tools = ToolExecutor.filterByAllowed(toolExecutor.getAvailableTools(), config.getTools());
         List<OpenAiTool> openAiTools = convertToOpenAiTools(tools);
 
         ChatCompletionRequest completionRequest = ChatCompletionRequest.builder()
@@ -233,9 +231,10 @@ public class FunctionCallingAgent {
                         .function(OpenAiTool.FunctionDefinition.builder()
                                 .name(tool.getName())
                                 .description(tool.getDescription())
-                                .parameters(tool.getParametersSchema() != null
-                                        ? tool.getParametersSchema()
-                                        : createDefaultParameters())
+                                .parameters(
+                                        tool.getParametersSchema() != null
+                                                ? tool.getParametersSchema()
+                                                : createDefaultParameters())
                                 .build())
                         .build())
                 .collect(Collectors.toList());

@@ -349,12 +349,19 @@ public class OpenAiProvider extends AbstractAiProvider {
                 }
                 toolCalls.add(OpenAiToolCall.builder()
                         .id(toolCallNode.has("id") ? toolCallNode.get("id").asText() : null)
-                        .type(toolCallNode.has("type") ? toolCallNode.get("type").asText() : "function")
+                        .type(
+                                toolCallNode.has("type")
+                                        ? toolCallNode.get("type").asText()
+                                        : "function")
                         .function(OpenAiToolCall.FunctionCall.builder()
-                                .name(functionNode.has("name") ? functionNode.get("name").asText() : null)
-                                .arguments(functionNode.has("arguments")
-                                        ? functionNode.get("arguments").asText()
-                                        : "")
+                                .name(
+                                        functionNode.has("name")
+                                                ? functionNode.get("name").asText()
+                                                : null)
+                                .arguments(
+                                        functionNode.has("arguments")
+                                                ? functionNode.get("arguments").asText()
+                                                : "")
                                 .build())
                         .build());
             }

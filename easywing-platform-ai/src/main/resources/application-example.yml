@@ -126,6 +126,21 @@ easywing:
       maxOutputSize: 10240               # 单批输出上限（字节）
       allowNetworkAccess: false          # 保持 false，防止 SSRF/外联
       allowFileSystemAccess: false       # 保持 false，仅允许沙箱目录
+      docker:                            # 仅 mode=docker 时生效
+        binary: docker                   # 改用 podman 时配置为 podman
+        image: alpine:3.20               # 未命中下方映射时的兜底镜像
+        network: bridge                  # 允许联网时接入的网络；默认断开
+        cpus: 0.5                        # CPU 配额（--cpus）
+        pids-limit: 100                  # 进程数上限，防 fork 炸弹
+        user: ""                         # 容器内运行用户（--user），留空沿用镜像默认
+        read-only-rootfs: false          # 是否以只读根文件系统运行
+        warm-images-on-startup: true     # 启动时后台预热默认镜像
+        pull-timeout-ms: 300000          # 单次镜像拉取超时
+        pull-grace-ms: 120000            # 首拉叠加到整体超时上的宽限
+        # 语言镜像覆盖（生产建议指向内部已加固仓库）
+        images:
+          # python: registry.internal/sandbox/python:3.12-slim
+          # javascript: registry.internal/sandbox/node:22-slim
 
     # API 网关配置
     gateway:

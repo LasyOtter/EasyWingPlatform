@@ -13,9 +13,9 @@ import com.easywing.platform.ai.model.ChatCompletionResponse;
 import com.easywing.platform.ai.model.ChatMessage;
 import com.easywing.platform.ai.model.OpenAiToolCall;
 import com.easywing.platform.ai.provider.AiProviderRegistry;
+import com.easywing.platform.ai.tool.ParallelToolExecutor;
 import com.easywing.platform.ai.tool.ToolDefinition;
 import com.easywing.platform.ai.tool.ToolExecutor;
-import com.easywing.platform.ai.tool.ParallelToolExecutor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
 import java.util.List;
@@ -68,8 +68,7 @@ class FunctionCallingAgentTest {
         when(providerRegistry.chat(any(ChatCompletionRequest.class)))
                 .thenReturn(response(toolCallMessage), response(assistant("计算结果是 4")));
 
-        when(toolExecutor.executeTool(eq("calculator"), anyMap()))
-                .thenReturn(Mono.just(successResult("4")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap())).thenReturn(Mono.just(successResult("4")));
 
         AgentRequest request = AgentRequest.builder()
                 .agentId("test-agent")
@@ -107,8 +106,7 @@ class FunctionCallingAgentTest {
     @DisplayName("工具与选择策略随请求透传给模型")
     void passesToolsAndToolChoiceToProvider() {
         when(toolExecutor.getAvailableTools()).thenReturn(List.of(tool("calculator", "执行数学计算")));
-        when(providerRegistry.chat(any(ChatCompletionRequest.class)))
-                .thenReturn(response(assistant("无需工具")));
+        when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(response(assistant("无需工具")));
 
         agent.execute(AgentRequest.builder()
                         .prompt("你好")
@@ -138,16 +136,13 @@ class FunctionCallingAgentTest {
         ChatMessage twoCalls = ChatMessage.builder()
                 .role("assistant")
                 .toolCalls(List.of(
-                        toolCall("call_a", "calculator", "{\"expression\":\"1+1\"}"),
-                        toolCall("call_b", "time", "{}")))
+                        toolCall("call_a", "calculator", "{\"expression\":\"1+1\"}"), toolCall("call_b", "time", "{}")))
                 .build();
 
         when(providerRegistry.chat(any(ChatCompletionRequest.class)))
                 .thenReturn(response(twoCalls), response(assistant("已完成两项查询")));
-        when(toolExecutor.executeTool(eq("calculator"), anyMap()))
-                .thenReturn(Mono.just(successResult("2")));
-        when(toolExecutor.executeTool(eq("time"), anyMap()))
-                .thenReturn(Mono.just(successResult("2026-11-30")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap())).thenReturn(Mono.just(successResult("2")));
+        when(toolExecutor.executeTool(eq("time"), anyMap())).thenReturn(Mono.just(successResult("2026-11-30")));
 
         AgentResponse result = agent.execute(AgentRequest.builder()
                         .prompt("查一下 1+1 和现在的时间")
@@ -174,8 +169,7 @@ class FunctionCallingAgentTest {
     @DisplayName("白名单过滤后仅暴露允许的工具")
     void filtersToolsByAllowedWhitelist() {
         when(toolExecutor.getAvailableTools()).thenReturn(List.of(tool("calculator", "计算"), tool("http", "请求")));
-        when(providerRegistry.chat(any(ChatCompletionRequest.class)))
-                .thenReturn(response(assistant("ok")));
+        when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(response(assistant("ok")));
 
         agent.execute(AgentRequest.builder()
                         .prompt("只算数")
@@ -210,8 +204,7 @@ class FunctionCallingAgentTest {
 
         // 模型每轮都请求工具：应在 maxIterations 处停止而非无限循环
         when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(response(toolCallMessage));
-        when(toolExecutor.executeTool(eq("calculator"), anyMap()))
-                .thenReturn(Mono.just(successResult("1")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap())).thenReturn(Mono.just(successResult("1")));
 
         AgentResponse result = agent.execute(AgentRequest.builder()
                         .prompt("循环调用")

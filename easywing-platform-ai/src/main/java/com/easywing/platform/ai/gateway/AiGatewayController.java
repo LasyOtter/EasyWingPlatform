@@ -1265,7 +1265,10 @@ public class AiGatewayController {
             return Mono.just(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(Map.of("enabled", false, "languages", List.of())));
         }
-        return Mono.just(ResponseEntity.ok(Map.of("enabled", true, "languages", sandbox.getSupportedLanguages())));
+        return Mono.just(ResponseEntity.ok(Map.of(
+                "enabled", true,
+                "mode", sandbox.getMode(),
+                "languages", sandbox.getSupportedLanguages())));
     }
 
     @PostMapping("/sandbox/execute")
