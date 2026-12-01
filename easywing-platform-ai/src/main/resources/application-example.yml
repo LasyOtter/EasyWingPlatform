@@ -95,6 +95,7 @@ easywing:
       maxToolCallsPerIteration: 5      # 每次迭代最大工具调用次数
       toolCallTimeoutMs: 30000         # 工具调用超时（毫秒）
       streamingEnabled: false          # 是否启用流式响应
+      error-recovery-enabled: false    # 智能错误恢复：诊断失败原因并按策略重试（会额外调用模型，确认计费影响后开启）
 
     # 技能配置
     skill:

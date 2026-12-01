@@ -122,6 +122,7 @@ public class AiGatewayController {
     private final ImageGenerationService imageGenerationService;
     private final com.easywing.platform.ai.session.ShareLinkService shareLinkService;
     private final com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService;
+    private final com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService;
 
     public AiGatewayController(
             AiProviderRegistry providerRegistry,
@@ -155,7 +156,8 @@ public class AiGatewayController {
             MultiModalService multiModalService,
             ImageGenerationService imageGenerationService,
             com.easywing.platform.ai.session.ShareLinkService shareLinkService,
-            com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService) {
+            com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService,
+            com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService) {
         this.providerRegistry = providerRegistry;
         this.agentExecutor = agentExecutor;
         this.toolExecutor = toolExecutor;
@@ -188,6 +190,7 @@ public class AiGatewayController {
         this.imageGenerationService = imageGenerationService;
         this.shareLinkService = shareLinkService;
         this.agentDefinitionService = agentDefinitionService;
+        this.errorRecoveryService = errorRecoveryService;
     }
 
     @PostMapping("/chat/completions")
@@ -470,7 +473,7 @@ public class AiGatewayController {
 
         return agentDefinitionService
                 .apply(agentCaller(jwt), request)
-                .flatMap(agentExecutor::execute)
+                .flatMap(this::executeWithOptionalRecovery)
                 .map(ResponseEntity::ok)
                 .onErrorResume(e -> {
                     log.error("Agent execution failed", e);
@@ -1114,6 +1117,19 @@ public class AiGatewayController {
         return memoryManager
                 .addMessage(scopedMemoryId(jwt, conversationId), message)
                 .map(ResponseEntity::ok);
+    }
+
+    /**
+     * 按配置决定是否启用智能错误恢复。
+     * <p>
+     * 恢复流程会额外调用模型与工具，因此默认关闭（{@code easywing.ai.agent.error-recovery-enabled}）；
+     * 开启后失败会被诊断并按策略重试，成功响应的 {@code metadata.recoveryAttempts} 记录恢复轨迹。
+     */
+    private Mono<AgentResponse> executeWithOptionalRecovery(AgentRequest request) {
+        if (aiProperties.getAgent().isErrorRecoveryEnabled()) {
+            return errorRecoveryService.executeWithRecovery(request);
+        }
+        return agentExecutor.execute(request);
     }
 
     private String scopedMemoryId(Jwt jwt, String conversationId) {

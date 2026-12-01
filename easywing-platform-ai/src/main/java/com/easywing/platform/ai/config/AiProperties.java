@@ -331,6 +331,12 @@ public class AiProperties {
         private int maxToolCallsPerIteration = 5;
         private long toolCallTimeoutMs = 30000;
         private boolean streamingEnabled = true;
+
+        /**
+         * 是否启用智能错误恢复（诊断失败原因并按策略重试）。
+         * 默认关闭：恢复流程会额外调用模型与工具，生产环境应先确认计费与幂等影响后开启。
+         */
+        private boolean errorRecoveryEnabled = false;
     }
 
     @Data
