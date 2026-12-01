@@ -4,6 +4,8 @@ import com.easywing.platform.ai.agent.AgentExecutor;
 import com.easywing.platform.ai.agent.AgentRequest;
 import com.easywing.platform.ai.agent.AgentResponse;
 import com.easywing.platform.ai.agent.AgentStreamEvent;
+import com.easywing.platform.ai.agent.PlanningAgent;
+import com.easywing.platform.ai.agent.SelfReflectionAgent;
 import com.easywing.platform.ai.agent.TaskDecompositionAgent;
 import com.easywing.platform.ai.agentdef.AgentCaller;
 import com.easywing.platform.ai.artifact.Artifact;
@@ -127,6 +129,8 @@ public class AiGatewayController {
     private final com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService;
     private final com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService;
     private final ObjectProvider<LongTermMemoryManager> longTermMemoryManager;
+    private final PlanningAgent planningAgent;
+    private final SelfReflectionAgent selfReflectionAgent;
 
     public AiGatewayController(
             AiProviderRegistry providerRegistry,
@@ -162,7 +166,9 @@ public class AiGatewayController {
             com.easywing.platform.ai.session.ShareLinkService shareLinkService,
             com.easywing.platform.ai.agentdef.AgentDefinitionService agentDefinitionService,
             com.easywing.platform.ai.recovery.ErrorRecoveryService errorRecoveryService,
-            ObjectProvider<LongTermMemoryManager> longTermMemoryManager) {
+            ObjectProvider<LongTermMemoryManager> longTermMemoryManager,
+            PlanningAgent planningAgent,
+            SelfReflectionAgent selfReflectionAgent) {
         this.providerRegistry = providerRegistry;
         this.agentExecutor = agentExecutor;
         this.toolExecutor = toolExecutor;
@@ -197,6 +203,8 @@ public class AiGatewayController {
         this.agentDefinitionService = agentDefinitionService;
         this.errorRecoveryService = errorRecoveryService;
         this.longTermMemoryManager = longTermMemoryManager;
+        this.planningAgent = planningAgent;
+        this.selfReflectionAgent = selfReflectionAgent;
     }
 
     @PostMapping("/chat/completions")
@@ -505,6 +513,72 @@ public class AiGatewayController {
                 .apply(agentCaller(jwt), request)
                 .flatMap(taskDecompositionAgent::executeWithDecomposition)
                 .map(ResponseEntity::ok);
+    }
+
+    /**
+     * 先规划后执行（Plan &amp; Execute 模式）：模型把任务拆成有序步骤，逐步执行并汇总验证。
+     * <p>适合多阶段、有依赖的复杂任务；步骤间的中间结果会作为后续步骤的上下文。
+     */
+    @PostMapping("/agent/execute/planned")
+    public Mono<ResponseEntity<AgentResponse>> executeAgentWithPlanning(
+            @Valid @RequestBody AgentRequest request, @AuthenticationPrincipal Jwt jwt) {
+        if (request.getUserId() == null) {
+            request.setUserId(requiredUserId(jwt));
+        }
+        request.setTenantId(tenantId(jwt));
+        applyAlwaysOnSkills(request);
+        if (request.getSessionId() == null) {
+            request.setSessionId(UUID.randomUUID().toString());
+        }
+        log.info("Planning agent execute request: agentId={}", request.getAgentId());
+
+        return agentDefinitionService
+                .apply(agentCaller(jwt), request)
+                .flatMap(planningAgent::executeWithPlanning)
+                .map(ResponseEntity::ok)
+                .onErrorResume(e -> {
+                    log.error("Planning agent execution failed", e);
+                    return Mono.just(ResponseEntity.internalServerError()
+                            .body(AgentResponse.builder()
+                                    .agentId(request.getAgentId())
+                                    .sessionId(request.getSessionId())
+                                    .completed(false)
+                                    .finishReason("error: " + e.getMessage())
+                                    .build()));
+                });
+    }
+
+    /**
+     * 带自我反思的执行：先按常规方式执行，再由模型评审结果质量，不达标时携带改进建议重试。
+     * <p>最多反思 2 轮；评审结果写入响应 {@code metadata.reflection}。
+     */
+    @PostMapping("/agent/execute/reflected")
+    public Mono<ResponseEntity<AgentResponse>> executeAgentWithReflection(
+            @Valid @RequestBody AgentRequest request, @AuthenticationPrincipal Jwt jwt) {
+        if (request.getUserId() == null) {
+            request.setUserId(requiredUserId(jwt));
+        }
+        request.setTenantId(tenantId(jwt));
+        applyAlwaysOnSkills(request);
+        if (request.getSessionId() == null) {
+            request.setSessionId(UUID.randomUUID().toString());
+        }
+        log.info("Self-reflection agent execute request: agentId={}", request.getAgentId());
+
+        return agentDefinitionService
+                .apply(agentCaller(jwt), request)
+                .flatMap(selfReflectionAgent::executeWithReflection)
+                .map(ResponseEntity::ok)
+                .onErrorResume(e -> {
+                    log.error("Self-reflection agent execution failed", e);
+                    return Mono.just(ResponseEntity.internalServerError()
+                            .body(AgentResponse.builder()
+                                    .agentId(request.getAgentId())
+                                    .sessionId(request.getSessionId())
+                                    .completed(false)
+                                    .finishReason("error: " + e.getMessage())
+                                    .build()));
+                });
     }
 
     @GetMapping(value = "/agent/execute/stream", produces = org.springframework.http.MediaType.TEXT_EVENT_STREAM_VALUE)

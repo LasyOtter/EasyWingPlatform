@@ -120,7 +120,7 @@ public class PlanningAgent {
      */
     private String buildPlanningPrompt(String task, List<ToolDefinition> tools) {
         String toolList = tools.stream()
-                .map(t -> String.format("- %s: %s", t.getName(), t.getDescription()))
+                .map(t -> String.format("- %s: %s%s", t.getName(), t.getDescription(), describeParameters(t)))
                 .collect(Collectors.joining("\n"));
 
         return String.format(
@@ -142,6 +142,7 @@ public class PlanningAgent {
                       "description": "步骤描述",
                       "action": "执行的动作",
                       "tool": "使用的工具名称（如果需要）",
+                      "toolArguments": {"参数名": "参数值"},
                       "expectedOutput": "预期输出",
                       "dependencies": []
                     }
@@ -153,7 +154,8 @@ public class PlanningAgent {
 
                 规划原则:
                 1. 步骤要具体、可执行
-                2. 合理使用可用工具
+                2. 合理使用可用工具；指定 tool 时必须同时给出该工具所需的 toolArguments
+                   （参数名与含义见工具说明），否则该步骤会因缺少参数而失败
                 3. 考虑步骤之间的依赖关系
                 4. 估算执行时间
                 """,
@@ -180,6 +182,7 @@ public class PlanningAgent {
                         .description((String) stepData.get("description"))
                         .action((String) stepData.get("action"))
                         .tool((String) stepData.get("tool"))
+                        .toolArguments(castArguments(stepData.get("toolArguments")))
                         .expectedOutput((String) stepData.get("expectedOutput"))
                         .dependencies((List<Integer>) stepData.get("dependencies"))
                         .build());
@@ -285,6 +288,8 @@ public class PlanningAgent {
 
         AgentRequest stepRequest = AgentRequest.builder()
                 .agentId(request.getAgentId())
+                .userId(request.getUserId())
+                .tenantId(request.getTenantId())
                 .sessionId(request.getSessionId())
                 .prompt(stepPrompt)
                 .config(request.getConfig())
@@ -305,11 +310,36 @@ public class PlanningAgent {
     }
 
     /**
-     * 使用工具执行步骤
+     * 把规划返回的 toolArguments 收敛为字符串键的 Map；结构异常时返回空 Map。
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> castArguments(Object raw) {
+        if (raw instanceof Map<?, ?> map) {
+            Map<String, Object> arguments = new HashMap<>();
+            map.forEach((key, value) -> arguments.put(String.valueOf(key), value));
+            return arguments;
+        }
+        return Map.of();
+    }
+
+    /**
+     * 为工具生成一行参数说明，让模型知道该填哪些 toolArguments。
+     */
+    private String describeParameters(ToolDefinition tool) {
+        List<String> required = requiredProperties(tool.getParametersSchema());
+        if (required.isEmpty()) {
+            return "";
+        }
+        return String.format("（参数: %s）", String.join(", ", required));
+    }
+
+    /**
+     * 使用工具执行步骤。
+     * <p>参数来自规划阶段模型给出的 {@code toolArguments}；缺失时回退到从步骤描述中按工具
+     * schema 推断，避免以空参数调用工具导致必然失败。
      */
     private Mono<String> executeStepWithTool(PlanStep step) {
-        // 简化的工具参数提取（实际应该更智能）
-        Map<String, Object> arguments = new HashMap<>();
+        Map<String, Object> arguments = resolveToolArguments(step);
 
         return toolExecutor
                 .executeTool(step.getTool(), arguments)
@@ -321,6 +351,74 @@ public class PlanningAgent {
                     }
                 })
                 .onErrorResume(e -> Mono.just("工具执行失败: " + e.getMessage()));
+    }
+
+    /**
+     * 解析步骤的工具参数：优先规划给出的显式参数，其次按工具 schema 从描述中提取。
+     */
+    private Map<String, Object> resolveToolArguments(PlanStep step) {
+        if (step.getToolArguments() != null && !step.getToolArguments().isEmpty()) {
+            return new HashMap<>(step.getToolArguments());
+        }
+
+        Map<String, Object> inferred = inferArgumentsFromDescription(step);
+        if (!inferred.isEmpty()) {
+            log.debug("步骤 {} 未提供工具参数，按描述推断得到: {}", step.getStepNumber(), inferred);
+        }
+        return inferred;
+    }
+
+    /**
+     * 按工具的参数 schema，从步骤描述与期望输出中抽取值。
+     * <p>当前支持最简单的形态：schema 只有一个必填字符串/数字参数时，把描述本身作为其值
+     * （多数实用工具——计算器表达式、时间查询、字符串处理等——都是这种单参数形态）。
+     * 多参数工具留给模型在规划阶段显式给出 {@code toolArguments}。
+     */
+    private Map<String, Object> inferArgumentsFromDescription(PlanStep step) {
+        ToolDefinition tool = toolExecutor.getAvailableTools().stream()
+                .filter(candidate -> candidate.getName().equals(step.getTool()))
+                .findFirst()
+                .orElse(null);
+        if (tool == null || tool.getParametersSchema() == null) {
+            return Map.of();
+        }
+
+        List<String> required = requiredProperties(tool.getParametersSchema());
+        if (required.size() != 1) {
+            return Map.of();
+        }
+
+        String property = required.get(0);
+        String value = step.getDescription() != null && !step.getDescription().isBlank()
+                ? step.getDescription()
+                : step.getExpectedOutput();
+        if (value == null || value.isBlank()) {
+            return Map.of();
+        }
+
+        return Map.of(property, value.trim());
+    }
+
+    /**
+     * 从 JSON Schema 中读取必填属性名（缺失 required 时退回全部 properties）。
+     */
+    private List<String> requiredProperties(com.fasterxml.jackson.databind.JsonNode schema) {
+        if (schema == null || schema.isNull() || schema.isMissingNode()) {
+            return List.of();
+        }
+        com.fasterxml.jackson.databind.JsonNode required = schema.get("required");
+        if (required != null && required.isArray() && !required.isEmpty()) {
+            List<String> names = new ArrayList<>();
+            required.forEach(node -> names.add(node.asText()));
+            return names;
+        }
+        com.fasterxml.jackson.databind.JsonNode properties = schema.get("properties");
+        if (properties != null && properties.isObject()) {
+            List<String> names = new ArrayList<>();
+            properties.fieldNames().forEachRemaining(names::add);
+            return names;
+        }
+        return List.of();
     }
 
     /**
@@ -417,6 +515,9 @@ public class PlanningAgent {
         private String description;
         private String action;
         private String tool;
+        /** 规划阶段由模型给出的工具参数；缺失时按 schema 从描述推断。 */
+        private Map<String, Object> toolArguments;
+
         private String expectedOutput;
         private List<Integer> dependencies;
     }

@@ -4,6 +4,7 @@ import com.easywing.platform.ai.model.ChatCompletionRequest;
 import com.easywing.platform.ai.model.ChatMessage;
 import com.easywing.platform.ai.provider.AiProviderRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -55,8 +56,14 @@ public class SelfReflectionAgent {
                         reflection.getQualityScore(),
                         reflection.isNeedsImprovement());
 
-                // 将反思结果添加到响应元数据
-                response.getMetadata().put("reflection", reflection);
+                // 将反思结果添加到响应元数据（简单对话模式的响应没有 metadata，需要先补上）
+                Map<String, Object> metadata = response.getMetadata();
+                if (metadata == null) {
+                    metadata = new HashMap<>();
+                    response.setMetadata(metadata);
+                }
+                metadata.put("reflection", reflection);
+                metadata.put("reflectionRounds", reflectionRound + 1);
 
                 // 如果需要改进且未达到最大轮次
                 if (reflection.isNeedsImprovement() && reflectionRound < maxReflectionRounds) {
@@ -239,6 +246,8 @@ public class SelfReflectionAgent {
 
         return AgentRequest.builder()
                 .agentId(originalRequest.getAgentId())
+                .userId(originalRequest.getUserId())
+                .tenantId(originalRequest.getTenantId())
                 .sessionId(originalRequest.getSessionId())
                 .prompt(improvedPrompt)
                 .messages(originalRequest.getMessages())
