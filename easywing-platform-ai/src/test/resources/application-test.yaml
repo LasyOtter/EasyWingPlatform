@@ -26,6 +26,11 @@ easywing:
       # 单元测试不校验握手令牌
       requireToken: false
 
+  # 集成测试会创建多个 Spring 上下文，而 OpenTelemetry 的全局 SDK 在同一个 JVM 中
+  # 只能注册一次；测试不验证链路追踪，因此关闭平台 OTel 自动配置，避免上下文冲突。
+  otel:
+    enabled: false
+
   security:
     public-paths:
       - /actuator/**
