@@ -101,11 +101,15 @@ public class LongTermMemoryManager {
      * 检索相关记忆（自动过滤已过期条目）
      */
     public Mono<List<LongTermMemory>> retrieve(String userId, String query, int topK) {
-        log.info("Retrieving memories for user: {}, query: {}", userId, query);
+        return retrieve(userId, "default", query, topK);
+    }
+
+    public Mono<List<LongTermMemory>> retrieve(String userId, String tenantId, String query, int topK) {
+        log.info("Retrieving memories for user: {}, tenant: {}, query: {}", userId, tenantId, query);
 
         return embeddingService
                 .embed(query)
-                .flatMap(embedding -> vectorStore.searchWithFilter(embedding, topK, Map.of("userId", userId)))
+                .flatMap(embedding -> vectorStore.searchWithFilter(embedding, topK, ownershipFilter(userId, tenantId)))
                 .map(chunks -> chunks.stream()
                         .map(this::chunkToMemory)
                         .filter(memory -> !memory.isExpired())
@@ -116,16 +120,21 @@ public class LongTermMemoryManager {
      * 按类型检索
      */
     public Mono<List<LongTermMemory>> retrieveByType(String userId, MemoryType type, int limit) {
+        return retrieveByType(userId, "default", type, limit);
+    }
 
-        log.info("Retrieving memories by type for user: {}, type: {}", userId, type);
+    public Mono<List<LongTermMemory>> retrieveByType(String userId, String tenantId, MemoryType type, int limit) {
+
+        log.info("Retrieving memories by type for user: {}, tenant: {}, type: {}", userId, tenantId, type);
 
         // 使用一个通用查询来检索该类型的记忆
         String typeQuery = getTypeQuery(type);
+        Map<String, Object> filter = ownershipFilter(userId, tenantId);
+        filter.put("type", type.name());
 
         return embeddingService
                 .embed(typeQuery)
-                .flatMap(embedding ->
-                        vectorStore.searchWithFilter(embedding, limit, Map.of("userId", userId, "type", type.name())))
+                .flatMap(embedding -> vectorStore.searchWithFilter(embedding, limit, filter))
                 .map(chunks -> chunks.stream()
                         .map(this::chunkToMemory)
                         .filter(memory -> !memory.isExpired())
@@ -138,12 +147,16 @@ public class LongTermMemoryManager {
      * @return 是否找到并更新了该记忆
      */
     public Mono<Boolean> updateImportance(String memoryId, int importance) {
+        return updateImportance(null, "default", memoryId, importance);
+    }
+
+    public Mono<Boolean> updateImportance(String userId, String tenantId, String memoryId, int importance) {
         int clamped = Math.max(0, Math.min(100, importance));
         log.info("Updating importance for memory: {}, new importance: {}", memoryId, clamped);
 
         return vectorStore.findById(memoryId).flatMap(existing -> {
-            if (existing.isEmpty()) {
-                log.warn("Memory not found for importance update: {}", memoryId);
+            if (existing.isEmpty() || !isOwned(existing.get(), userId, tenantId)) {
+                log.warn("Memory not found or not owned for importance update: {}", memoryId);
                 return Mono.just(false);
             }
             DocumentChunk chunk = existing.get();
@@ -165,16 +178,29 @@ public class LongTermMemoryManager {
      * @return 是否删除成功
      */
     public Mono<Boolean> delete(String userId, String memoryId) {
-        log.info("Deleting memory: {} for user: {}", memoryId, userId);
-        return vectorStore.deleteById(memoryId);
+        return delete(userId, "default", memoryId);
+    }
+
+    public Mono<Boolean> delete(String userId, String tenantId, String memoryId) {
+        log.info("Deleting memory: {} for user: {}, tenant: {}", memoryId, userId, tenantId);
+        return vectorStore.findById(memoryId).flatMap(existing -> {
+            if (existing.isEmpty() || !isOwned(existing.get(), userId, tenantId)) {
+                return Mono.just(false);
+            }
+            return vectorStore.deleteById(memoryId);
+        });
     }
 
     /**
-     * 清除用户的所有记忆（按 documentId = userId 批量删除）。
+     * 清除用户在当前租户下的所有记忆。
      */
     public Mono<Void> clearUserMemories(String userId) {
-        log.info("Clearing all memories for user: {}", userId);
-        return vectorStore.deleteDocument(userId);
+        return clearUserMemories(userId, "default");
+    }
+
+    public Mono<Void> clearUserMemories(String userId, String tenantId) {
+        log.info("Clearing all memories for user: {}, tenant: {}", userId, tenantId);
+        return vectorStore.deleteByFilter(ownershipFilter(userId, tenantId)).then();
     }
 
     /**
@@ -184,10 +210,14 @@ public class LongTermMemoryManager {
      * 综合摘要，作为一条新的 GENERAL 记忆写回；返回摘要记忆与被纳入的原始记忆。
      */
     public Mono<SummaryResult> summarizeMemories(String userId, LocalDateTime since) {
+        return summarizeMemories(userId, "default", since);
+    }
 
-        log.info("Summarizing memories for user: {} since: {}", userId, since);
+    public Mono<SummaryResult> summarizeMemories(String userId, String tenantId, LocalDateTime since) {
 
-        return retrieveAllSince(userId, since).flatMap(memories -> {
+        log.info("Summarizing memories for user: {}, tenant: {} since: {}", userId, tenantId, since);
+
+        return retrieveAllSince(userId, tenantId, since).flatMap(memories -> {
             if (memories.isEmpty()) {
                 return Mono.just(SummaryResult.builder()
                         .summarizedCount(0)
@@ -203,6 +233,7 @@ public class LongTermMemoryManager {
             return generateSummary(ranked).flatMap(summaryText -> {
                 LongTermMemory summary = LongTermMemory.builder()
                         .userId(userId)
+                        .tenantId(tenantId)
                         .type(MemoryType.GENERAL)
                         .title("记忆摘要 " + LocalDateTime.now().toLocalDate())
                         .content(summaryText)
@@ -224,11 +255,13 @@ public class LongTermMemoryManager {
     /**
      * 读取自 {@code since} 以来的全部记忆（用通用查询词做语义召回）。
      */
-    private Mono<List<LongTermMemory>> retrieveAllSince(String userId, LocalDateTime since) {
+    private Mono<List<LongTermMemory>> retrieveAllSince(String userId, String tenantId, LocalDateTime since) {
         return embeddingService
                 .embed("用户的全部信息 偏好 事实 目标 经历")
                 .flatMap(embedding -> vectorStore.searchWithFilter(
-                        embedding, properties.getLongTermMemory().getSummarizeTopK(), Map.of("userId", userId)))
+                        embedding,
+                        properties.getLongTermMemory().getSummarizeTopK(),
+                        ownershipFilter(userId, tenantId)))
                 .map(chunks -> chunks.stream()
                         .map(this::chunkToMemory)
                         .filter(memory -> !memory.isExpired())
@@ -279,25 +312,30 @@ public class LongTermMemoryManager {
      * 退化为基于关键词的规则提取，保证基本可用。
      */
     public Mono<List<LongTermMemory>> extractMemoriesFromConversation(String userId, String conversationText) {
+        return extractMemoriesFromConversation(userId, "default", conversationText);
+    }
 
-        log.info("Extracting memories from conversation for user: {}", userId);
+    public Mono<List<LongTermMemory>> extractMemoriesFromConversation(
+            String userId, String tenantId, String conversationText) {
+
+        log.info("Extracting memories from conversation for user: {}, tenant: {}", userId, tenantId);
 
         if (conversationText == null || conversationText.isBlank()) {
             return Mono.just(List.of());
         }
 
-        return extractWithLLM(userId, conversationText)
-                .map(memories -> memories.isEmpty() ? extractWithRules(userId, conversationText) : memories)
+        return extractWithLLM(userId, tenantId, conversationText)
+                .map(memories -> memories.isEmpty() ? extractWithRules(userId, tenantId, conversationText) : memories)
                 .onErrorResume(e -> {
                     log.warn("LLM 记忆提取失败，回退到规则提取: {}", e.getMessage());
-                    return Mono.just(extractWithRules(userId, conversationText));
+                    return Mono.just(extractWithRules(userId, tenantId, conversationText));
                 });
     }
 
     /**
      * 基于 LLM 的结构化提取。
      */
-    private Mono<List<LongTermMemory>> extractWithLLM(String userId, String conversationText) {
+    private Mono<List<LongTermMemory>> extractWithLLM(String userId, String tenantId, String conversationText) {
         String prompt = String.format(
                 """
                 请从以下对话中提取值得长期记住的用户信息。按 JSON 数组返回，每个元素包含：
@@ -324,13 +362,13 @@ public class LongTermMemoryManager {
                         .temperature(0.2)
                         .build())
                 .map(response ->
-                        parseExtracted(response.getChoices().get(0).getMessage().getContent(), userId));
+                        parseExtracted(response.getChoices().get(0).getMessage().getContent(), userId, tenantId));
     }
 
     /**
      * 解析模型返回的 JSON 数组；格式异常时返回空列表（由调用方回退）。
      */
-    private List<LongTermMemory> parseExtracted(String content, String userId) {
+    private List<LongTermMemory> parseExtracted(String content, String userId, String tenantId) {
         if (content == null || content.isBlank()) {
             return List.of();
         }
@@ -353,6 +391,7 @@ public class LongTermMemoryManager {
 
                 memories.add(LongTermMemory.builder()
                         .userId(userId)
+                        .tenantId(tenantId)
                         .type(type)
                         .title(Objects.toString(item.get("title"), type.name()))
                         .content(text)
@@ -391,12 +430,13 @@ public class LongTermMemoryManager {
     /**
      * 规则兜底提取：按关键词识别偏好与事实，仅在 LLM 不可用时使用。
      */
-    private List<LongTermMemory> extractWithRules(String userId, String conversationText) {
+    private List<LongTermMemory> extractWithRules(String userId, String tenantId, String conversationText) {
         List<LongTermMemory> memories = new ArrayList<>();
 
         if (conversationText.contains("我喜欢") || conversationText.contains("我偏好")) {
             memories.add(LongTermMemory.builder()
                     .userId(userId)
+                    .tenantId(tenantId)
                     .type(MemoryType.PREFERENCE)
                     .title("用户偏好")
                     .content(conversationText)
@@ -408,6 +448,7 @@ public class LongTermMemoryManager {
         if (conversationText.contains("我的") || conversationText.contains("我是")) {
             memories.add(LongTermMemory.builder()
                     .userId(userId)
+                    .tenantId(tenantId)
                     .type(MemoryType.FACT)
                     .title("用户信息")
                     .content(conversationText)
@@ -425,6 +466,7 @@ public class LongTermMemoryManager {
     private Map<String, Object> buildMetadata(LongTermMemory memory) {
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("userId", memory.getUserId());
+        metadata.put("tenantId", normalizeTenant(memory.getTenantId()));
         metadata.put("type", memory.getType().name());
         metadata.put("importance", memory.getImportance());
         metadata.put("category", memory.getCategory());
@@ -446,6 +488,7 @@ public class LongTermMemoryManager {
         return LongTermMemory.builder()
                 .id(chunk.getId())
                 .userId(chunk.getDocumentId())
+                .tenantId((String) metadata.getOrDefault("tenantId", "default"))
                 .title(chunk.getTitle())
                 .content(chunk.getContent())
                 .type(MemoryType.valueOf((String) metadata.getOrDefault("type", "GENERAL")))
@@ -457,6 +500,26 @@ public class LongTermMemoryManager {
                 .createdAt(parseDateTime((String) metadata.get("createdAt")))
                 .expiresAt(parseDateTime((String) metadata.get("expiresAt")))
                 .build();
+    }
+
+    private Map<String, Object> ownershipFilter(String userId, String tenantId) {
+        Map<String, Object> filter = new HashMap<>();
+        filter.put("userId", userId);
+        filter.put("tenantId", normalizeTenant(tenantId));
+        return filter;
+    }
+
+    private boolean isOwned(DocumentChunk chunk, String userId, String tenantId) {
+        if (chunk == null || chunk.getMetadata() == null || userId == null) {
+            return false;
+        }
+        return userId.equals(chunk.getDocumentId())
+                && normalizeTenant(tenantId)
+                        .equals(normalizeTenant((String) chunk.getMetadata().get("tenantId")));
+    }
+
+    private String normalizeTenant(String tenantId) {
+        return tenantId == null || tenantId.isBlank() ? "default" : tenantId;
     }
 
     private LocalDateTime parseDateTime(String raw) {
@@ -510,6 +573,9 @@ public class LongTermMemoryManager {
          * 用户 ID
          */
         private String userId;
+
+        /** 租户 ID；为空时按 default 处理。 */
+        private String tenantId;
 
         /**
          * 记忆类型

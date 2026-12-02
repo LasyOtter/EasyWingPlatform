@@ -11,11 +11,13 @@ import com.easywing.platform.ai.tool.ToolDefinition;
 import com.easywing.platform.ai.tool.ToolExecutor;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -77,8 +79,14 @@ public class FunctionCallingAgent {
         }
 
         long startTime = System.currentTimeMillis();
+        AgentExecutionTracker tracker = new AgentExecutionTracker(config);
 
-        return executeFunctionCallingLoop(messages, config, iterations, 0)
+        Mono<List<ChatMessage>> execution = executeFunctionCallingLoop(messages, config, iterations, 0, tracker);
+        if (config.getTimeoutMs() > 0) {
+            execution = execution.timeout(Duration.ofMillis(config.getTimeoutMs()));
+        }
+
+        return execution
                 .map(finalMessages -> {
                     long totalTime = System.currentTimeMillis() - startTime;
 
@@ -89,10 +97,18 @@ public class FunctionCallingAgent {
                                     .role("assistant")
                                     .content("执行完成")
                                     .build());
+                    if (tracker.hasLimit()) {
+                        lastMessage = ChatMessage.builder()
+                                .role("assistant")
+                                .content(tracker.limitMessage())
+                                .build();
+                        finalMessages.add(lastMessage);
+                    }
 
                     Map<String, Object> metadata = new HashMap<>();
                     metadata.put("iterations", iterations);
                     metadata.put("iterationCount", iterations.size());
+                    metadata.put("toolCallCount", tracker.toolCallCount());
                     metadata.put("totalExecutionTime", totalTime);
                     metadata.put("mode", "function_calling");
 
@@ -102,10 +118,23 @@ public class FunctionCallingAgent {
                             .sessionId(sessionId)
                             .message(lastMessage)
                             .messages(finalMessages)
-                            .completed(true)
-                            .finishReason("completed")
+                            .completed(!tracker.hasLimit())
+                            .finishReason(tracker.hasLimit() ? tracker.limitReason() : "completed")
                             .metadata(metadata)
                             .build();
+                })
+                .onErrorResume(TimeoutException.class, e -> {
+                    log.warn("Function calling agent execution timed out after {}ms", config.getTimeoutMs());
+                    return Mono.just(AgentResponse.builder()
+                            .agentId(request.getAgentId())
+                            .sessionId(sessionId)
+                            .message(ChatMessage.builder()
+                                    .role("assistant")
+                                    .content("执行超时，任务未完成。")
+                                    .build())
+                            .completed(false)
+                            .finishReason("timeout")
+                            .build());
                 })
                 .onErrorResume(e -> {
                     log.error("Function calling agent execution failed", e);
@@ -130,15 +159,11 @@ public class FunctionCallingAgent {
             List<ChatMessage> messages,
             AgentRequest.AgentConfig config,
             List<AgentIteration> iterations,
-            int currentIteration) {
+            int currentIteration,
+            AgentExecutionTracker tracker) {
 
-        if (currentIteration >= config.getMaxIterations()) {
-            log.warn("Reached max iterations: {}", config.getMaxIterations());
-            return Mono.just(messages);
-        }
-
-        if (iterations.size() >= config.getMaxToolCalls()) {
-            log.warn("Reached max tool calls: {}", config.getMaxToolCalls());
+        if (!tracker.canContinue(currentIteration)) {
+            log.warn("Agent execution limit reached: {}", tracker.limitReason());
             return Mono.just(messages);
         }
 
@@ -183,6 +208,15 @@ public class FunctionCallingAgent {
             }
 
             log.info("LLM requested {} tool calls", toolCalls.size());
+            if (!tracker.allowToolCalls(toolCalls.size())) {
+                iterations.add(AgentIteration.builder()
+                        .iterationNumber(currentIteration)
+                        .executionTimeMs(iterationTime)
+                        .error(tracker.limitMessage())
+                        .finalAnswer(false)
+                        .build());
+                return Mono.just(messages);
+            }
 
             // 转换为并行工具调用格式
             List<ParallelToolExecutor.ToolCall> parallelCalls = toolCalls.stream()
@@ -194,30 +228,33 @@ public class FunctionCallingAgent {
                     .collect(Collectors.toList());
 
             // 并行执行所有工具
-            return parallelToolExecutor.executeParallel(parallelCalls).flatMap(results -> {
-                // 将工具执行结果按 call_id 回填为 tool 角色消息，供模型下一轮消费
-                for (ParallelToolExecutor.ToolExecutionResult result : results) {
-                    ChatMessage toolMessage = ChatMessage.builder()
-                            .role("tool")
-                            .toolCallId(result.getCallId())
-                            .name(result.getToolName())
-                            .content(formatToolResult(result))
-                            .build();
-                    messages.add(toolMessage);
-                }
+            return parallelToolExecutor
+                    .executeParallel(parallelCalls, config.getTools())
+                    .flatMap(results -> {
+                        tracker.recordToolCalls(parallelCalls.size());
+                        // 将工具执行结果按 call_id 回填为 tool 角色消息，供模型下一轮消费
+                        for (ParallelToolExecutor.ToolExecutionResult result : results) {
+                            ChatMessage toolMessage = ChatMessage.builder()
+                                    .role("tool")
+                                    .toolCallId(result.getCallId())
+                                    .name(result.getToolName())
+                                    .content(formatToolResult(result))
+                                    .build();
+                            messages.add(toolMessage);
+                        }
 
-                // 记录本轮迭代
-                AgentIteration iteration = AgentIteration.builder()
-                        .iterationNumber(currentIteration)
-                        .executionTimeMs(iterationTime)
-                        .action("parallel_tool_calls")
-                        .finalAnswer(false)
-                        .build();
-                iterations.add(iteration);
+                        // 记录本轮迭代
+                        AgentIteration iteration = AgentIteration.builder()
+                                .iterationNumber(currentIteration)
+                                .executionTimeMs(iterationTime)
+                                .action("parallel_tool_calls")
+                                .finalAnswer(false)
+                                .build();
+                        iterations.add(iteration);
 
-                // 继续下一轮
-                return executeFunctionCallingLoop(messages, config, iterations, currentIteration + 1);
-            });
+                        // 继续下一轮
+                        return executeFunctionCallingLoop(messages, config, iterations, currentIteration + 1, tracker);
+                    });
         });
     }
 

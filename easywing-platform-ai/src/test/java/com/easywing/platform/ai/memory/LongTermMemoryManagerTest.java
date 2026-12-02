@@ -108,7 +108,7 @@ class LongTermMemoryManagerTest {
         String id = manager.save(memory("u1", MemoryType.FACT, "用户使用 macOS", 40, null))
                 .block();
 
-        Boolean updated = manager.updateImportance(id, 95).block();
+        Boolean updated = manager.updateImportance("u1", "default", id, 95).block();
 
         assertThat(updated).isTrue();
         assertThat(manager.retrieve("u1", "操作系统", 5).block()).singleElement().satisfies(m -> {
@@ -129,12 +129,26 @@ class LongTermMemoryManagerTest {
         String id =
                 manager.save(memory("u1", MemoryType.GENERAL, "临时笔记", 50, null)).block();
 
-        manager.updateImportance(id, 250).block();
+        manager.updateImportance("u1", "default", id, 250).block();
 
         assertThat(manager.retrieve("u1", "笔记", 5).block())
                 .singleElement()
                 .extracting(LongTermMemory::getImportance)
                 .isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("跨用户或跨租户不能修改、删除记忆")
+    void rejectsCrossTenantMemoryMutation() {
+        String id =
+                manager.save(memory("u1", MemoryType.FACT, "用户秘密", 80, null)).block();
+
+        assertThat(manager.updateImportance("u2", "default", id, 10).block()).isFalse();
+        assertThat(manager.updateImportance("u1", "other-tenant", id, 10).block())
+                .isFalse();
+        assertThat(manager.delete("u2", "default", id).block()).isFalse();
+        assertThat(manager.delete("u1", "other-tenant", id).block()).isFalse();
+        assertThat(manager.updateImportance("u1", "default", id, 90).block()).isTrue();
     }
 
     @Test

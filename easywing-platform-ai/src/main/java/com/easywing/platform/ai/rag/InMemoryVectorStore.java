@@ -23,7 +23,8 @@ public class InMemoryVectorStore implements VectorStore {
         Collection collection = collections.computeIfAbsent(
                 collectionName, k -> new Collection(collectionName, 1536)); // OpenAI embedding dimension
 
-        collection.addChunk(chunk);
+        DocumentChunk stored = copyChunk(chunk);
+        collection.addChunk(stored);
         log.debug("Added document chunk: {}", chunk.getId());
         return Mono.just(chunk.getId());
     }
@@ -54,8 +55,9 @@ public class InMemoryVectorStore implements VectorStore {
         List<DocumentChunk> results = collection.getChunks().stream()
                 .map(chunk -> {
                     double similarity = cosineSimilarity(queryEmbedding, chunk.getEmbedding());
-                    chunk.setScore(similarity);
-                    return chunk;
+                    DocumentChunk scored = copyChunk(chunk);
+                    scored.setScore(similarity);
+                    return scored;
                 })
                 .filter(chunk -> filter == null || matchesFilter(chunk, filter))
                 .sorted(Comparator.comparingDouble(DocumentChunk::getScore).reversed())
@@ -68,10 +70,24 @@ public class InMemoryVectorStore implements VectorStore {
 
     @Override
     public Mono<Void> deleteDocument(String documentId) {
-        collections.values().forEach(collection -> collection.getChunks().removeIf(chunk -> chunk.getDocumentId()
-                .equals(documentId)));
+        collections
+                .values()
+                .forEach(collection ->
+                        collection.removeIf(chunk -> chunk.getDocumentId().equals(documentId)));
         log.info("Deleted document: {}", documentId);
         return Mono.empty();
+    }
+
+    @Override
+    public Mono<Long> deleteByFilter(Map<String, Object> filter) {
+        if (filter == null || filter.isEmpty()) {
+            return Mono.just(0L);
+        }
+        long[] removed = {0L};
+        collections
+                .values()
+                .forEach(collection -> removed[0] += collection.removeIf(chunk -> matchesFilter(chunk, filter)));
+        return Mono.just(removed[0]);
     }
 
     /**
@@ -84,8 +100,7 @@ public class InMemoryVectorStore implements VectorStore {
         if (chunkId == null) {
             return Mono.just(false);
         }
-        boolean removed = collections.values().stream()
-                .anyMatch(collection -> collection.getChunks().removeIf(chunk -> chunkId.equals(chunk.getId())));
+        boolean removed = collections.values().stream().anyMatch(collection -> collection.removeById(chunkId));
         log.debug("Delete chunk by id {}: {}", chunkId, removed);
         return Mono.just(removed);
     }
@@ -98,7 +113,8 @@ public class InMemoryVectorStore implements VectorStore {
         return Mono.just(collections.values().stream()
                 .flatMap(collection -> collection.getChunks().stream())
                 .filter(chunk -> chunkId.equals(chunk.getId()))
-                .findFirst());
+                .findFirst()
+                .map(InMemoryVectorStore::copyChunk));
     }
 
     @Override
@@ -118,6 +134,25 @@ public class InMemoryVectorStore implements VectorStore {
     @Override
     public Mono<Boolean> collectionExists(String collectionName) {
         return Mono.just(collections.containsKey(collectionName));
+    }
+
+    private static DocumentChunk copyChunk(DocumentChunk chunk) {
+        return DocumentChunk.builder()
+                .id(chunk.getId())
+                .documentId(chunk.getDocumentId())
+                .title(chunk.getTitle())
+                .content(chunk.getContent())
+                .embedding(
+                        chunk.getEmbedding() == null
+                                ? null
+                                : chunk.getEmbedding().clone())
+                .metadata(chunk.getMetadata() == null ? null : new HashMap<>(chunk.getMetadata()))
+                .score(chunk.getScore())
+                .chunkIndex(chunk.getChunkIndex())
+                .createdAt(chunk.getCreatedAt())
+                .source(chunk.getSource())
+                .tags(chunk.getTags() == null ? null : new ArrayList<>(chunk.getTags()))
+                .build();
     }
 
     /**
@@ -174,7 +209,7 @@ public class InMemoryVectorStore implements VectorStore {
     private static class Collection {
         private final String name;
         private final int dimension;
-        private final List<DocumentChunk> chunks = new ArrayList<>();
+        private final Map<String, DocumentChunk> chunks = new ConcurrentHashMap<>();
 
         public Collection(String name, int dimension) {
             this.name = name;
@@ -182,11 +217,27 @@ public class InMemoryVectorStore implements VectorStore {
         }
 
         public void addChunk(DocumentChunk chunk) {
-            chunks.add(chunk);
+            chunks.put(chunk.getId(), chunk);
+        }
+
+        public boolean removeById(String chunkId) {
+            return chunks.remove(chunkId) != null;
+        }
+
+        public long removeIf(java.util.function.Predicate<DocumentChunk> predicate) {
+            long[] removed = {0L};
+            chunks.values().removeIf(chunk -> {
+                if (predicate.test(chunk)) {
+                    removed[0]++;
+                    return true;
+                }
+                return false;
+            });
+            return removed[0];
         }
 
         public List<DocumentChunk> getChunks() {
-            return chunks;
+            return List.copyOf(chunks.values());
         }
     }
 }

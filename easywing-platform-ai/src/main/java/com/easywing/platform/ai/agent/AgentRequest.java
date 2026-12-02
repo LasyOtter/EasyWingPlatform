@@ -42,13 +42,16 @@ public class AgentRequest {
     @AllArgsConstructor
     public static class AgentConfig {
         @Min(0)
-        private int maxIterations;
+        @lombok.Builder.Default
+        private int maxIterations = 10;
 
         @Min(0)
-        private int maxToolCalls;
+        @lombok.Builder.Default
+        private int maxToolCalls = 20;
 
         @PositiveOrZero
-        private long timeoutMs;
+        @lombok.Builder.Default
+        private long timeoutMs = 60000;
 
         private boolean streamingEnabled;
         private String model;

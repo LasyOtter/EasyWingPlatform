@@ -35,6 +35,17 @@ public class RagService {
      * RAG 查询 - 检索相关文档并生成答案
      */
     public Mono<RagResponse> query(RagRequest request) {
+        return queryInternal(request, false);
+    }
+
+    /** 以认证主体覆盖请求中的归属字段，防止调用方伪造用户或租户。 */
+    public Mono<RagResponse> queryForOwner(String userId, String tenantId, RagRequest request) {
+        request.setUserId(userId);
+        request.setTenantId(tenantId);
+        return queryInternal(request, true);
+    }
+
+    private Mono<RagResponse> queryInternal(RagRequest request, boolean ownerScoped) {
         log.info("RAG query: {}", request.getQuery());
 
         long startTime = System.currentTimeMillis();
@@ -43,7 +54,7 @@ public class RagService {
         return embeddingService.embed(request.getQuery()).flatMap(queryEmbedding -> {
             // 2. 检索相关文档（按用户/租户归属与请求过滤条件）
             return vectorStore
-                    .searchWithFilter(queryEmbedding, request.getTopK(), buildFilter(request))
+                    .searchWithFilter(queryEmbedding, request.getTopK(), buildFilter(request, ownerScoped))
                     .flatMap(chunks -> {
                         if (chunks.isEmpty()) {
                             log.warn("No relevant documents found");
@@ -129,16 +140,27 @@ public class RagService {
     /**
      * 构建检索过滤条件：请求自带的 filter 叠加用户与租户归属，避免跨用户命中。
      */
-    private Map<String, Object> buildFilter(RagRequest request) {
+    private Map<String, Object> buildFilter(RagRequest request, boolean ownerScoped) {
         Map<String, Object> filter = new java.util.HashMap<>();
         if (request.getFilter() != null) {
             filter.putAll(request.getFilter());
         }
-        if (request.getUserId() != null && !request.getUserId().isBlank()) {
+        if (ownerScoped) {
+            if (request.getUserId() == null
+                    || request.getUserId().isBlank()
+                    || request.getTenantId() == null
+                    || request.getTenantId().isBlank()) {
+                throw new IllegalArgumentException("归属检索必须提供用户与租户");
+            }
             filter.put("userId", request.getUserId());
-        }
-        if (request.getTenantId() != null && !request.getTenantId().isBlank()) {
             filter.put("tenantId", request.getTenantId());
+        } else {
+            if (request.getUserId() != null && !request.getUserId().isBlank()) {
+                filter.put("userId", request.getUserId());
+            }
+            if (request.getTenantId() != null && !request.getTenantId().isBlank()) {
+                filter.put("tenantId", request.getTenantId());
+            }
         }
         return filter;
     }

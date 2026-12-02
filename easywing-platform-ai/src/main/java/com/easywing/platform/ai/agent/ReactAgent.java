@@ -7,7 +7,9 @@ import com.easywing.platform.ai.provider.AiProviderRegistry;
 import com.easywing.platform.ai.tool.ToolDefinition;
 import com.easywing.platform.ai.tool.ToolExecutor;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -78,8 +80,14 @@ public class ReactAgent {
         List<ChatMessage> messages = new ArrayList<>(request.getMessages() != null ? request.getMessages() : List.of());
 
         long startTime = System.currentTimeMillis();
+        AgentExecutionTracker tracker = new AgentExecutionTracker(config);
 
-        return executeReactLoop(request.getPrompt(), config, iterations, messages, 0)
+        Mono<String> execution = executeReactLoop(request.getPrompt(), config, iterations, messages, 0, tracker);
+        if (config.getTimeoutMs() > 0) {
+            execution = execution.timeout(Duration.ofMillis(config.getTimeoutMs()));
+        }
+
+        return execution
                 .map(finalAnswer -> {
                     long totalTime = System.currentTimeMillis() - startTime;
 
@@ -94,6 +102,7 @@ public class ReactAgent {
                     Map<String, Object> metadata = new HashMap<>();
                     metadata.put("iterations", iterations);
                     metadata.put("iterationCount", iterations.size());
+                    metadata.put("toolCallCount", tracker.toolCallCount());
                     metadata.put("totalExecutionTime", totalTime);
 
                     return AgentResponse.builder()
@@ -102,10 +111,23 @@ public class ReactAgent {
                             .sessionId(sessionId)
                             .message(responseMessage)
                             .messages(messages)
-                            .completed(true)
-                            .finishReason("completed")
+                            .completed(!tracker.hasLimit())
+                            .finishReason(tracker.hasLimit() ? tracker.limitReason() : "completed")
                             .metadata(metadata)
                             .build();
+                })
+                .onErrorResume(TimeoutException.class, e -> {
+                    log.warn("ReAct agent execution timed out after {}ms", config.getTimeoutMs());
+                    return Mono.just(AgentResponse.builder()
+                            .agentId(request.getAgentId())
+                            .sessionId(sessionId)
+                            .message(ChatMessage.builder()
+                                    .role("assistant")
+                                    .content("执行超时，任务未完成。")
+                                    .build())
+                            .completed(false)
+                            .finishReason("timeout")
+                            .build());
                 })
                 .onErrorResume(e -> {
                     log.error("ReAct agent execution failed", e);
@@ -130,16 +152,12 @@ public class ReactAgent {
             AgentRequest.AgentConfig config,
             List<AgentIteration> iterations,
             List<ChatMessage> conversationHistory,
-            int currentIteration) {
+            int currentIteration,
+            AgentExecutionTracker tracker) {
 
-        if (currentIteration >= config.getMaxIterations()) {
-            log.warn("Reached max iterations: {}", config.getMaxIterations());
-            return Mono.just("抱歉，已达到最大迭代次数限制，无法完成任务。");
-        }
-
-        if (iterations.size() >= config.getMaxToolCalls()) {
-            log.warn("Reached max tool calls: {}", config.getMaxToolCalls());
-            return Mono.just("抱歉，已达到最大工具调用次数限制。");
+        if (!tracker.canContinue(currentIteration)) {
+            log.warn("Agent execution limit reached: {}", tracker.limitReason());
+            return Mono.just(tracker.limitMessage());
         }
 
         // 构建 ReAct 提示词
@@ -164,14 +182,14 @@ public class ReactAgent {
             log.info("Iteration {} response: {}", currentIteration, llmResponse);
 
             // 解析 LLM 响应
-            return parseAndExecute(llmResponse, config, iterations, currentIteration, iterationTime)
+            return parseAndExecute(llmResponse, config, iterations, currentIteration, iterationTime, tracker)
                     .flatMap(result -> {
                         if (result.isFinalAnswer()) {
                             return Mono.just(result.getAnswer());
                         } else {
                             // 继续下一次迭代
                             return executeReactLoop(
-                                    input, config, iterations, conversationHistory, currentIteration + 1);
+                                    input, config, iterations, conversationHistory, currentIteration + 1, tracker);
                         }
                     });
         });
@@ -185,7 +203,8 @@ public class ReactAgent {
             AgentRequest.AgentConfig config,
             List<AgentIteration> iterations,
             int iterationNumber,
-            long iterationTime) {
+            long iterationTime,
+            AgentExecutionTracker tracker) {
 
         AgentIteration iteration = AgentIteration.builder()
                 .iterationNumber(iterationNumber)
@@ -218,6 +237,13 @@ public class ReactAgent {
 
         String action = parsed.action();
         Map<String, Object> actionInput = parsed.actionInput();
+
+        if (!tracker.allowToolCalls(1)) {
+            iteration.setError(tracker.limitMessage());
+            iterations.add(iteration);
+            return Mono.just(new ParseResult(true, tracker.limitMessage()));
+        }
+        tracker.recordToolCalls(1);
 
         // 执行工具
         return toolExecutor

@@ -91,6 +91,37 @@ class RagServiceTest {
     }
 
     @Test
+    @DisplayName("归属检索覆盖请求体中的伪造身份")
+    void ownerQueryOverridesSpoofedIdentity() {
+        when(embeddingService.embed(anyString())).thenReturn(Mono.just(new float[] {1f}));
+        when(vectorStore.searchWithFilter(any(), anyInt(), any())).thenReturn(Mono.just(List.of()));
+        when(providerRegistry.chat(any()))
+                .thenReturn(Mono.just(ChatCompletionResponse.builder()
+                        .choices(List.of(ChatCompletionResponse.Choice.builder()
+                                .message(ChatMessage.builder()
+                                        .role("assistant")
+                                        .content("ok")
+                                        .build())
+                                .build()))
+                        .build()));
+
+        ragService
+                .queryForOwner(
+                        "real-user",
+                        "real-tenant",
+                        RagService.RagRequest.builder()
+                                .query("问题")
+                                .userId("victim")
+                                .tenantId("victim-tenant")
+                                .build())
+                .block();
+
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(vectorStore).searchWithFilter(any(), anyInt(), captor.capture());
+        assertThat(captor.getValue()).containsEntry("userId", "real-user").containsEntry("tenantId", "real-tenant");
+    }
+
+    @Test
     @DisplayName("无归属时仅使用请求自带过滤条件")
     void queryWithoutOwnershipKeepsRequestFilter() {
         when(embeddingService.embed(anyString())).thenReturn(Mono.just(new float[] {1f}));

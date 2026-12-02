@@ -28,6 +28,11 @@ public class ParallelToolExecutor {
      * 并行执行多个工具调用
      */
     public Mono<List<ToolExecutionResult>> executeParallel(List<ToolCall> toolCalls) {
+        return executeParallel(toolCalls, null);
+    }
+
+    /** 执行工具调用，并在执行阶段强制校验当前 Agent 的工具白名单。 */
+    public Mono<List<ToolExecutionResult>> executeParallel(List<ToolCall> toolCalls, List<String> allowedTools) {
         if (toolCalls == null || toolCalls.isEmpty()) {
             return Mono.just(List.of());
         }
@@ -42,7 +47,7 @@ public class ParallelToolExecutor {
                 .flatMap(toolCall -> {
                     log.debug("Executing tool in parallel: {}", toolCall.getToolName());
                     return toolExecutor
-                            .executeTool(toolCall.getToolName(), toolCall.getArguments())
+                            .executeTool(toolCall.getToolName(), toolCall.getArguments(), allowedTools)
                             .map(result -> {
                                 if (Boolean.TRUE.equals(result.get("success"))) {
                                     successCount.incrementAndGet();

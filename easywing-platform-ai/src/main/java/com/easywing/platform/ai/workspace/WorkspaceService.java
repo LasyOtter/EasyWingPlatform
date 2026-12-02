@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
@@ -286,9 +287,12 @@ public class WorkspaceService {
                 .normalize();
     }
 
-    /** 把相对路径收敛到工作区根目录内，拒绝绝对路径与 {@code ..} 穿越。 */
+    /** 把相对路径收敛到工作区根目录内，拒绝绝对路径、{@code ..} 穿越与符号链接逃逸。 */
     private Path resolveSafe(String id, String relative) {
         Path root = workspaceRoot(id);
+        if (Files.isSymbolicLink(root)) {
+            throw badRequest("非法路径");
+        }
         if (relative == null || relative.isBlank()) {
             return root;
         }
@@ -299,12 +303,46 @@ public class WorkspaceService {
         if (!candidate.startsWith(root)) {
             throw badRequest("非法路径");
         }
+        assertNoSymbolicLink(root, candidate);
         return candidate;
+    }
+
+    /**
+     * 词法归一化无法识别符号链接，因此逐段拒绝链接，并用真实路径校验已存在部分。
+     * 对尚不存在的写入路径，校验其最近的已存在祖先，防止通过链接父目录逃逸。
+     */
+    private void assertNoSymbolicLink(Path root, Path candidate) {
+        if (Files.isSymbolicLink(root)) {
+            throw badRequest("非法路径");
+        }
+        Path current = root;
+        for (Path part : root.relativize(candidate)) {
+            current = current.resolve(part);
+            if (Files.isSymbolicLink(current)) {
+                throw badRequest("非法路径");
+            }
+        }
+
+        Path existing = candidate;
+        while (existing != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
+            existing = existing.getParent();
+        }
+        if (existing != null) {
+            try {
+                Path realRoot = root.toRealPath();
+                Path realExisting = existing.toRealPath();
+                if (!realExisting.startsWith(realRoot)) {
+                    throw badRequest("非法路径");
+                }
+            } catch (IOException e) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "路径校验失败");
+            }
+        }
     }
 
     private WorkspaceTreeNode buildNode(Path directory, Path root, int level, int maxDepth) {
         WorkspaceTreeNode node = nodeFor(directory, root);
-        if (level >= maxDepth || !Files.isDirectory(directory)) {
+        if (level >= maxDepth || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
             return node;
         }
         try (Stream<Path> children = Files.list(directory)) {
@@ -312,7 +350,7 @@ public class WorkspaceService {
                             Comparator.comparing(path -> path.getFileName().toString()))
                     .toList();
             for (Path child : sorted) {
-                if (Files.isDirectory(child)) {
+                if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
                     node.getChildren().add(buildNode(child, root, level + 1, maxDepth));
                 } else {
                     node.getChildren().add(nodeFor(child, root));
@@ -325,9 +363,10 @@ public class WorkspaceService {
     }
 
     private WorkspaceTreeNode nodeFor(Path path, Path root) {
-        boolean directory = Files.isDirectory(path);
+        boolean symbolicLink = Files.isSymbolicLink(path);
+        boolean directory = !symbolicLink && Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS);
         long size = 0L;
-        if (!directory) {
+        if (!directory && !symbolicLink) {
             try {
                 size = Files.size(path);
             } catch (IOException ignored) {
@@ -384,30 +423,50 @@ public class WorkspaceService {
             builder.command("sh", "-c", command);
         }
         builder.directory(root.toFile());
+        Process process = null;
         try {
             Files.createDirectories(root);
-            Process process = builder.start();
-            CompletableFuture<byte[]> stdout = readAsync(process.getInputStream());
-            CompletableFuture<byte[]> stderr = readAsync(process.getErrorStream());
+            process = builder.start();
+            int readLimit = Math.max(0, properties.getBashMaxOutputSize()) + 1;
+            CompletableFuture<byte[]> stdout = readAsync(process.getInputStream(), readLimit);
+            CompletableFuture<byte[]> stderr = readAsync(process.getErrorStream(), readLimit);
             boolean finished = process.waitFor(properties.getBashTimeoutMs(), TimeUnit.MILLISECONDS);
             if (!finished) {
-                process.destroyForcibly();
+                destroyProcessTree(process);
                 return new WorkspaceBashResult(-1, truncate(stdout.join()), truncate(stderr.join()), true);
             }
+            // 父进程退出后仍可能残留后台子进程，并继续持有输出管道；统一清理后代进程。
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
             return new WorkspaceBashResult(
                     process.exitValue(), truncate(stdout.join()), truncate(stderr.join()), false);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "执行命令失败");
         } catch (InterruptedException e) {
+            destroyProcessTree(process);
             Thread.currentThread().interrupt();
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "执行被中断");
         }
     }
 
-    private static CompletableFuture<byte[]> readAsync(InputStream stream) {
+    private static void destroyProcessTree(Process process) {
+        process.descendants().forEach(ProcessHandle::destroyForcibly);
+        process.destroyForcibly();
+    }
+
+    /** 边读边丢弃超额数据，既限制内存，又持续排空管道避免子进程阻塞。 */
+    private static CompletableFuture<byte[]> readAsync(InputStream stream, int maxBytes) {
         return CompletableFuture.supplyAsync(() -> {
             try (InputStream ignored = stream) {
-                return stream.readAllBytes();
+                byte[] buffer = new byte[8192];
+                java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                int read;
+                while ((read = ignored.read(buffer)) >= 0) {
+                    int remaining = Math.max(0, maxBytes - output.size());
+                    if (remaining > 0) {
+                        output.write(buffer, 0, Math.min(read, remaining));
+                    }
+                }
+                return output.toByteArray();
             } catch (IOException e) {
                 return new byte[0];
             }

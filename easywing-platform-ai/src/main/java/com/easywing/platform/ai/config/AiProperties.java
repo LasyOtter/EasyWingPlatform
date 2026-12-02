@@ -431,6 +431,18 @@ public class AiProperties {
          * 允许的跨域来源，生产环境应配置为实际前端域名。
          */
         private List<String> allowedOrigins = List.of("http://localhost:8080");
+
+        /** 单条 WebSocket 文本消息最大字节数。 */
+        private int maxMessageBytes = 65536;
+
+        /** 单个连接在时间窗口内允许的最大消息数。 */
+        private int maxMessagesPerWindow = 60;
+
+        /** 限流统计窗口大小。 */
+        private java.time.Duration rateWindow = java.time.Duration.ofSeconds(10);
+
+        /** 单个连接允许的并发执行数；当前实现为 1，新执行会取消旧执行。 */
+        private int maxConcurrentExecutions = 1;
     }
 
     /**

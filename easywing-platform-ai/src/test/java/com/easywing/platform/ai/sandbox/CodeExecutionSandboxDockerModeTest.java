@@ -80,6 +80,23 @@ class CodeExecutionSandboxDockerModeTest {
     }
 
     @Test
+    @DisplayName("容器使用唯一名称，超时清理可精确定位")
+    void usesExplicitContainerNameForCleanup() {
+        CodeExecutionSandbox sandbox = dockerSandbox();
+        List<String> args = sandbox.buildDockerRunArgs(
+                "python:3.12-slim",
+                Path.of(System.getProperty("java.io.tmpdir"), "sandbox_case"),
+                List.of("python", "/sandbox/Main.py"),
+                false,
+                SandboxConfig.builder().build(),
+                "easywing-sandbox-test-123");
+
+        int nameIndex = args.indexOf("--name");
+        assertThat(nameIndex).isGreaterThan(0);
+        assertThat(args.get(nameIndex + 1)).isEqualTo("easywing-sandbox-test-123");
+    }
+
+    @Test
     @DisplayName("允许联网时接入配置的网络，有标准输入时保持 stdin")
     void enablesNetworkAndStdinWhenRequested() {
         CodeExecutionSandbox sandbox = dockerSandbox();

@@ -7,11 +7,15 @@ import com.easywing.platform.ai.tool.ToolDefinition;
 import com.easywing.platform.ai.tool.ToolExecutor;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
@@ -65,39 +69,55 @@ public class StreamingReactAgent {
 
         // 发送开始事件
         sink.tryEmitNext(AgentStreamEvent.start());
+        AgentExecutionTracker tracker = new AgentExecutionTracker(config);
 
-        executeReactLoopStream(request.getPrompt(), config, iterations, messages, 0, sink)
-                .subscribe(
-                        finalAnswer -> {
-                            // 发送最终答案
-                            sink.tryEmitNext(AgentStreamEvent.finalAnswer(finalAnswer));
+        reactor.core.publisher.Mono<String> execution =
+                executeReactLoopStream(request.getPrompt(), config, iterations, messages, 0, sink, tracker);
+        if (config.getTimeoutMs() > 0) {
+            execution = execution.timeout(Duration.ofMillis(config.getTimeoutMs()));
+        }
+        AtomicReference<Disposable> executionRef = new AtomicReference<>();
+        Disposable subscription = execution.subscribe(
+                finalAnswer -> {
+                    // 发送最终答案
+                    sink.tryEmitNext(AgentStreamEvent.finalAnswer(finalAnswer));
 
-                            // 构建完整响应
-                            AgentResponse response = AgentResponse.builder()
-                                    .id(UUID.randomUUID().toString())
-                                    .agentId(request.getAgentId())
-                                    .sessionId(sessionId)
-                                    .message(ChatMessage.builder()
-                                            .role("assistant")
-                                            .content(finalAnswer)
-                                            .build())
-                                    .messages(messages)
-                                    .completed(true)
-                                    .finishReason("completed")
-                                    .metadata(Map.of("iterations", iterations, "iterationCount", iterations.size()))
-                                    .build();
+                    // 构建完整响应
+                    AgentResponse response = AgentResponse.builder()
+                            .id(UUID.randomUUID().toString())
+                            .agentId(request.getAgentId())
+                            .sessionId(sessionId)
+                            .message(ChatMessage.builder()
+                                    .role("assistant")
+                                    .content(finalAnswer)
+                                    .build())
+                            .messages(messages)
+                            .completed(!tracker.hasLimit())
+                            .finishReason(tracker.hasLimit() ? tracker.limitReason() : "completed")
+                            .metadata(Map.of(
+                                    "iterations", iterations,
+                                    "iterationCount", iterations.size(),
+                                    "toolCallCount", tracker.toolCallCount()))
+                            .build();
 
-                            // 发送完成事件
-                            sink.tryEmitNext(AgentStreamEvent.complete(response));
-                            sink.tryEmitComplete();
-                        },
-                        error -> {
-                            log.error("Streaming execution failed", error);
-                            sink.tryEmitNext(AgentStreamEvent.error(error.getMessage()));
-                            sink.tryEmitComplete();
-                        });
+                    // 发送完成事件
+                    sink.tryEmitNext(AgentStreamEvent.complete(response));
+                    sink.tryEmitComplete();
+                },
+                error -> {
+                    log.error("Streaming execution failed", error);
+                    String message = error instanceof TimeoutException ? "执行超时，任务未完成。" : error.getMessage();
+                    sink.tryEmitNext(AgentStreamEvent.error(message));
+                    sink.tryEmitComplete();
+                });
 
-        return sink.asFlux();
+        executionRef.set(subscription);
+        return sink.asFlux().doOnCancel(() -> {
+            Disposable active = executionRef.getAndSet(null);
+            if (active != null) {
+                active.dispose();
+            }
+        });
     }
 
     /**
@@ -109,16 +129,12 @@ public class StreamingReactAgent {
             List<AgentIteration> iterations,
             List<ChatMessage> conversationHistory,
             int currentIteration,
-            Sinks.Many<AgentStreamEvent> sink) {
+            Sinks.Many<AgentStreamEvent> sink,
+            AgentExecutionTracker tracker) {
 
-        if (currentIteration >= config.getMaxIterations()) {
-            log.warn("Reached max iterations: {}", config.getMaxIterations());
-            return reactor.core.publisher.Mono.just("已达到最大迭代次数限制。");
-        }
-
-        if (iterations.size() >= config.getMaxToolCalls()) {
-            log.warn("Reached max tool calls: {}", config.getMaxToolCalls());
-            return reactor.core.publisher.Mono.just("已达到最大工具调用次数限制。");
+        if (!tracker.canContinue(currentIteration)) {
+            log.warn("Agent execution limit reached: {}", tracker.limitReason());
+            return reactor.core.publisher.Mono.just(tracker.limitMessage());
         }
 
         String prompt = buildReactPrompt(input, iterations, config.getTools());
@@ -169,6 +185,12 @@ public class StreamingReactAgent {
                 }
             }
 
+            if (!tracker.allowToolCalls(1)) {
+                sink.tryEmitNext(AgentStreamEvent.error(tracker.limitMessage()));
+                return reactor.core.publisher.Mono.just(tracker.limitMessage());
+            }
+            tracker.recordToolCalls(1);
+
             // 发送工具调用开始事件
             sink.tryEmitNext(AgentStreamEvent.toolCallStart(action, actionInput, currentIteration));
 
@@ -197,7 +219,7 @@ public class StreamingReactAgent {
 
                         // 继续下一次迭代
                         return executeReactLoopStream(
-                                input, config, iterations, conversationHistory, currentIteration + 1, sink);
+                                input, config, iterations, conversationHistory, currentIteration + 1, sink, tracker);
                     })
                     .onErrorResume(e -> {
                         String errorMsg = "工具执行失败: " + e.getMessage();

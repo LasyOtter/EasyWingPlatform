@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.easywing.platform.ai.agentdef.AgentCaller;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -164,6 +167,32 @@ class WorkspaceServiceTest {
     }
 
     @Test
+    void symbolicLinkEscapeShouldBeRejected() throws IOException {
+        Assumptions.assumeFalse(System.getProperty("os.name", "").toLowerCase().contains("win"));
+        Workspace created = service.create(ALICE, request("alice-ws")).block();
+        Path outside = Files.writeString(tempDir.resolve("outside.txt"), "secret");
+        Path root = tempDir.resolve(created.getId());
+        Files.createSymbolicLink(root.resolve("link.txt"), outside);
+
+        assertThatThrownBy(() ->
+                        service.readFile(ALICE, created.getId(), "link.txt").block())
+                .isInstanceOf(ResponseStatusException.class)
+                .hasFieldOrPropertyWithValue("statusCode", HttpStatus.BAD_REQUEST);
+        assertThatThrownBy(() -> service.writeFile(ALICE, created.getId(), "link.txt", content("overwrite"))
+                        .block())
+                .isInstanceOf(ResponseStatusException.class)
+                .hasFieldOrPropertyWithValue("statusCode", HttpStatus.BAD_REQUEST);
+        assertThat(Files.readString(outside)).isEqualTo("secret");
+
+        List<WorkspaceTreeNode> tree =
+                service.tree(ALICE, created.getId(), null, null).block();
+        assertThat(tree.get(0).getChildren()).singleElement().satisfies(node -> {
+            assertThat(node.getType()).isEqualTo("FILE");
+            assertThat(node.getChildren()).isEmpty();
+        });
+    }
+
+    @Test
     void treeShouldRespectDepthLimit() {
         Workspace created = service.create(ALICE, request("alice-ws")).block();
         service.writeFile(ALICE, created.getId(), "a/b/c.txt", content("deep")).block();
@@ -227,6 +256,25 @@ class WorkspaceServiceTest {
         assertThat(result.isTimedOut()).isFalse();
         assertThat(result.getExitCode()).isZero();
         assertThat(result.getStdout()).contains("hello");
+    }
+
+    @Test
+    void bashShouldTruncateLargeOutputWithoutBufferingItAll() {
+        Workspace created = service.create(ALICE, request("alice-ws")).block();
+        properties.setAllowBash(true);
+        properties.setBashMaxOutputSize(32);
+        AgentCaller admin = new AgentCaller("alice", "tenant-a", List.of("workspace-management"));
+        String command = System.getProperty("os.name", "").toLowerCase().contains("win")
+                ? "powershell -NoProfile -Command \"1..1000 | ForEach-Object { '1234567890' }\""
+                : "i=0; while [ $i -lt 1000 ]; do printf '1234567890'; i=$((i+1)); done";
+
+        WorkspaceBashResult result =
+                service.bash(admin, created.getId(), bash(command)).block();
+
+        assertThat(result).isNotNull();
+        assertThat(result.isTimedOut()).isFalse();
+        assertThat(result.getStdout()).hasSize(32 + "\n[Output truncated]".length());
+        assertThat(result.getStdout()).endsWith("[Output truncated]");
     }
 
     @Test

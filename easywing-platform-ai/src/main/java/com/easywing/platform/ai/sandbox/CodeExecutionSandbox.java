@@ -679,6 +679,12 @@ public class CodeExecutionSandbox {
      */
     private ExecutionOutput executeCommand(
             List<String> command, Path workingDir, String input, SandboxConfig sandboxConfig) throws Exception {
+        return executeCommand(command, workingDir, input, sandboxConfig, null);
+    }
+
+    private ExecutionOutput executeCommand(
+            List<String> command, Path workingDir, String input, SandboxConfig sandboxConfig, String containerName)
+            throws Exception {
 
         ProcessBuilder pb = new ProcessBuilder();
         pb.command(command);
@@ -717,6 +723,10 @@ public class CodeExecutionSandbox {
 
         if (!completed) {
             process.destroyForcibly();
+            // 杀掉 docker CLI 不会停止容器；必须按唯一名称强制移除，避免超时后资源泄漏。
+            if (containerName != null) {
+                forceRemoveContainer(containerName);
+            }
             throw new TimeoutException("Execution timeout");
         }
 
@@ -940,6 +950,22 @@ public class CodeExecutionSandbox {
             List<String> containerCommand,
             boolean hasInput,
             SandboxConfig sandboxConfig) {
+        return buildDockerRunArgs(
+                image,
+                hostWorkDir,
+                containerCommand,
+                hasInput,
+                sandboxConfig,
+                "easywing-sandbox-" + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    List<String> buildDockerRunArgs(
+            String image,
+            Path hostWorkDir,
+            List<String> containerCommand,
+            boolean hasInput,
+            SandboxConfig sandboxConfig,
+            String containerName) {
 
         SandboxProperties.Docker docker = properties.getDocker();
         List<String> args = new ArrayList<>();
@@ -951,7 +977,7 @@ public class CodeExecutionSandbox {
             args.add("-i");
         }
         args.add("--name");
-        args.add("easywing-sandbox-" + UUID.randomUUID().toString().substring(0, 8));
+        args.add(containerName);
 
         // 网络：默认彻底断开，仅在显式允许时接入配置的网络
         args.add("--network");
@@ -1004,10 +1030,32 @@ public class CodeExecutionSandbox {
             String image, Path hostWorkDir, List<String> containerCommand, String input, SandboxConfig sandboxConfig)
             throws Exception {
 
+        String containerName =
+                "easywing-sandbox-" + UUID.randomUUID().toString().substring(0, 8);
         List<String> args = buildDockerRunArgs(
-                image, hostWorkDir, containerCommand, input != null && !input.isEmpty(), sandboxConfig);
+                image, hostWorkDir, containerCommand, input != null && !input.isEmpty(), sandboxConfig, containerName);
         log.debug("Sandbox docker run: {}", args);
-        return executeCommand(args, hostWorkDir, input, sandboxConfig);
+        try {
+            return executeCommand(args, hostWorkDir, input, sandboxConfig, containerName);
+        } catch (Exception e) {
+            // 超时路径已在 executeCommand 内清理；这里覆盖 stdin/输出读取/中断等其他异常路径。
+            forceRemoveContainer(containerName);
+            throw e;
+        }
+    }
+
+    /** 强制停止并移除残留容器；清理失败只记录告警，不覆盖原始执行结果。 */
+    private void forceRemoveContainer(String containerName) {
+        try {
+            Process process = new ProcessBuilder(properties.getDocker().getBinary(), "rm", "--force", containerName)
+                    .redirectErrorStream(true)
+                    .start();
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+            }
+        } catch (Exception e) {
+            log.warn("清理沙箱容器失败: {}", containerName, e);
+        }
     }
 
     /**

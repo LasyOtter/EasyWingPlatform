@@ -105,32 +105,85 @@ public void chat() {
 
 ## API 端点
 
-### Chat Completions
+所有 REST 端点位于 `/api/v1/ai` 前缀下（`public-paths` 除外），并要求 JWT 认证。
 
-```bash
-POST /api/v1/ai/chat/completions
+### 对话与模型
 
-{
-    "model": "gpt-4o",
-    "messages": [
-        {"role": "user", "content": "Hello!"}
-    ],
-    "temperature": 0.7
-}
-```
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/chat/completions` | OpenAI 兼容对话补全 |
+| POST | `/chat/completions/stream` | SSE 流式对话补全 |
+| POST | `/messages` | Anthropic 兼容消息接口 |
+| GET | `/models`、`/models/{model}` | 模型列表与详情 |
+| GET | `/providers` | 已装配的模型提供商 |
+| GET/POST/DELETE | `/custom-endpoints`、`/custom-endpoints/{id}` | 自定义 OpenAI 兼容端点 |
 
-### Streaming Chat
+### Agent 执行
 
-```bash
-POST /api/v1/ai/chat/completions/stream
-Content-Type: text/event-stream
-```
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/agent/execute` | 自动选择简单对话、ReAct 或 Function Calling；可通过 `easywing.ai.agent.error-recovery-enabled=true` 开启失败恢复 |
+| POST | `/agent/execute/planned` | Plan & Execute：先规划再逐步执行 |
+| POST | `/agent/execute/reflected` | 执行后由模型评审，不达标时携带反馈重试 |
+| GET | `/agent/execute/stream` | SSE 流式 ReAct Agent |
+| GET | `/agent/config` | 当前 Agent 默认配置 |
+| POST | `/subagents/delegate` | 任务分解与委派 |
 
-### List Models
+Function Calling 会执行模型返回的 `tool_calls`，按 `call_id` 回填工具结果并继续推理；
+工具白名单在**执行阶段**再次校验，单轮最多 20 个工具调用，总调用数受 `maxToolCalls` 限制。
 
-```bash
-GET /api/v1/ai/models
-```
+### 工具、技能与 MCP
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/tools` | 可用工具列表 |
+| POST | `/tools/execute`、`/tools/execute/batch` | 单个/批量工具执行 |
+| GET/DELETE | `/tools/cache`、`/tools/cache/stats` | 工具缓存清理与统计 |
+| GET/POST/DELETE | `/skills`、`/skills/{name}` | 技能定义管理 |
+| POST | `/skills/{skillName}/execute`、`/skills/auto/execute`、`/skills/chain` | 技能执行、自动选择与链式执行 |
+| GET | `/skills/recommend` | 技能推荐 |
+| GET | `/mcp/servers`、`/mcp/servers/{serverName}/tools` | MCP 服务器与工具发现 |
+| POST | `/mcp/servers/{serverName}/tools/{toolName}` | 调用 MCP 工具 |
+
+### RAG、检索与多模态
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/rag/query` | 检索增强生成；用户与租户归属强制取自 JWT |
+| POST | `/rag/documents` | 写入知识库文档；服务端生成文档 ID 并覆盖归属 |
+| POST | `/rag/documents/upload` | 上传文本文件并写入知识库 |
+| GET/DELETE | `/rag/documents`、`/rag/documents/{documentId}` | 文档列表、详情与删除 |
+| POST | `/search` | 联网搜索、正文抓取与重排 |
+| POST | `/multimodal` | TEXT + IMAGE 多模态理解 |
+| POST | `/image/generate`、`/image/edit` | 文生图与图生图（默认关闭） |
+| GET | `/image/models` | 可用出图模型 |
+
+### 会话、记忆与压缩
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET/POST | `/sessions` | 会话列表与创建 |
+| GET/DELETE/PATCH | `/sessions/{sessionId}`、`/sessions/{sessionId}/model` | 会话详情、删除与模型切换 |
+| POST | `/sessions/{sessionId}/chat`、`/continue` | 会话内对话与继续生成 |
+| PUT | `/sessions/{sessionId}/messages/{messageIndex}` | 编辑指定消息 |
+| POST | `/sessions/{sessionId}/compact` | 手动压缩会话上下文 |
+| POST/GET | `/sessions/{sessionId}/fork`、`/branches`、`/diff` | 会话分支与差异比较 |
+| POST/GET/DELETE | `/sessions/{sessionId}/share(s)`、`/shares/{shareId}` | 会话分享管理 |
+| GET | `/shared/{token}` | 通过分享令牌读取共享会话 |
+| GET/POST/DELETE | `/memory/{conversationId}`、`/messages` | 会话内上下文记忆 |
+| POST | `/memory/long-term/search`、`/extract`、`/summarize` | 长期记忆检索、提取与摘要 |
+| GET | `/memory/long-term/type/{type}` | 按类型检索长期记忆 |
+| POST/PATCH/DELETE | `/memory/long-term`、`/memory/long-term/{memoryId}`、`/importance` | 长期记忆保存、更新与删除 |
+
+### 代码沙箱
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/sandbox/languages` | 支持的语言与当前隔离模式 |
+| POST | `/sandbox/execute` | JSON 执行；同路径也支持 `multipart/form-data` 文件输入 |
+
+沙箱默认不注册。生产环境必须配置 `easywing.ai.sandbox.enabled=true` 与 `mode=docker`，
+详见下方“代码沙箱”。
 
 ## 工具调用
 
@@ -219,9 +272,9 @@ public void manageSession() {
 }
 ```
 
-## 上下文压缩
+## 上下文压缩与会话存储
 
-当对话长度超过阈值时，系统自动压缩上下文：
+会话压缩支持手动触发，优先调用模型生成摘要，模型不可用时回退为规则摘要：
 
 ```yaml
 easywing:
@@ -229,8 +282,14 @@ easywing:
     compression:
       enabled: true
       targetTokens: 8000
-      compressionRatio: 0.5
+      keep-last-messages: 6
+
+    session:
+      storage-type: redis          # memory（单机开发）或 redis（生产）
+      default-ttl-seconds: 86400
 ```
+
+Redis 会话索引按“租户 + 用户”隔离，更新使用版本号 CAS，避免并发请求互相覆盖消息。
 
 ## 架构图
 
@@ -315,41 +374,68 @@ easywing:
 const ws = new WebSocket(`ws://localhost:8082/ws/agent?token=${accessToken}`);
 ```
 
+执行消息会透传握手 JWT 的用户与租户；客户端上报的身份字段不会被信任。处理器还限制
+单条消息字节数、单连接时间窗口内消息数、`prompt` 长度与数值参数范围：
+
+```yaml
+easywing:
+  ai:
+    websocket:
+      max-message-bytes: 65536
+      max-messages-per-window: 60
+      rate-window: 10s
+```
+
 ### 直连风险
 
 服务默认监听 `8082`。生产部署应通过网关（`/api/v1/ai/**` 路由）暴露，
 避免将 `8082` 直接暴露给不可信网络。
 
-## 未接入的组件
+## 代码沙箱
 
-以下类已注册为 Spring Bean，但**没有任何调用方与 API 暴露**（全仓引用计数为 0，仅自身定义）。
-保留供后续接入，接入前不应依赖其行为：
+`CodeExecutionSandbox` 由 `easywing.ai.sandbox.enabled=true` 控制注册，**默认关闭**。
+支持两种模式：
 
-`PlanningAgent`、`SelfReflectionAgent`、`TaskDecompositionAgent`、`EnhancedFunctionCallingAgent`、
-`CostOptimizationEngine`、`BatchOptimizationEngine`、`PromptOptimizer`、`ToolRecommender`、
-`LongTermMemoryManager`、`ContextCompressor`、`MultiModalService`、`MonitoringDashboard`、
-`ErrorRecoveryService`、`AgentTemplateLibrary`、`ABTestingFramework`、`McpClient` / `McpServer`、
-`AgentCommunicationBus`（合计约 6,200 行）
+- `process`（默认）：`ProcessBuilder` 子进程 + 临时目录，无内核级隔离边界，仅用于可信开发环境。
+- `docker`（生产推荐）：每次执行启动一次性容器，仅挂载沙箱工作目录，并强制应用网络、内存、CPU、
+  进程数与权限限制；Docker 不可用时直接拒绝执行，不会静默降级到 `process`。
 
-注意 `FunctionCallingAgent` 不在此列：它被 `AgentExecutor` 注入并在工具模式中使用。
+```yaml
+easywing:
+  ai:
+    sandbox:
+      enabled: true
+      mode: docker
+      max-execution-time: 10000
+      max-memory-mb: 512
+      max-output-size: 10240
+      allow-network-access: false
+      allow-file-system-access: false
+      docker:
+        binary: docker
+        network: bridge             # 仅 allow-network-access=true 时使用；默认 none
+        cpus: 0.5
+        pids-limit: 100
+        user: ""                    # 留空沿用镜像默认用户
+        read-only-rootfs: false
+        warm-images-on-startup: true
+        images:                     # 可按语言覆盖为内部加固镜像
+          python: registry.internal/sandbox/python:3.12-slim
+          javascript: registry.internal/sandbox/node:22-slim
+```
 
-`CodeExecutionSandbox` 为 `@ConditionalOnProperty(easywing.ai.sandbox.enabled)`，**默认不注册**。
-其实现为 `ProcessBuilder` 子进程隔离，无容器边界，字符串黑名单可被 base64 / 反射绕过，
-启用前必须自行评估风险。
+Docker 模式会应用 `--network none`（除非显式允许联网）、`--memory`、`--cpus`、`--pids-limit`、
+`--cap-drop ALL`、`--security-opt no-new-privileges` 与 `/tmp` tmpfs；超时时按容器唯一名称强制移除。
+输入/输出文件数量与大小均受 `SandboxProperties` 限额约束，结果文件以 base64 返回。
 
-配置绑定 `easywing.ai.sandbox.*`（`SandboxProperties`）：`mode`（当前仅 `process`）、`max-execution-time`、
-`max-memory-mb`、`max-output-size`、`allow-network-access`、`allow-file-system-access`，以及输入/输出文件限额
-（`max-input-files` / `max-input-file-size` / `max-input-total-bytes` / `max-output-files` / `max-output-file-size` /
-`max-output-total-bytes`）。`POST /api/v1/ai/sandbox/execute` 除 JSON 外还支持 `multipart/form-data`：上传文件写入
-沙箱工作目录，程序产生/修改的文件以 `outputFiles`（base64）返回；安全检查按配置分级（文件/网络特征仅在对应
-能力关闭时拦截，高危调用始终拦截）。
+## 存储与多模态说明
 
-`EmbeddingService` 在配置 OpenAI API Key 时调用真实 `/v1/embeddings`；未配置时退化为
-**确定性随机向量**（无语义，RAG 检索结果不可用，启动时打印 WARN）。
-`MultiModalService` 已支持真实的 TEXT+IMAGE 视觉理解：图片按 `ImageUrl`（URL 或 base64，base64 经魔数探测
-png/jpeg/gif/webp）作为视觉内容块交给视觉模型，OpenAI/Anthropic/Gemini 各自 formatter 负责序列化；
-AUDIO/VIDEO/DOCUMENT 返回 400，不再返回模拟数据。图像生成/编辑由 `ImageGenerationService` 走 OpenAI 兼容
-`POST /images/generations` 与 multipart `POST /images/editions`（默认关闭）。
+- `EmbeddingService` 配置 OpenAI API Key 时调用真实 `/v1/embeddings`；未配置时退化为
+  **确定性随机向量**，无语义能力，RAG 检索结果不可用，启动时会打印 WARN。
+- `MultiModalService` 支持真实的 TEXT + IMAGE 视觉理解；图片以 URL 或 base64 Data URI 传给视觉模型。
+  AUDIO、VIDEO、DOCUMENT 当前显式返回 400，不返回模拟数据。
+- 图像生成/编辑由 `ImageGenerationService` 走 OpenAI 兼容接口，默认关闭。
+- 开发环境可使用内存向量存储；其集合内部为并发结构，支持并发读写与按 ID 幂等更新。
 
 ## License
 

@@ -34,4 +34,8 @@ public class ConversationSession {
     private long updatedAt;
     private long lastActiveAt;
     private boolean archived;
+
+    /** 乐观锁版本：每次更新递增，防止并发读改写覆盖消息。 */
+    @lombok.Builder.Default
+    private long version = 0L;
 }

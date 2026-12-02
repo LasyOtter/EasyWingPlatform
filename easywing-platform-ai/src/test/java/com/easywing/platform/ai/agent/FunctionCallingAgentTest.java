@@ -17,6 +17,7 @@ import com.easywing.platform.ai.tool.ParallelToolExecutor;
 import com.easywing.platform.ai.tool.ToolDefinition;
 import com.easywing.platform.ai.tool.ToolExecutor;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,7 +69,7 @@ class FunctionCallingAgentTest {
         when(providerRegistry.chat(any(ChatCompletionRequest.class)))
                 .thenReturn(response(toolCallMessage), response(assistant("计算结果是 4")));
 
-        when(toolExecutor.executeTool(eq("calculator"), anyMap())).thenReturn(Mono.just(successResult("4")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap(), any())).thenReturn(Mono.just(successResult("4")));
 
         AgentRequest request = AgentRequest.builder()
                 .agentId("test-agent")
@@ -98,7 +99,7 @@ class FunctionCallingAgentTest {
         assertThat(result.getMetadata().get("mode")).isEqualTo("function_calling");
         assertThat(result.getMetadata().get("iterationCount")).isEqualTo(2);
 
-        verify(toolExecutor, times(1)).executeTool(eq("calculator"), anyMap());
+        verify(toolExecutor, times(1)).executeTool(eq("calculator"), anyMap(), any());
         verify(providerRegistry, times(2)).chat(any(ChatCompletionRequest.class));
     }
 
@@ -141,8 +142,8 @@ class FunctionCallingAgentTest {
 
         when(providerRegistry.chat(any(ChatCompletionRequest.class)))
                 .thenReturn(response(twoCalls), response(assistant("已完成两项查询")));
-        when(toolExecutor.executeTool(eq("calculator"), anyMap())).thenReturn(Mono.just(successResult("2")));
-        when(toolExecutor.executeTool(eq("time"), anyMap())).thenReturn(Mono.just(successResult("2026-11-30")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap(), any())).thenReturn(Mono.just(successResult("2")));
+        when(toolExecutor.executeTool(eq("time"), anyMap(), any())).thenReturn(Mono.just(successResult("2026-11-30")));
 
         AgentResponse result = agent.execute(AgentRequest.builder()
                         .prompt("查一下 1+1 和现在的时间")
@@ -193,6 +194,40 @@ class FunctionCallingAgentTest {
     }
 
     @Test
+    @DisplayName("模型伪造白名单外工具时执行阶段仍传递白名单并拒绝")
+    void rejectsToolCallOutsideWhitelistAtExecution() {
+        when(toolExecutor.getAvailableTools()).thenReturn(List.of(tool("calculator", "计算")));
+        ChatMessage forged = ChatMessage.builder()
+                .role("assistant")
+                .toolCalls(List.of(toolCall("call_forbidden", "http_request", "{}")))
+                .build();
+        when(providerRegistry.chat(any(ChatCompletionRequest.class)))
+                .thenReturn(response(forged), response(assistant("已拒绝")));
+        when(toolExecutor.executeTool(eq("http_request"), anyMap(), any()))
+                .thenReturn(Mono.just(Map.of("success", false, "error", "工具不在当前 Agent 的允许列表中")));
+
+        AgentResponse result = agent.execute(AgentRequest.builder()
+                        .prompt("调用禁止工具")
+                        .config(AgentRequest.AgentConfig.builder()
+                                .maxIterations(3)
+                                .maxToolCalls(5)
+                                .model("gpt-4o")
+                                .temperature(0.7)
+                                .tools(List.of("calculator"))
+                                .build())
+                        .build())
+                .block();
+
+        assertThat(result).isNotNull();
+        verify(toolExecutor).executeTool(eq("http_request"), anyMap(), eq(List.of("calculator")));
+        assertThat(result.getMessages()).anySatisfy(message -> {
+            if ("tool".equals(message.getRole())) {
+                assertThat(message.getContent()).contains("Error:");
+            }
+        });
+    }
+
+    @Test
     @DisplayName("达到最大迭代次数时停止循环")
     void stopsAtMaxIterations() {
         when(toolExecutor.getAvailableTools()).thenReturn(List.of(tool("calculator", "计算")));
@@ -204,7 +239,7 @@ class FunctionCallingAgentTest {
 
         // 模型每轮都请求工具：应在 maxIterations 处停止而非无限循环
         when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(response(toolCallMessage));
-        when(toolExecutor.executeTool(eq("calculator"), anyMap())).thenReturn(Mono.just(successResult("1")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap(), any())).thenReturn(Mono.just(successResult("1")));
 
         AgentResponse result = agent.execute(AgentRequest.builder()
                         .prompt("循环调用")
@@ -218,7 +253,110 @@ class FunctionCallingAgentTest {
                 .block();
 
         assertThat(result).isNotNull();
+        assertThat(result.isCompleted()).isFalse();
+        assertThat(result.getFinishReason()).isEqualTo("max_iterations");
         verify(providerRegistry, times(2)).chat(any(ChatCompletionRequest.class));
+    }
+
+    @Test
+    @DisplayName("工具调用上限按实际调用数统计，不按迭代数统计")
+    void countsActualToolCallsAgainstLimit() {
+        when(toolExecutor.getAvailableTools()).thenReturn(List.of(tool("calculator", "计算")));
+        ChatMessage twoCalls = ChatMessage.builder()
+                .role("assistant")
+                .toolCalls(List.of(toolCall("call_a", "calculator", "{}"), toolCall("call_b", "calculator", "{}")))
+                .build();
+        when(providerRegistry.chat(any(ChatCompletionRequest.class)))
+                .thenReturn(response(twoCalls), response(assistant("不应到达")));
+        when(toolExecutor.executeTool(eq("calculator"), anyMap(), any())).thenReturn(Mono.just(successResult("1")));
+
+        AgentResponse result = agent.execute(AgentRequest.builder()
+                        .prompt("并行调用")
+                        .config(AgentRequest.AgentConfig.builder()
+                                .maxIterations(5)
+                                .maxToolCalls(1)
+                                .model("gpt-4o")
+                                .temperature(0.7)
+                                .build())
+                        .build())
+                .block();
+
+        assertThat(result).isNotNull();
+        assertThat(result.isCompleted()).isFalse();
+        assertThat(result.getFinishReason()).isEqualTo("max_tool_calls");
+        verify(providerRegistry, times(1)).chat(any(ChatCompletionRequest.class));
+        verify(toolExecutor, times(0)).executeTool(any(), anyMap(), any());
+    }
+
+    @Test
+    @DisplayName("单轮工具调用数超过上限时拒绝整批执行")
+    void rejectsOversizedToolCallBatch() {
+        when(toolExecutor.getAvailableTools()).thenReturn(List.of(tool("calculator", "计算")));
+        List<OpenAiToolCall> calls = new java.util.ArrayList<>();
+        for (int i = 0; i < AgentExecutionTracker.MAX_TOOL_CALLS_PER_ROUND + 1; i++) {
+            calls.add(toolCall("call_" + i, "calculator", "{}"));
+        }
+        ChatMessage tooMany =
+                ChatMessage.builder().role("assistant").toolCalls(calls).build();
+        when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(response(tooMany));
+
+        AgentResponse result = agent.execute(AgentRequest.builder()
+                        .prompt("大量调用")
+                        .config(AgentRequest.AgentConfig.builder()
+                                .maxIterations(5)
+                                .maxToolCalls(100)
+                                .model("gpt-4o")
+                                .temperature(0.7)
+                                .build())
+                        .build())
+                .block();
+
+        assertThat(result).isNotNull();
+        assertThat(result.isCompleted()).isFalse();
+        assertThat(result.getFinishReason()).isEqualTo("tool_calls_per_round");
+        verify(toolExecutor, times(0)).executeTool(any(), anyMap(), any());
+    }
+
+    @Test
+    @DisplayName("整体超时返回失败状态而不是成功")
+    void timeoutMarksExecutionAsIncomplete() {
+        when(toolExecutor.getAvailableTools()).thenReturn(List.of());
+        when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(Mono.never());
+
+        AgentResponse result = agent.execute(AgentRequest.builder()
+                        .prompt("慢请求")
+                        .config(AgentRequest.AgentConfig.builder()
+                                .maxIterations(5)
+                                .maxToolCalls(10)
+                                .timeoutMs(50)
+                                .model("gpt-4o")
+                                .temperature(0.7)
+                                .build())
+                        .build())
+                .block(Duration.ofSeconds(2));
+
+        assertThat(result).isNotNull();
+        assertThat(result.isCompleted()).isFalse();
+        assertThat(result.getFinishReason()).isEqualTo("timeout");
+    }
+
+    @Test
+    @DisplayName("仅配置模型时使用默认迭代与工具限额")
+    void partialConfigUsesDefaultLimits() {
+        when(toolExecutor.getAvailableTools()).thenReturn(List.of());
+        when(providerRegistry.chat(any(ChatCompletionRequest.class))).thenReturn(response(assistant("ok")));
+
+        AgentResponse result = agent.execute(AgentRequest.builder()
+                        .prompt("你好")
+                        .config(AgentRequest.AgentConfig.builder()
+                                .model("gpt-4o")
+                                .build())
+                        .build())
+                .block();
+
+        assertThat(result).isNotNull();
+        assertThat(result.isCompleted()).isTrue();
+        assertThat(result.getMessage().getContent()).isEqualTo("ok");
     }
 
     private static ToolDefinition tool(String name, String description) {

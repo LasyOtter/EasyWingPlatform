@@ -799,21 +799,31 @@ public class AiGatewayController {
     @PostMapping("/rag/query")
     public Mono<ResponseEntity<RagService.RagResponse>> ragQuery(
             @Valid @RequestBody RagService.RagRequest request, @AuthenticationPrincipal Jwt jwt) {
-        if (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank()) {
-            if (request.getUserId() == null) {
-                request.setUserId(jwt.getSubject());
-            }
-            if (request.getTenantId() == null) {
-                request.setTenantId(tenantId(jwt));
-            }
-        }
+        // 检索归属只能来自认证主体，不能信任请求体中的身份字段。
         log.info("RAG query: {}", request.getQuery());
-        return ragService.query(request).map(ResponseEntity::ok);
+        return ragService
+                .queryForOwner(requiredUserId(jwt), tenantId(jwt), request)
+                .map(ResponseEntity::ok);
     }
 
     @PostMapping("/rag/documents")
-    public Mono<ResponseEntity<Map<String, Object>>> addDocuments(@Valid @RequestBody AddDocumentsRequest request) {
-        List<RagService.Document> documents = request.getDocuments();
+    public Mono<ResponseEntity<Map<String, Object>>> addDocuments(
+            @Valid @RequestBody AddDocumentsRequest request, @AuthenticationPrincipal Jwt jwt) {
+        String userId = requiredUserId(jwt);
+        String tenant = tenantId(jwt);
+        List<RagService.Document> documents = request.getDocuments().stream()
+                .map(document -> RagService.Document.builder()
+                        // 旧接口不允许调用方指定文档 ID，避免覆盖或冒用他人文档。
+                        .id(UUID.randomUUID().toString())
+                        .title(document.getTitle())
+                        .content(document.getContent())
+                        .source(document.getSource())
+                        .metadata(document.getMetadata())
+                        .tags(document.getTags())
+                        .userId(userId)
+                        .tenantId(tenant)
+                        .build())
+                .toList();
         log.info("Adding {} documents to RAG", documents.size());
         return ragService
                 .addDocuments(documents)
@@ -1218,7 +1228,7 @@ public class AiGatewayController {
     public Mono<ResponseEntity<List<LongTermMemoryManager.LongTermMemory>>> searchLongTermMemory(
             @Valid @RequestBody LongTermSearchRequest request, @AuthenticationPrincipal Jwt jwt) {
         return longTermMemory()
-                .retrieve(requiredUserId(jwt), request.getQuery(), request.getTopK())
+                .retrieve(requiredUserId(jwt), tenantId(jwt), request.getQuery(), request.getTopK())
                 .map(ResponseEntity::ok);
     }
 
@@ -1234,7 +1244,7 @@ public class AiGatewayController {
             return Mono.just(ResponseEntity.badRequest().build());
         }
         return longTermMemory()
-                .retrieveByType(requiredUserId(jwt), memoryType, limit)
+                .retrieveByType(requiredUserId(jwt), tenantId(jwt), memoryType, limit)
                 .map(ResponseEntity::ok);
     }
 
@@ -1243,6 +1253,7 @@ public class AiGatewayController {
             @Valid @RequestBody LongTermSaveRequest request, @AuthenticationPrincipal Jwt jwt) {
         LongTermMemoryManager.LongTermMemory memory = LongTermMemoryManager.LongTermMemory.builder()
                 .userId(requiredUserId(jwt))
+                .tenantId(tenantId(jwt))
                 .type(parseMemoryType(request.getType()))
                 .title(request.getTitle())
                 .content(request.getContent())
@@ -1261,7 +1272,7 @@ public class AiGatewayController {
             @Valid @RequestBody LongTermImportanceRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         return longTermMemory()
-                .updateImportance(memoryId, request.getImportance())
+                .updateImportance(requiredUserId(jwt), tenantId(jwt), memoryId, request.getImportance())
                 .map(updated -> ResponseEntity.ok(Map.of(
                         "memoryId", memoryId,
                         "updated", updated)));
@@ -1271,7 +1282,7 @@ public class AiGatewayController {
     public Mono<ResponseEntity<Map<String, Object>>> deleteLongTermMemory(
             @PathVariable String memoryId, @AuthenticationPrincipal Jwt jwt) {
         return longTermMemory()
-                .delete(requiredUserId(jwt), memoryId)
+                .delete(requiredUserId(jwt), tenantId(jwt), memoryId)
                 .map(deleted -> ResponseEntity.ok(Map.of(
                         "memoryId", memoryId,
                         "deleted", deleted)));
@@ -1280,7 +1291,7 @@ public class AiGatewayController {
     @DeleteMapping("/memory/long-term")
     public Mono<ResponseEntity<Void>> clearLongTermMemory(@AuthenticationPrincipal Jwt jwt) {
         return longTermMemory()
-                .clearUserMemories(requiredUserId(jwt))
+                .clearUserMemories(requiredUserId(jwt), tenantId(jwt))
                 .then(Mono.just(ResponseEntity.ok().<Void>build()));
     }
 
@@ -1292,7 +1303,7 @@ public class AiGatewayController {
     public Mono<ResponseEntity<List<LongTermMemoryManager.LongTermMemory>>> extractLongTermMemory(
             @Valid @RequestBody LongTermExtractRequest request, @AuthenticationPrincipal Jwt jwt) {
         return longTermMemory()
-                .extractMemoriesFromConversation(requiredUserId(jwt), request.getConversationText())
+                .extractMemoriesFromConversation(requiredUserId(jwt), tenantId(jwt), request.getConversationText())
                 .map(ResponseEntity::ok);
     }
 
@@ -1309,7 +1320,7 @@ public class AiGatewayController {
             return Mono.just(ResponseEntity.badRequest().build());
         }
         return longTermMemory()
-                .summarizeMemories(requiredUserId(jwt), sinceTime)
+                .summarizeMemories(requiredUserId(jwt), tenantId(jwt), sinceTime)
                 .map(ResponseEntity::ok);
     }
 

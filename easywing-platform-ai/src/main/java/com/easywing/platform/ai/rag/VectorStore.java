@@ -36,6 +36,14 @@ public interface VectorStore {
     Mono<Void> deleteDocument(String documentId);
 
     /**
+     * 按 metadata 过滤条件删除文档块。
+     * <p>默认不支持，由具体实现覆写；用于同时限定用户与租户的批量清理。
+     */
+    default Mono<Long> deleteByFilter(Map<String, Object> filter) {
+        return Mono.error(new UnsupportedOperationException("当前向量存储不支持按过滤条件删除"));
+    }
+
+    /**
      * 按切片 ID 删除单个文档块。
      * <p>默认不支持，由具体实现覆写；长期记忆的按条删除与原地更新依赖它。
      */
