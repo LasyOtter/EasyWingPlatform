@@ -6,13 +6,12 @@ import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.item.entity.ItemCertificate;
 import com.easywing.platform.scm.item.mapper.ItemCertificateMapper;
+import com.easywing.platform.scm.item.mapper.ItemLookupMapper;
 import com.easywing.platform.scm.item.service.ItemCertificateService;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 合格证 服务实现（原 {@code DS/ItemCertificate}）
@@ -27,14 +26,13 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class ItemCertificateServiceImpl
-        extends ServiceImpl<ItemCertificateMapper, ItemCertificate>
+public class ItemCertificateServiceImpl extends ServiceImpl<ItemCertificateMapper, ItemCertificate>
         implements ItemCertificateService {
 
-    private final JdbcTemplate jdbc;
+    private final ItemLookupMapper lookupMapper;
 
-    public ItemCertificateServiceImpl(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public ItemCertificateServiceImpl(ItemLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     @Override
@@ -50,21 +48,11 @@ public class ItemCertificateServiceImpl
     }
 
     private void validate(ItemCertificate e, String selfId) {
-        if (StringUtils.hasText(e.getItemSkc())) {
-            Integer n = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM DS_ItemSkc WHERE ItemSkc = ?", Integer.class, e.getItemSkc());
-            if (n == null || n == 0) {
-                throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                        String.format("SKC【%s】不存在大货款号管理中！", e.getItemSkc()));
-            }
+        if (StringUtils.hasText(e.getItemSkc()) && lookupMapper.countSkcByItemSkc(e.getItemSkc()) == 0) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, String.format("SKC【%s】不存在大货款号管理中！", e.getItemSkc()));
         }
-        if (StringUtils.hasText(e.getSizeCode())) {
-            Integer n = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM BASE_Size WHERE SizeCode = ?", Integer.class, e.getSizeCode());
-            if (n == null || n == 0) {
-                throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                        String.format("尺码代码【%s】不存在尺码中！", e.getSizeCode()));
-            }
+        if (StringUtils.hasText(e.getSizeCode()) && lookupMapper.countSizeByCode(e.getSizeCode()) == 0) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, String.format("尺码代码【%s】不存在尺码中！", e.getSizeCode()));
         }
         if (StringUtils.hasText(e.getItemSku())) {
             LambdaQueryWrapper<ItemCertificate> q = new LambdaQueryWrapper<>();
@@ -73,25 +61,14 @@ public class ItemCertificateServiceImpl
                 q.ne(ItemCertificate::getId, selfId);
             }
             if (count(q) > 0) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        String.format("SKU【%s】已存在，不可以重复添加！", e.getItemSku()));
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS, String.format("SKU【%s】已存在，不可以重复添加！", e.getItemSku()));
             }
         }
     }
 
     /** 列表回填款号/设计/尺码名称（原 _Data 的关联口径） */
     public List<Map<String, Object>> listWithDetail() {
-        return jdbc.queryForList("""
-                SELECT ic.Id AS id, ic.ItemSkc AS itemSkc, ic.ItemSku AS itemSku,
-                       ic.SizeCode AS sizeCode, COALESCE(s.SizeName, ic.SizeName) AS sizeName,
-                       skc.ItemName AS itemName, skc.ItemSpu AS itemSpu,
-                       ds.DesignCode AS designCode, ic.Remark AS remark,
-                       ic.CreateBy AS createBy, ic.CreateDate AS createDate
-                  FROM DS_ItemCertificate ic
-                  LEFT JOIN DS_ItemSkc skc ON skc.ItemSkc = ic.ItemSkc
-                  LEFT JOIN DS_Design ds ON ds.Id = skc.DsId
-                  LEFT JOIN BASE_Size s ON s.SizeCode = ic.SizeCode
-                 ORDER BY ic.CreateDate DESC
-                """);
+        return lookupMapper.selectCertificateWithDetail();
     }
 }

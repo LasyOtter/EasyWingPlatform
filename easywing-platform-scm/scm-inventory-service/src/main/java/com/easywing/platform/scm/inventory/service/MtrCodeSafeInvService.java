@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.MtrCodeSafeInv;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrCodeSafeInvService extends IService<MtrCodeSafeInv> {
-}
+public interface MtrCodeSafeInvService extends IService<MtrCodeSafeInv> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemCertificate;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemCertificateService extends IService<ItemCertificate> {
-}
+public interface ItemCertificateService extends IService<ItemCertificate> {}

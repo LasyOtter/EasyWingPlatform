@@ -1,7 +1,5 @@
 package com.easywing.platform.scm.design.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.common.api.PageQuery;
@@ -9,11 +7,13 @@ import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.design.entity.ItemTechTplHeader;
 import com.easywing.platform.scm.design.entity.ItemTechTplLine;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.service.ItemTechTplHeaderService;
 import com.easywing.platform.scm.design.service.ItemTechTplLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.List;
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,9 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 工艺模板 控制器（原 {@code EXT/ItemTechTpl}，主从结构）
@@ -42,44 +39,26 @@ public class ItemTechTplHeaderController {
 
     private final ItemTechTplHeaderService service;
     private final ItemTechTplLineService lineService;
-    private final JdbcTemplate jdbc;
+    private final DesignLookupMapper lookupMapper;
 
-    public ItemTechTplHeaderController(ItemTechTplHeaderService service,
-                                       ItemTechTplLineService lineService,
-                                       JdbcTemplate jdbc) {
+    public ItemTechTplHeaderController(
+            ItemTechTplHeaderService service, ItemTechTplLineService lineService, DesignLookupMapper lookupMapper) {
         this.service = service;
         this.lineService = lineService;
-        this.jdbc = jdbc;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
     @Operation(summary = "列表（分页，回填品类描述）")
-    public Result<PageResult<Map<String, Object>>> list(PageQuery query,
-                                                        @RequestParam(required = false) String styleTypeDataId) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT h.HeadId AS headId, h.StyleTypeDataId AS styleTypeDataId,
-                       h.TplName AS tplName, h.Remark AS remark,
-                       s.StyleType AS styleType, s.StyleTypeDesc AS styleTypeDesc,
-                       h.CreateBy AS createBy, h.CreateDate AS createDate,
-                       (SELECT COUNT(1) FROM EXT_ItemTechTplLine l WHERE l.HeadId = h.HeadId) AS lineCount
-                  FROM EXT_ItemTechTplHeader h
-                  LEFT JOIN EXT_ItemStyleTypeData s ON s.Id = h.StyleTypeDataId
-                 WHERE 1 = 1
-                """);
-        java.util.List<Object> args = new java.util.ArrayList<>();
-        if (StringUtils.hasText(styleTypeDataId)) {
-            sql.append(" AND h.StyleTypeDataId = ?");
-            args.add(styleTypeDataId.trim());
-        }
-        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM (" + sql + ") t", Long.class, args.toArray());
+    public Result<PageResult<Map<String, Object>>> list(
+            PageQuery query, @RequestParam(required = false) String styleTypeDataId) {
+        String styleTypeDataIdFilter = StringUtils.hasText(styleTypeDataId) ? styleTypeDataId.trim() : null;
+        long total = lookupMapper.countTechTplHeaders(styleTypeDataIdFilter);
         int pageNum = query.getPage() < 1 ? 1 : (int) query.getPage();
         int pageSize = query.getSize() < 1 ? 20 : (int) query.getSize();
-        java.util.List<Object> pageArgs = new java.util.ArrayList<>(args);
-        pageArgs.add(pageSize);
-        pageArgs.add((pageNum - 1) * pageSize);
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                sql + " ORDER BY h.CreateDate DESC LIMIT ? OFFSET ?", pageArgs.toArray());
-        return Result.ok(PageResult.of(rows, total == null ? 0L : total));
+        int offset = (pageNum - 1) * pageSize;
+        List<Map<String, Object>> rows = lookupMapper.selectTechTplHeaders(styleTypeDataIdFilter, pageSize, offset);
+        return Result.ok(PageResult.of(rows, total));
     }
 
     @GetMapping("/{id}")
@@ -141,8 +120,8 @@ public class ItemTechTplHeaderController {
 
     @PutMapping("/{id}/lines/{lineId}")
     @Operation(summary = "更新明细")
-    public Result<ItemTechTplLine> updateLine(@PathVariable String id, @PathVariable String lineId,
-                                              @RequestBody ItemTechTplLine entity) {
+    public Result<ItemTechTplLine> updateLine(
+            @PathVariable String id, @PathVariable String lineId, @RequestBody ItemTechTplLine entity) {
         ItemTechTplLine old = lineService.getById(lineId);
         if (old == null || !id.equals(old.getHeadId())) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "明细不存在: " + lineId);

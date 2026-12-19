@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SamplePaper;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SamplePaperService extends IService<SamplePaper> {
-}
+public interface SamplePaperService extends IService<SamplePaper> {}

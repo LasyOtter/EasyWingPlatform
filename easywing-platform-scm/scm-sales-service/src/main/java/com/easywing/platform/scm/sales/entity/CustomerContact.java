@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 客户联系人 实体
  * <p>
@@ -55,6 +54,4 @@ public class CustomerContact extends ScmBaseEntity {
      */
     @TableField("IsDefault")
     private Boolean isDefault;
-
 }
-

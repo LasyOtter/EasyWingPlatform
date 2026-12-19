@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class TakeMtrHeaderServiceImpl extends ServiceImpl<TakeMtrHeaderMapper, TakeMtrHeader> implements TakeMtrHeaderService {
+public class TakeMtrHeaderServiceImpl extends ServiceImpl<TakeMtrHeaderMapper, TakeMtrHeader>
+        implements TakeMtrHeaderService {
 
     @Override
     public boolean save(TakeMtrHeader e) {
@@ -33,7 +34,14 @@ public class TakeMtrHeaderServiceImpl extends ServiceImpl<TakeMtrHeaderMapper, T
     private void validate(TakeMtrHeader e) {
         // 原 MTR/TakeMtr2 领料单不强制供应商：内部领料无 VdId，外部领用才带；
         // 早期模板把 vdId 误设为必填，已按原口径放开。
-        if (!StringUtils.hasText(e.getOrderNum())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "orderNum 不能为空"); }
-        if (lambdaQuery().eq(TakeMtrHeader::getOrderNum, e.getOrderNum()).ne(e.getHeadId() != null, TakeMtrHeader::getHeadId, e.getHeadId()).exists()) { throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "orderNum 已存在"); }
+        if (!StringUtils.hasText(e.getOrderNum())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "orderNum 不能为空");
+        }
+        if (lambdaQuery()
+                .eq(TakeMtrHeader::getOrderNum, e.getOrderNum())
+                .ne(e.getHeadId() != null, TakeMtrHeader::getHeadId, e.getHeadId())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "orderNum 已存在");
+        }
     }
 }

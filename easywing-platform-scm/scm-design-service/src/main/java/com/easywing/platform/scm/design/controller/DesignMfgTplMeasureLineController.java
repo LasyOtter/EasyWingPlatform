@@ -66,7 +66,8 @@ public class DesignMfgTplMeasureLineController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<DesignMfgTplMeasureLine> update(@PathVariable String id, @RequestBody DesignMfgTplMeasureLine entity) {
+    public Result<DesignMfgTplMeasureLine> update(
+            @PathVariable String id, @RequestBody DesignMfgTplMeasureLine entity) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "DesignMfgTplMeasureLine不存在: " + id);
         }

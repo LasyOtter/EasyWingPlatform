@@ -19,8 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BomCostHeaderServiceImpl
-        extends ServiceImpl<BomCostHeaderMapper, BomCostHeader>
+public class BomCostHeaderServiceImpl extends ServiceImpl<BomCostHeaderMapper, BomCostHeader>
         implements BomCostHeaderService {
 
     @Override

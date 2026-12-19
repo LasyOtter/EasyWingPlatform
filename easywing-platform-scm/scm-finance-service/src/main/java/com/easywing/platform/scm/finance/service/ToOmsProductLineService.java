@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.ToOmsProductLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ToOmsProductLineService extends IService<ToOmsProductLine> {
-}
+public interface ToOmsProductLineService extends IService<ToOmsProductLine> {}

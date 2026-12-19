@@ -17,8 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemProcCostHeaderServiceImpl
-        extends ServiceImpl<ItemProcCostHeaderMapper, ItemProcCostHeader>
+public class ItemProcCostHeaderServiceImpl extends ServiceImpl<ItemProcCostHeaderMapper, ItemProcCostHeader>
         implements ItemProcCostHeaderService {
 
     @Override

@@ -1,8 +1,7 @@
 package com.easywing.platform.scm.system.vo;
 
-import lombok.Data;
-
 import java.time.LocalDateTime;
+import lombok.Data;
 
 /**
  * SCM 用户视图（平台 sys_user 的 SCM 业务投影）

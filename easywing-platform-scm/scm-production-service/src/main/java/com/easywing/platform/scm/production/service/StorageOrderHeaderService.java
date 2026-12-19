@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.StorageOrderHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StorageOrderHeaderService extends IService<StorageOrderHeader> {
-}
+public interface StorageOrderHeaderService extends IService<StorageOrderHeader> {}

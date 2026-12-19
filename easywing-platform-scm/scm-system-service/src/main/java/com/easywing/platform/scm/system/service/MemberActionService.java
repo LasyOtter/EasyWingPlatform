@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.MemberAction;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MemberActionService extends IService<MemberAction> {
-}
+public interface MemberActionService extends IService<MemberAction> {}

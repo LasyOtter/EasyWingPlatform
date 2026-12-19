@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.NewAdvance;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface NewAdvanceService extends IService<NewAdvance> {
-}
+public interface NewAdvanceService extends IService<NewAdvance> {}

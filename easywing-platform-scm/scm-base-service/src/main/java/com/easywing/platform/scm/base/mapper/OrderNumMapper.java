@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface OrderNumMapper extends BaseMapper<OrderNum> {
-}
+public interface OrderNumMapper extends BaseMapper<OrderNum> {}

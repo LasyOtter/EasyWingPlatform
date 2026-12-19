@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ComContentServiceImpl extends ServiceImpl<ComContentMapper, ComContent> implements ComContentService {
-}
+public class ComContentServiceImpl extends ServiceImpl<ComContentMapper, ComContent> implements ComContentService {}

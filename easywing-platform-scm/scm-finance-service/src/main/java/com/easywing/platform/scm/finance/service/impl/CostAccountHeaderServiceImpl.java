@@ -1,9 +1,10 @@
 package com.easywing.platform.scm.finance.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
 import com.easywing.platform.scm.finance.entity.CostAccountHeader;
 import com.easywing.platform.scm.finance.mapper.CostAccountHeaderMapper;
 import com.easywing.platform.scm.finance.service.CostAccountHeaderService;
@@ -19,8 +20,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class CostAccountHeaderServiceImpl
-        extends ServiceImpl<CostAccountHeaderMapper, CostAccountHeader>
+public class CostAccountHeaderServiceImpl extends ServiceImpl<CostAccountHeaderMapper, CostAccountHeader>
         implements CostAccountHeaderService {
 
     @Override
@@ -35,8 +35,7 @@ public class CostAccountHeaderServiceImpl
                 .eq(CostAccountHeader::getBillNo, entity.getBillNo())
                 .exists();
         if (exists) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "结算单号已存在: " + entity.getBillNo());
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "结算单号已存在: " + entity.getBillNo());
         }
         return super.save(entity);
     }
@@ -49,8 +48,7 @@ public class CostAccountHeaderServiceImpl
                     .ne(CostAccountHeader::getHeadId, entity.getHeadId())
                     .exists();
             if (dup) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        "结算单号已存在: " + entity.getBillNo());
+                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "结算单号已存在: " + entity.getBillNo());
             }
         }
         return super.updateById(entity);
@@ -62,7 +60,8 @@ public class CostAccountHeaderServiceImpl
         if (!DRAFT.equals(h.getAuditFrom())) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "只有草稿状态可提交");
         }
-        lambdaUpdate().eq(CostAccountHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(CostAccountHeader::getHeadId, id)
                 .set(CostAccountHeader::getAuditFrom, PENDING)
                 .update();
     }
@@ -73,7 +72,8 @@ public class CostAccountHeaderServiceImpl
         if (!PENDING.equals(h.getAuditFrom())) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "只有待审核状态可审核通过");
         }
-        lambdaUpdate().eq(CostAccountHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(CostAccountHeader::getHeadId, id)
                 .set(CostAccountHeader::getAuditFrom, APPROVED)
                 .update();
     }
@@ -87,7 +87,8 @@ public class CostAccountHeaderServiceImpl
         if (!PENDING.equals(h.getAuditFrom())) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "只有待审核状态可驳回");
         }
-        lambdaUpdate().eq(CostAccountHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(CostAccountHeader::getHeadId, id)
                 .set(CostAccountHeader::getAuditFrom, REJECTED)
                 .update();
     }
@@ -98,4 +99,3 @@ public class CostAccountHeaderServiceImpl
         return h;
     }
 }
-

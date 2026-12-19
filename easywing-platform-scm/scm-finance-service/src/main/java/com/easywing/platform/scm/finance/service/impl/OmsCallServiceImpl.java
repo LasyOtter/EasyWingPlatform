@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class OmsCallServiceImpl extends ServiceImpl<OmsCallMapper, OmsCall> implements OmsCallService {
-}
+public class OmsCallServiceImpl extends ServiceImpl<OmsCallMapper, OmsCall> implements OmsCallService {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.PageAction;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PageActionService extends IService<PageAction> {
-}
+public interface PageActionService extends IService<PageAction> {}

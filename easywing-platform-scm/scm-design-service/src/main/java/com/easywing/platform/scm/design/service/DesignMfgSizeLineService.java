@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.DesignMfgSizeLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DesignMfgSizeLineService extends IService<DesignMfgSizeLine> {
-}
+public interface DesignMfgSizeLineService extends IService<DesignMfgSizeLine> {}

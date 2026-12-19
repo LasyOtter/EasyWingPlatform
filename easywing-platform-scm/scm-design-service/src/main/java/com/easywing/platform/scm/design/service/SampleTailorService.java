@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleTailor;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleTailorService extends IService<SampleTailor> {
-}
+public interface SampleTailorService extends IService<SampleTailor> {}

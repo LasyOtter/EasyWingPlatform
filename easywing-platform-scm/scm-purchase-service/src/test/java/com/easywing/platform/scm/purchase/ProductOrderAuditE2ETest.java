@@ -1,11 +1,20 @@
 package com.easywing.platform.scm.purchase;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.purchase.client.SystemWorkflowClient;
 import com.easywing.platform.scm.purchase.entity.ProductHeader;
 import com.easywing.platform.scm.purchase.service.ProductHeaderService;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,20 +23,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyMap;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * 采购订单审批记录 端到端测试
@@ -140,8 +135,7 @@ class ProductOrderAuditE2ETest {
     void rejectRequiresReason() {
         ProductHeader order = newOrder();
 
-        BizException e = assertThrows(BizException.class,
-                () -> service.reject(order.getHeadId(), "lisi", "  "));
+        BizException e = assertThrows(BizException.class, () -> service.reject(order.getHeadId(), "lisi", "  "));
         assertTrue(e.getMessage().contains("驳回原因"));
         assertEquals(1, service.getById(order.getHeadId()).getOrderStatus(), "校验失败不应改状态");
     }
@@ -150,10 +144,8 @@ class ProductOrderAuditE2ETest {
     @DisplayName("系统服务不可用时：状态仍流转，审批记录写入失败仅告警不抛错")
     void auditFailureDoesNotBlockStatusChange() {
         ProductHeader order = newOrder();
-        when(workflowClient.createInstance(anyMap()))
-                .thenReturn(Result.fail(503, "系统服务降级"));
-        when(workflowClient.approveBsn(anyString(), anyMap()))
-                .thenReturn(Result.fail(503, "系统服务降级"));
+        when(workflowClient.createInstance(anyMap())).thenReturn(Result.fail(503, "系统服务降级"));
+        when(workflowClient.approveBsn(anyString(), anyMap())).thenReturn(Result.fail(503, "系统服务降级"));
 
         // 不应抛异常
         service.approve(order.getHeadId(), "zhangsan", "同意");

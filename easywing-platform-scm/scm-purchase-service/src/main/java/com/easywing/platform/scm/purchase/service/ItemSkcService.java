@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ItemSkc;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemSkcService extends IService<ItemSkc> {
-}
+public interface ItemSkcService extends IService<ItemSkc> {}

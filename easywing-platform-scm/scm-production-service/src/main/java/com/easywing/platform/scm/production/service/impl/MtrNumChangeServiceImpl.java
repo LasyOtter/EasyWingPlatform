@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * MtrNumChange 服务实现
  */
 @Service
-public class MtrNumChangeServiceImpl
-        extends ServiceImpl<MtrNumChangeMapper, MtrNumChange>
+public class MtrNumChangeServiceImpl extends ServiceImpl<MtrNumChangeMapper, MtrNumChange>
         implements MtrNumChangeService {
 
     @Override

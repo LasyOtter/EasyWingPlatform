@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class TransactionServiceImpl extends ServiceImpl<TransactionMapper, Transaction>
-        implements TransactionService {
+public class TransactionServiceImpl extends ServiceImpl<TransactionMapper, Transaction> implements TransactionService {
 
     @Override
     public boolean save(Transaction entity) {

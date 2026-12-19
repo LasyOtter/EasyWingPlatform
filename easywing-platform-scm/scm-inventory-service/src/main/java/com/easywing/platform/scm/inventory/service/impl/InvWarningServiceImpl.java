@@ -1,22 +1,21 @@
 package com.easywing.platform.scm.inventory.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
-import com.easywing.platform.scm.inventory.entity.Inventory;
 import com.easywing.platform.scm.inventory.entity.InvWarning;
+import com.easywing.platform.scm.inventory.entity.Inventory;
 import com.easywing.platform.scm.inventory.entity.MtrCodeSafeInv;
-import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.InvWarningMapper;
+import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.MtrCodeSafeInvMapper;
 import com.easywing.platform.scm.inventory.service.InvWarningService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.List;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 库存预警 服务实现（Task 62）
@@ -29,8 +28,7 @@ import static com.easywing.platform.scm.common.constant.ScmStatus.*;
  * @since 1.0.0
  */
 @Service
-public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarning>
-        implements InvWarningService {
+public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarning> implements InvWarningService {
 
     /** 缺货预警 */
     private static final String OUT_OF_STOCK = "OUT_OF_STOCK";
@@ -38,6 +36,7 @@ public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarn
     private static final String OVER_STOCK = "OVER_STOCK";
     /** 预警级别 */
     private static final String TIP = "TIP";
+
     private static final String WARN = "WARN";
     private static final String CRITICAL = "CRITICAL";
 
@@ -49,8 +48,7 @@ public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarn
     private final MtrCodeSafeInvMapper safeInvMapper;
     private final InventoryMapper inventoryMapper;
 
-    public InvWarningServiceImpl(MtrCodeSafeInvMapper safeInvMapper,
-                                 InventoryMapper inventoryMapper) {
+    public InvWarningServiceImpl(MtrCodeSafeInvMapper safeInvMapper, InventoryMapper inventoryMapper) {
         this.safeInvMapper = safeInvMapper;
         this.inventoryMapper = inventoryMapper;
     }
@@ -66,10 +64,12 @@ public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarn
                     new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Inventory>()
                             .eq(Inventory::getMtrCodeId, safe.getMtrCodeId()));
             double currentQty = stocks.stream()
-                    .mapToDouble(s -> s.getQuantity() == null ? 0 : s.getQuantity()).sum();
+                    .mapToDouble(s -> s.getQuantity() == null ? 0 : s.getQuantity())
+                    .sum();
 
             // ① 缺货预警：低于安全库存
-            if (safe.getSafeInvQty() != null && safe.getSafeInvQty() > 0
+            if (safe.getSafeInvQty() != null
+                    && safe.getSafeInvQty() > 0
                     && currentQty < safe.getSafeInvQty()
                     && !hasPending(safe.getMtrCodeId(), OUT_OF_STOCK)) {
                 double ratio = currentQty / safe.getSafeInvQty();
@@ -86,8 +86,7 @@ public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarn
 
             // ② 超储预警：高于最高库存（最高库存存 Att2 数值扩展列）
             Double maxQty = safe.getAtt2();
-            if (maxQty != null && maxQty > 0 && currentQty > maxQty
-                    && !hasPending(safe.getMtrCodeId(), OVER_STOCK)) {
+            if (maxQty != null && maxQty > 0 && currentQty > maxQty && !hasPending(safe.getMtrCodeId(), OVER_STOCK)) {
                 // 超出比例：>1.5 倍严重，>1.2 倍警告，其余提示
                 double over = currentQty / maxQty;
                 InvWarning w = new InvWarning();
@@ -119,7 +118,8 @@ public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarn
         if (!PENDING.equals(e.getStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅待处理(PENDING)状态可确认");
         }
-        lambdaUpdate().eq(InvWarning::getId, id)
+        lambdaUpdate()
+                .eq(InvWarning::getId, id)
                 .set(InvWarning::getStatus, CONFIRMED)
                 .update();
     }
@@ -136,7 +136,8 @@ public class InvWarningServiceImpl extends ServiceImpl<InvWarningMapper, InvWarn
         if (HANDLED.equals(e.getStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "预警已处理");
         }
-        lambdaUpdate().eq(InvWarning::getId, id)
+        lambdaUpdate()
+                .eq(InvWarning::getId, id)
                 .set(InvWarning::getStatus, HANDLED)
                 .set(InvWarning::getHandleMethod, method)
                 .set(InvWarning::getHandleDesc, desc)

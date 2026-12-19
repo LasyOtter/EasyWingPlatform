@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.OPMYearSeasonPlan;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OPMYearSeasonPlanService extends IService<OPMYearSeasonPlan> {
-}
+public interface OPMYearSeasonPlanService extends IService<OPMYearSeasonPlan> {}

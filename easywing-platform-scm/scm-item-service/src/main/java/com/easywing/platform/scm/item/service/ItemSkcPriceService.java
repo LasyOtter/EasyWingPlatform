@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemSkcPrice;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemSkcPriceService extends IService<ItemSkcPrice> {
-}
+public interface ItemSkcPriceService extends IService<ItemSkcPrice> {}

@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class LuoWenProDataServiceImpl extends ServiceImpl<LuoWenProDataMapper, LuoWenProData> implements LuoWenProDataService {
+public class LuoWenProDataServiceImpl extends ServiceImpl<LuoWenProDataMapper, LuoWenProData>
+        implements LuoWenProDataService {
 
     @Override
     public boolean save(LuoWenProData e) {
@@ -31,6 +32,8 @@ public class LuoWenProDataServiceImpl extends ServiceImpl<LuoWenProDataMapper, L
     }
 
     private void validate(LuoWenProData e) {
-        if (!StringUtils.hasText(e.getDsId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空"); }
+        if (!StringUtils.hasText(e.getDsId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空");
+        }
     }
 }

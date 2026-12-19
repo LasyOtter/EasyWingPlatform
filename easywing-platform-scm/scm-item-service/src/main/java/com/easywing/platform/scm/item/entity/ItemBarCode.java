@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemBarCode 实体
  * <p>
@@ -49,6 +48,4 @@ public class ItemBarCode extends ScmBaseEntity {
      */
     @TableField("Msg")
     private String msg;
-
 }
-

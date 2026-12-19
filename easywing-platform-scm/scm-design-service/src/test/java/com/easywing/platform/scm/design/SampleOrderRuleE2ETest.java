@@ -1,23 +1,22 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.entity.SampleOrder;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.OrderNumGenerator;
 import com.easywing.platform.scm.design.service.SampleOrderService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 样衣工单 业务规则 端到端测试（移植自原 `DS/SampleOrder` / `DS/SamplePutOut`）
@@ -40,10 +39,12 @@ class SampleOrderRuleE2ETest {
 
     @Autowired
     private SampleOrderService service;
+
     @Autowired
     private OrderNumGenerator orderNumGenerator;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -52,22 +53,20 @@ class SampleOrderRuleE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_SampleOrder WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
+        fixture.deleteSampleOrderByDsIdLike(P + "%");
+        fixture.deleteDesignByIdLike(P + "%");
+        fixture.deleteColorByIdLike(P + "%");
     }
 
     private String design() {
         String id = uid();
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode) VALUES (?, ?)",
-                id, "DC" + id.substring(3, 11));
+        fixture.insertDesign(id, "DC" + id.substring(3, 11));
         return id;
     }
 
     private String color() {
         String id = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code, IsEnabled) VALUES (?, ?, ?, 1)",
-                id, "色" + id.substring(3, 7), "C" + id.substring(3, 7));
+        fixture.insertColor(id, "色" + id.substring(3, 7), "C" + id.substring(3, 7), 1);
         return id;
     }
 
@@ -88,8 +87,7 @@ class SampleOrderRuleE2ETest {
 
         SampleOrder saved = service.getById(e.getId());
         assertNotNull(saved.getOrderNum(), "应自动生成单号");
-        assertTrue(saved.getOrderNum().matches("^S\\d{7}$"),
-                "单号应为 S + 7 位数字，实际: " + saved.getOrderNum());
+        assertTrue(saved.getOrderNum().matches("^S\\d{7}$"), "单号应为 S + 7 位数字，实际: " + saved.getOrderNum());
     }
 
     @Test
@@ -137,8 +135,7 @@ class SampleOrderRuleE2ETest {
         String colorId = color();
         service.save(order(dsId, colorId, "头样"));
 
-        BizException ex = assertThrows(BizException.class,
-                () -> service.save(order(dsId, colorId, "头样")));
+        BizException ex = assertThrows(BizException.class, () -> service.save(order(dsId, colorId, "头样")));
         assertTrue(ex.getMessage().contains("不可重复添加"), ex.getMessage());
     }
 

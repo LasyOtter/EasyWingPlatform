@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface PosItemLineMapper extends BaseMapper<PosItemLine> {
-}
+public interface PosItemLineMapper extends BaseMapper<PosItemLine> {}

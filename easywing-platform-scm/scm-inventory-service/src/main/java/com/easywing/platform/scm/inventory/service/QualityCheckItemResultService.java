@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.QualityCheckItemResult;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface QualityCheckItemResultService extends IService<QualityCheckItemResult> {
-}
+public interface QualityCheckItemResultService extends IService<QualityCheckItemResult> {}

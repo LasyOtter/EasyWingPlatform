@@ -10,12 +10,11 @@ import com.easywing.platform.scm.item.entity.ItemSkc;
 import com.easywing.platform.scm.item.mapper.ExcelImportLogMapper;
 import com.easywing.platform.scm.item.service.ItemImportService;
 import com.easywing.platform.scm.item.service.ItemSkcService;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * 商品批量导入 服务实现
@@ -65,7 +64,8 @@ public class ItemImportServiceImpl implements ItemImportService {
             int rowNum = i + 2; // 第 1 行为表头
             try {
                 ItemSkc entity = new ItemSkc();
-                entity.setItemSkc(row.getItemSkc() == null ? null : row.getItemSkc().trim());
+                entity.setItemSkc(
+                        row.getItemSkc() == null ? null : row.getItemSkc().trim());
                 entity.setItemName(row.getItemName());
                 entity.setSItemClass(row.getSItemClass());
                 entity.setPoYear(row.getPoYear());

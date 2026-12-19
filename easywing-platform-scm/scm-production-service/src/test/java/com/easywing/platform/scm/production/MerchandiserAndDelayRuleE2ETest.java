@@ -1,26 +1,25 @@
 package com.easywing.platform.scm.production;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.production.entity.DelayApplyHeader;
 import com.easywing.platform.scm.production.entity.MerchandiserInfo;
+import com.easywing.platform.scm.production.mapper.ProductionTestFixtureMapper;
 import com.easywing.platform.scm.production.service.DelayApplyHeaderService;
 import com.easywing.platform.scm.production.service.MerchandiserInfoService;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 生产跟单 + 延期/提前申请 业务规则 端到端测试
@@ -42,10 +41,12 @@ class MerchandiserAndDelayRuleE2ETest {
 
     @Autowired
     private MerchandiserInfoService merchandiserService;
+
     @Autowired
     private DelayApplyHeaderService delayService;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private ProductionTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -54,29 +55,25 @@ class MerchandiserAndDelayRuleE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM PDC_MerchandiserInfo WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_DelayApplyLine WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_DelayApplyHeader WHERE OrderNum LIKE ? OR RelOrderNum LIKE ?",
-                P + "%", P + "%");
-        jdbc.update("DELETE FROM PDC_OrderAllot WHERE OrderNum LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductLine WHERE LineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductHeader WHERE HeadId LIKE ?", P + "%");
+        fixture.deleteMerchandisersByPrefix(P);
+        fixture.deleteDelayApplyLinesByPrefix(P);
+        fixture.deleteDelayApplyHeadersByPrefix(P);
+        fixture.deleteOrderAllotsByPrefix(P);
+        fixture.deletePoLinesByPrefix(P);
+        fixture.deletePoHeadersByHeadIdPrefix(P);
     }
 
     /** 造采购单头 + 行，返回行ID */
     private String productLine(String orderNum, LocalDateTime orderDate, int orderStatus) {
         String headId = uid();
-        jdbc.update("""
-                INSERT INTO PO_ProductHeader (HeadId, OrderNum, OrderStatus, CreateDate)
-                VALUES (?, ?, ?, ?)
-                """, headId, orderNum, orderStatus, orderDate);
+        fixture.insertPoHeaderWithDate(headId, orderNum, orderStatus, orderDate);
         String lineId = uid();
-        jdbc.update("INSERT INTO PO_ProductLine (LineId, HeadId) VALUES (?, ?)", lineId, headId);
+        fixture.insertPoLine(lineId, headId);
         return lineId;
     }
 
     private void orderAllot(String orderNum) {
-        jdbc.update("INSERT INTO PDC_OrderAllot (Id, OrderNum) VALUES (?, ?)", uid(), orderNum);
+        fixture.insertOrderAllot(uid(), orderNum);
     }
 
     private MerchandiserInfo info(String lineId) {
@@ -149,8 +146,7 @@ class MerchandiserAndDelayRuleE2ETest {
         String m = merchandiserService.setMerchandiser(line, "李四");
         assertEquals("李四", m);
 
-        String saved = jdbc.queryForObject(
-                "SELECT Merchandiser FROM PDC_OrderAllot WHERE OrderNum = ?", String.class, orderNum);
+        String saved = fixture.selectAllotMerchandiser(orderNum);
         assertEquals("李四", saved, "生产订单分配的跟单员应被更新");
     }
 
@@ -158,16 +154,14 @@ class MerchandiserAndDelayRuleE2ETest {
     @DisplayName("设置跟单员：无生产订单分配 → 明确报错")
     void setMerchandiserNoAllot() {
         String line = productLine(P + "PO6", LocalDateTime.now().minusDays(1), 1);
-        BizException ex = assertThrows(BizException.class,
-                () -> merchandiserService.setMerchandiser(line, "王五"));
+        BizException ex = assertThrows(BizException.class, () -> merchandiserService.setMerchandiser(line, "王五"));
         assertTrue(ex.getMessage().contains("找不到生产订单分配"), ex.getMessage());
     }
 
     @Test
     @DisplayName("设置跟单员：采购行不存在 → 未新增数据")
     void setMerchandiserNoLine() {
-        BizException ex = assertThrows(BizException.class,
-                () -> merchandiserService.setMerchandiser(uid(), "王五"));
+        BizException ex = assertThrows(BizException.class, () -> merchandiserService.setMerchandiser(uid(), "王五"));
         assertTrue(ex.getMessage().contains("未新增数据"), ex.getMessage());
     }
 
@@ -191,8 +185,7 @@ class MerchandiserAndDelayRuleE2ETest {
     @Test
     @DisplayName("关联制单号不存在 → 拒绝")
     void rejectUnknownRelatedOrder() {
-        BizException ex = assertThrows(BizException.class,
-                () -> delayService.save(delay(P + "NOTEXIST", "延期申请")));
+        BizException ex = assertThrows(BizException.class, () -> delayService.save(delay(P + "NOTEXIST", "延期申请")));
         assertTrue(ex.getMessage().contains("当前制单号不存在"), ex.getMessage());
     }
 
@@ -203,8 +196,7 @@ class MerchandiserAndDelayRuleE2ETest {
         productLine(orderNum, LocalDateTime.now().minusDays(1), 2); // 2=完成
         orderAllot(orderNum);
 
-        BizException ex = assertThrows(BizException.class,
-                () -> delayService.save(delay(orderNum, "延期申请")));
+        BizException ex = assertThrows(BizException.class, () -> delayService.save(delay(orderNum, "延期申请")));
         assertTrue(ex.getMessage().contains("已是完成状态"), ex.getMessage());
     }
 
@@ -231,8 +223,7 @@ class MerchandiserAndDelayRuleE2ETest {
     @DisplayName("提前申请前置校验：已有延期申请后可申请")
     void canApplyEarlyWithDelay() {
         String line = productLine(P + "PO11", LocalDateTime.now().minusDays(1), 1);
-        jdbc.update("INSERT INTO PDC_DelayApplyLine (LineId, HeadId, PoProductLineId) VALUES (?, ?, ?)",
-                uid(), uid(), line);
+        fixture.insertDelayApplyLine(uid(), uid(), line);
 
         assertTrue(delayService.canApplyEarly(line), "有延期申请后应允许提前");
     }

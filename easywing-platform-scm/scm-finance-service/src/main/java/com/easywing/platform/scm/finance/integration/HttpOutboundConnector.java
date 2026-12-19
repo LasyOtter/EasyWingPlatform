@@ -1,5 +1,8 @@
 package com.easywing.platform.scm.finance.integration;
 
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -8,10 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-
-import java.time.Duration;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 基于 HTTP 的第三方出站实现（OMS / POS 预留接口）
@@ -37,8 +36,8 @@ public class HttpOutboundConnector implements OutboundConnector {
     private final String omsUrl;
     private final String posUrl;
 
-    public HttpOutboundConnector(@Value("${scm.integration.oms.url:}") String omsUrl,
-                                 @Value("${scm.integration.pos.url:}") String posUrl) {
+    public HttpOutboundConnector(
+            @Value("${scm.integration.oms.url:}") String omsUrl, @Value("${scm.integration.pos.url:}") String posUrl) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));
         factory.setReadTimeout(Duration.ofSeconds(15));
@@ -60,7 +59,8 @@ public class HttpOutboundConnector implements OutboundConnector {
         detail.put("method", method);
         detail.put("url", url);
         try {
-            String resp = restClient.post()
+            String resp = restClient
+                    .post()
                     .uri(url)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(payload == null ? "{}" : payload)

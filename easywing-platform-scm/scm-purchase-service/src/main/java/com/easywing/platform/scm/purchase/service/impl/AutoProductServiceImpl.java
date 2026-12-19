@@ -17,9 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class AutoProductServiceImpl
-        extends ServiceImpl<AutoProductMapper, AutoProduct>
-        implements AutoProductService {
+public class AutoProductServiceImpl extends ServiceImpl<AutoProductMapper, AutoProduct> implements AutoProductService {
 
     @Override
     public boolean save(AutoProduct entity) {

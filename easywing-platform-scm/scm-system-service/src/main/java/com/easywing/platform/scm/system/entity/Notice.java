@@ -3,10 +3,9 @@ package com.easywing.platform.scm.system.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmIntIdEntity;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * Notice 实体
@@ -74,6 +73,4 @@ public class Notice extends ScmIntIdEntity {
      */
     @TableField("PublishByLast")
     private String publishByLast;
-
 }
-

@@ -41,7 +41,8 @@ public class InvWarningController {
 
     @GetMapping
     @Operation(summary = "列表（分页，可按状态/类型/级别筛选）")
-    public Result<PageResult<InvWarning>> list(PageQuery query,
+    public Result<PageResult<InvWarning>> list(
+            PageQuery query,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String warningType,
             @RequestParam(required = false) String warningLevel) {

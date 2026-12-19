@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemTailorProcServiceImpl
-        extends ServiceImpl<ItemTailorProcMapper, ItemTailorProc>
+public class ItemTailorProcServiceImpl extends ServiceImpl<ItemTailorProcMapper, ItemTailorProc>
         implements ItemTailorProcService {
 
     @Override

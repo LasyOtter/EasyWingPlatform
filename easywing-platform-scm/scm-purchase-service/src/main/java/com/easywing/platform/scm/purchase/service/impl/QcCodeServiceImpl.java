@@ -8,7 +8,6 @@ import com.easywing.platform.scm.purchase.mapper.QcCodeMapper;
 import com.easywing.platform.scm.purchase.service.QcCodeService;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 /**
  * 质控代码 服务实现
@@ -20,16 +19,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
  * @since 1.0.0
  */
 @Service
-public class QcCodeServiceImpl
-        extends ServiceImpl<QcCodeMapper, QcCode>
-        implements QcCodeService {
+public class QcCodeServiceImpl extends ServiceImpl<QcCodeMapper, QcCode> implements QcCodeService {
 
     @Override
     public boolean save(QcCode entity) {
-        if (!StringUtils.hasText(entity.getVdId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId必填");
-        if (!StringUtils.hasText(entity.getQcCode()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "qcCode必填");
+        if (!StringUtils.hasText(entity.getVdId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId必填");
+        if (!StringUtils.hasText(entity.getQcCode())) throw new BizException(ErrorCode.MISSING_PARAMETER, "qcCode必填");
         boolean exists = lambdaQuery().eq(QcCode::getQcCode, entity.getQcCode()).exists();
         if (exists) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "qcCode已存在: " + entity.getQcCode());
         return super.save(entity);

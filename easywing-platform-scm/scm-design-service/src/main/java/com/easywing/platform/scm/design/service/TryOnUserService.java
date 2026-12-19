@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.TryOnUser;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TryOnUserService extends IService<TryOnUser> {
-}
+public interface TryOnUserService extends IService<TryOnUser> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemPropItemClassCross;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemPropItemClassCrossService extends IService<ItemPropItemClassCross> {
-}
+public interface ItemPropItemClassCrossService extends IService<ItemPropItemClassCross> {}

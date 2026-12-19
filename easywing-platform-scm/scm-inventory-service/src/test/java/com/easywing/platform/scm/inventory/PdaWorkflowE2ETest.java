@@ -1,5 +1,10 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.inventory.entity.Inventory;
 import com.easywing.platform.scm.inventory.entity.MtrInfoView;
@@ -13,21 +18,15 @@ import com.easywing.platform.scm.inventory.service.PdaService;
 import com.easywing.platform.scm.inventory.service.QtyCheckHeaderService;
 import com.easywing.platform.scm.inventory.service.TransactionService;
 import com.easywing.platform.scm.inventory.service.WarehouseService;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * PDA 移动作业 端到端测试（Task 70）
@@ -47,16 +46,22 @@ class PdaWorkflowE2ETest {
 
     @Autowired
     private PdaService pdaService;
+
     @Autowired
     private WarehouseService warehouseService;
+
     @Autowired
     private InventoryService inventoryService;
+
     @Autowired
     private TransactionService transactionService;
+
     @Autowired
     private MtrInfoViewMapper mtrInfoViewMapper;
+
     @Autowired
     private QtyCheckHeaderService qtyCheckHeaderService;
+
     @Autowired
     private QtyCheckLineMapper qtyCheckLineMapper;
 
@@ -115,17 +120,27 @@ class PdaWorkflowE2ETest {
         warehouseService.lambdaUpdate().likeRight(Warehouse::getId, P).remove();
         inventoryService.lambdaUpdate().likeRight(Inventory::getId, P).remove();
         inventoryService.lambdaUpdate().likeRight(Inventory::getMtrCodeId, P).remove();
-        transactionService.lambdaUpdate().likeRight(Transaction::getMtrCodeId, P).remove();
+        transactionService
+                .lambdaUpdate()
+                .likeRight(Transaction::getMtrCodeId, P)
+                .remove();
         mtrInfoViewMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MtrInfoView>()
                 .likeRight(MtrInfoView::getMtrCodeId, P));
-        List<String> heads = qtyCheckHeaderService.lambdaQuery()
+        List<String> heads = qtyCheckHeaderService
+                .lambdaQuery()
                 .likeRight(com.easywing.platform.scm.inventory.entity.QtyCheckHeader::getOrderNum, "PDA")
-                .list().stream().map(com.easywing.platform.scm.inventory.entity.QtyCheckHeader::getHeadId).toList();
+                .list()
+                .stream()
+                .map(com.easywing.platform.scm.inventory.entity.QtyCheckHeader::getHeadId)
+                .toList();
         if (!heads.isEmpty()) {
-            qtyCheckLineMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<QtyCheckLine>()
-                    .in(QtyCheckLine::getHeadId, heads));
-            qtyCheckHeaderService.lambdaUpdate().in(
-                    com.easywing.platform.scm.inventory.entity.QtyCheckHeader::getHeadId, heads).remove();
+            qtyCheckLineMapper.delete(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<QtyCheckLine>()
+                            .in(QtyCheckLine::getHeadId, heads));
+            qtyCheckHeaderService
+                    .lambdaUpdate()
+                    .in(com.easywing.platform.scm.inventory.entity.QtyCheckHeader::getHeadId, heads)
+                    .remove();
         }
     }
 
@@ -139,13 +154,13 @@ class PdaWorkflowE2ETest {
         assertEquals("黑色", r.get("colorName"));
 
         // 颜色不匹配 → 拒绝
-        BizException colorErr = assertThrows(BizException.class,
-                () -> pdaService.scan(mtrCode, null, "other-color", null));
+        BizException colorErr =
+                assertThrows(BizException.class, () -> pdaService.scan(mtrCode, null, "other-color", null));
         assertTrue(colorErr.getMessage().contains("颜色不匹配"));
 
         // 未识别条码
-        BizException notFound = assertThrows(BizException.class,
-                () -> pdaService.scan("PDA-E2E-NOT-EXIST", null, null, null));
+        BizException notFound =
+                assertThrows(BizException.class, () -> pdaService.scan("PDA-E2E-NOT-EXIST", null, null, null));
         assertTrue(notFound.getMessage().contains("未识别"));
     }
 
@@ -158,16 +173,20 @@ class PdaWorkflowE2ETest {
         Map<String, Object> second = pdaService.submit("INBOUND", mtrCodeId, 5d, locationId, "LOT-A", null, "tester");
         assertEquals(15d, second.get("afterQty"), "重复扫码应累加库存");
 
-        List<Inventory> inv = inventoryService.lambdaQuery()
+        List<Inventory> inv = inventoryService
+                .lambdaQuery()
                 .eq(Inventory::getMtrCodeId, mtrCodeId)
                 .eq(Inventory::getWarehouseLocationId, locationId)
-                .eq(Inventory::getLotNumber, "LOT-A").list();
+                .eq(Inventory::getLotNumber, "LOT-A")
+                .list();
         assertEquals(1, inv.size(), "同批次应合并为一条库存");
         assertEquals(15d, inv.get(0).getQuantity());
 
-        List<Transaction> tx = transactionService.lambdaQuery()
+        List<Transaction> tx = transactionService
+                .lambdaQuery()
                 .eq(Transaction::getMtrCodeId, mtrCodeId)
-                .eq(Transaction::getTransactionType, "PDA_INBOUND").list();
+                .eq(Transaction::getTransactionType, "PDA_INBOUND")
+                .list();
         assertEquals(2, tx.size(), "每次提交都应留流水");
     }
 
@@ -179,20 +198,23 @@ class PdaWorkflowE2ETest {
         Map<String, Object> out = pdaService.submit("OUTBOUND", mtrCodeId, 4d, locationId, "LOT-B", null, "tester");
         assertEquals(6d, out.get("afterQty"));
 
-        BizException over = assertThrows(BizException.class,
+        BizException over = assertThrows(
+                BizException.class,
                 () -> pdaService.submit("OUTBOUND", mtrCodeId, 99d, locationId, "LOT-B", null, "tester"));
         assertTrue(over.getMessage().contains("超过可用库存"));
 
-        BizException noStock = assertThrows(BizException.class,
+        BizException noStock = assertThrows(
+                BizException.class,
                 () -> pdaService.submit("OUTBOUND", mtrCodeId, 1d, P + "no-such-loc", "LOT-B", null, "tester"));
-        assertTrue(noStock.getMessage().contains("库位不存在") || noStock.getMessage().contains("无此物料库存"));
+        assertTrue(
+                noStock.getMessage().contains("库位不存在") || noStock.getMessage().contains("无此物料库存"));
     }
 
     @Test
     @DisplayName("出库：未指定库位被拒绝；冻结库存不可出")
     void outboundGuards() {
-        BizException noLoc = assertThrows(BizException.class,
-                () -> pdaService.submit("OUTBOUND", mtrCodeId, 1d, null, null, null, "tester"));
+        BizException noLoc = assertThrows(
+                BizException.class, () -> pdaService.submit("OUTBOUND", mtrCodeId, 1d, null, null, null, "tester"));
         assertTrue(noLoc.getMessage().contains("必须指定库位"));
 
         Map<String, Object> in = pdaService.submit("INBOUND", mtrCodeId, 10d, locationId, "LOT-C", null, "tester");
@@ -200,7 +222,8 @@ class PdaWorkflowE2ETest {
         inventoryService.freeze(invId, 8d, "质检冻结");
 
         // 可用 = 10 - 8 = 2，出 5 应拒绝
-        BizException frozen = assertThrows(BizException.class,
+        BizException frozen = assertThrows(
+                BizException.class,
                 () -> pdaService.submit("OUTBOUND", mtrCodeId, 5d, locationId, "LOT-C", null, "tester"));
         assertTrue(frozen.getMessage().contains("超过可用库存"));
     }
@@ -215,13 +238,20 @@ class PdaWorkflowE2ETest {
         assertNotNull(qtyCheckHeaderService.getById(headId));
         QtyCheckLine line = qtyCheckLineMapper.selectOne(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<QtyCheckLine>()
-                        .eq(QtyCheckLine::getHeadId, headId).last("LIMIT 1"));
+                        .eq(QtyCheckLine::getHeadId, headId)
+                        .last("LIMIT 1"));
         assertNotNull(line);
         assertEquals(88d, line.getInQty());
         assertEquals(mtrCodeId, line.getAtt4());
 
         // 盘点不改库存
-        assertEquals(0, inventoryService.lambdaQuery().eq(Inventory::getMtrCodeId, mtrCodeId).list().size());
+        assertEquals(
+                0,
+                inventoryService
+                        .lambdaQuery()
+                        .eq(Inventory::getMtrCodeId, mtrCodeId)
+                        .list()
+                        .size());
     }
 
     @Test
@@ -233,23 +263,22 @@ class PdaWorkflowE2ETest {
         assertNotNull(r.get("pending"));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> pending = (List<Map<String, Object>>) r.get("pending");
-        assertTrue(pending.stream().anyMatch(t -> mtrCodeId.equals(t.get("mtrCodeId"))),
-                "待作业任务应包含该物料");
+        assertTrue(pending.stream().anyMatch(t -> mtrCodeId.equals(t.get("mtrCodeId"))), "待作业任务应包含该物料");
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> submitted = (List<Map<String, Object>>) r.get("submitted");
-        assertTrue(submitted.stream().anyMatch(t -> mtrCodeId.equals(t.get("mtrCodeId"))),
-                "已提交流水应包含该物料");
+        assertTrue(submitted.stream().anyMatch(t -> mtrCodeId.equals(t.get("mtrCodeId"))), "已提交流水应包含该物料");
     }
 
     @Test
     @DisplayName("非法作业类型与非法数量被拒绝")
     void invalidInput() {
-        assertThrows(BizException.class,
-                () -> pdaService.submit("MOVE", mtrCodeId, 1d, locationId, null, null, "tester"));
-        assertThrows(BizException.class,
+        assertThrows(
+                BizException.class, () -> pdaService.submit("MOVE", mtrCodeId, 1d, locationId, null, null, "tester"));
+        assertThrows(
+                BizException.class,
                 () -> pdaService.submit("INBOUND", mtrCodeId, 0d, locationId, null, null, "tester"));
-        assertThrows(BizException.class,
-                () -> pdaService.submit("INBOUND", null, 1d, locationId, null, null, "tester"));
+        assertThrows(
+                BizException.class, () -> pdaService.submit("INBOUND", null, 1d, locationId, null, null, "tester"));
     }
 }

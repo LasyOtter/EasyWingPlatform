@@ -61,5 +61,4 @@ public class DesignCollaboration extends ScmBaseEntity {
      */
     @TableField("IsRead")
     private Boolean isRead;
-
 }

@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * SamplePattern 实体
  * <p>
@@ -61,6 +60,4 @@ public class SamplePattern extends ScmBaseEntity {
      */
     @TableField("IsEnabled")
     private Boolean isEnabled;
-
 }
-

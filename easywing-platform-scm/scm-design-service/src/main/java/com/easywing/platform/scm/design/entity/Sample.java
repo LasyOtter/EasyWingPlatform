@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 样品管理 实体
  * <p>
@@ -85,6 +84,4 @@ public class Sample extends ScmBaseEntity {
      */
     @TableField("SampleStatus")
     private Integer sampleStatus;
-
 }
-

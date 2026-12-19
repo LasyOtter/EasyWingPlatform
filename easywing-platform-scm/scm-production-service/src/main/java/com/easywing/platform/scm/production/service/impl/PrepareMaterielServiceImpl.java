@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * PrepareMateriel 服务实现
  */
 @Service
-public class PrepareMaterielServiceImpl
-        extends ServiceImpl<PrepareMaterielMapper, PrepareMateriel>
+public class PrepareMaterielServiceImpl extends ServiceImpl<PrepareMaterielMapper, PrepareMateriel>
         implements PrepareMaterielService {
 
     @Override

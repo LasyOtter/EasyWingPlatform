@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleDesignerCheck;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleDesignerCheckService extends IService<SampleDesignerCheck> {
-}
+public interface SampleDesignerCheckService extends IService<SampleDesignerCheck> {}

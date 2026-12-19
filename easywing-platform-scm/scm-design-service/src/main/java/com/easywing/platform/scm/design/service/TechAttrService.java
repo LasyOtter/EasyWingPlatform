@@ -2,7 +2,6 @@ package com.easywing.platform.scm.design.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.easywing.platform.scm.design.entity.TechAttr;
-
 import java.util.List;
 import java.util.Map;
 

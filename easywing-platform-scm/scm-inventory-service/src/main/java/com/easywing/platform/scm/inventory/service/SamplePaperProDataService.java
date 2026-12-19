@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.SamplePaperProData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SamplePaperProDataService extends IService<SamplePaperProData> {
-}
+public interface SamplePaperProDataService extends IService<SamplePaperProData> {}

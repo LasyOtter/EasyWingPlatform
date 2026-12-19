@@ -19,7 +19,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemSkcUnderLineServiceImpl extends ServiceImpl<ItemSkcUnderLineMapper, ItemSkcUnderLine> implements ItemSkcUnderLineService {
+public class ItemSkcUnderLineServiceImpl extends ServiceImpl<ItemSkcUnderLineMapper, ItemSkcUnderLine>
+        implements ItemSkcUnderLineService {
 
     @Override
     public boolean save(ItemSkcUnderLine entity) {

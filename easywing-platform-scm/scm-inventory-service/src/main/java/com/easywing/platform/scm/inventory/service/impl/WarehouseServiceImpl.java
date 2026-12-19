@@ -9,11 +9,10 @@ import com.easywing.platform.scm.inventory.entity.Warehouse;
 import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.WarehouseMapper;
 import com.easywing.platform.scm.inventory.service.WarehouseService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 仓库管理 服务实现（Task 54/57）
@@ -76,8 +75,7 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "仓库不存在: " + id);
         }
         Long stockCount = inventoryMapper.selectCount(
-                new LambdaQueryWrapper<Inventory>()
-                        .eq(Inventory::getWarehouseLocationId, id.toString()));
+                new LambdaQueryWrapper<Inventory>().eq(Inventory::getWarehouseLocationId, id.toString()));
         if (stockCount != null && stockCount > 0) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "存在库存，禁止删除仓库");
         }
@@ -91,8 +89,7 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "仓库不存在: " + id);
         }
         Long stockCount = inventoryMapper.selectCount(
-                new LambdaQueryWrapper<Inventory>()
-                        .eq(Inventory::getWarehouseLocationId, id));
+                new LambdaQueryWrapper<Inventory>().eq(Inventory::getWarehouseLocationId, id));
         if (stockCount != null && stockCount > 0) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "存在库存，禁止停用");
         }
@@ -131,11 +128,12 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
         if (!StringUtils.hasText(location.getWarehouseName())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "库位名称(WarehouseName)必填");
         }
-        boolean dup = lambdaQuery().eq(Warehouse::getParentId, warehouseId)
-                .eq(Warehouse::getWarehouseCode, location.getWarehouseCode()).exists();
+        boolean dup = lambdaQuery()
+                .eq(Warehouse::getParentId, warehouseId)
+                .eq(Warehouse::getWarehouseCode, location.getWarehouseCode())
+                .exists();
         if (dup) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "库位编码在仓库内已存在: " + location.getWarehouseCode());
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "库位编码在仓库内已存在: " + location.getWarehouseCode());
         }
         location.setParentId(warehouseId);
         if (location.getIsEnabled() == null) {
@@ -153,12 +151,14 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
         }
         if (StringUtils.hasText(location.getWarehouseCode())
                 && !location.getWarehouseCode().equals(old.getWarehouseCode())) {
-            boolean dup = lambdaQuery().eq(Warehouse::getParentId, old.getParentId())
+            boolean dup = lambdaQuery()
+                    .eq(Warehouse::getParentId, old.getParentId())
                     .eq(Warehouse::getWarehouseCode, location.getWarehouseCode())
-                    .ne(Warehouse::getId, locationId).exists();
+                    .ne(Warehouse::getId, locationId)
+                    .exists();
             if (dup) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        "库位编码在仓库内已存在: " + location.getWarehouseCode());
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS, "库位编码在仓库内已存在: " + location.getWarehouseCode());
             }
         }
         location.setId(locationId);
@@ -174,8 +174,7 @@ public class WarehouseServiceImpl extends ServiceImpl<WarehouseMapper, Warehouse
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "库位不存在: " + locationId);
         }
         Long stockCount = inventoryMapper.selectCount(
-                new LambdaQueryWrapper<Inventory>()
-                        .eq(Inventory::getWarehouseLocationId, locationId));
+                new LambdaQueryWrapper<Inventory>().eq(Inventory::getWarehouseLocationId, locationId));
         if (stockCount != null && stockCount > 0) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "库位存在库存，禁止停用");
         }

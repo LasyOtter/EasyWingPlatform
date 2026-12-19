@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemBarCode;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemBarCodeService extends IService<ItemBarCode> {
-}
+public interface ItemBarCodeService extends IService<ItemBarCode> {}

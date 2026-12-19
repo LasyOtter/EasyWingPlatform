@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.Org;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OrgService extends IService<Org> {
-}
+public interface OrgService extends IService<Org> {}

@@ -1,5 +1,9 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.controller.ItemTechTplHeaderController;
 import com.easywing.platform.scm.design.entity.ItemProcData;
@@ -9,6 +13,7 @@ import com.easywing.platform.scm.design.entity.ItemProcTplLine;
 import com.easywing.platform.scm.design.entity.ItemStyleTypeData;
 import com.easywing.platform.scm.design.entity.ItemTechTplHeader;
 import com.easywing.platform.scm.design.entity.ItemTechTplLine;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.ItemProcDataService;
 import com.easywing.platform.scm.design.service.ItemProcGradeService;
 import com.easywing.platform.scm.design.service.ItemProcTplHeaderService;
@@ -16,19 +21,13 @@ import com.easywing.platform.scm.design.service.ItemProcTplLineService;
 import com.easywing.platform.scm.design.service.ItemStyleTypeDataService;
 import com.easywing.platform.scm.design.service.ItemTechTplHeaderService;
 import com.easywing.platform.scm.design.service.ItemTechTplLineService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * EXT 域（工序档案/工序等级/品类描述/工序模板/工艺模板）端到端测试。
@@ -39,15 +38,32 @@ class ExtDomainRuleE2ETest {
 
     private static final String P = "ext-";
 
-    @Autowired private ItemProcDataService procDataService;
-    @Autowired private ItemProcGradeService procGradeService;
-    @Autowired private ItemStyleTypeDataService styleTypeDataService;
-    @Autowired private ItemProcTplHeaderService procTplHeaderService;
-    @Autowired private ItemProcTplLineService procTplLineService;
-    @Autowired private ItemTechTplHeaderService techTplHeaderService;
-    @Autowired private ItemTechTplLineService techTplLineService;
-    @Autowired private ItemTechTplHeaderController techTplController;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private ItemProcDataService procDataService;
+
+    @Autowired
+    private ItemProcGradeService procGradeService;
+
+    @Autowired
+    private ItemStyleTypeDataService styleTypeDataService;
+
+    @Autowired
+    private ItemProcTplHeaderService procTplHeaderService;
+
+    @Autowired
+    private ItemProcTplLineService procTplLineService;
+
+    @Autowired
+    private ItemTechTplHeaderService techTplHeaderService;
+
+    @Autowired
+    private ItemTechTplLineService techTplLineService;
+
+    @Autowired
+    private ItemTechTplHeaderController techTplController;
+
+    @Autowired
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -57,16 +73,13 @@ class ExtDomainRuleE2ETest {
     @AfterEach
     void clean() {
         // 主键为自动 UUID，必须按业务字段前缀清理（不能按 Id 前缀）
-        jdbc.update("DELETE FROM EXT_ItemProcTplLine WHERE HeadId IN "
-                + "(SELECT HeadId FROM EXT_ItemProcTplHeader WHERE TplName LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM EXT_ItemProcTplHeader WHERE TplName LIKE ?", P + "%");
-        jdbc.update("DELETE FROM EXT_ItemTechTplLine WHERE HeadId IN "
-                + "(SELECT HeadId FROM EXT_ItemTechTplHeader WHERE TplName LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM EXT_ItemTechTplHeader WHERE TplName LIKE ?", P + "%");
-        jdbc.update("DELETE FROM EXT_ItemProcData WHERE ProcCode LIKE ? OR ProcName LIKE ? OR ProcDesc LIKE ?",
-                P + "%", P + "%", P + "%");
-        jdbc.update("DELETE FROM EXT_ItemProcGrade WHERE ProcGrade LIKE ?", P + "%");
-        jdbc.update("DELETE FROM EXT_ItemStyleTypeData WHERE StyleType LIKE ?", P + "%");
+        fixture.deleteProcTplLineByTplNameLike(P + "%");
+        fixture.deleteProcTplHeaderByTplNameLike(P + "%");
+        fixture.deleteTechTplLineByTplNameLike(P + "%");
+        fixture.deleteTechTplHeaderByTplNameLike(P + "%");
+        fixture.deleteProcDataByFieldsLike(P + "%");
+        fixture.deleteProcGradeByGradeLike(P + "%");
+        fixture.deleteStyleTypeDataByTypeLike(P + "%");
     }
 
     private ItemProcGrade grade(String name) {
@@ -176,8 +189,12 @@ class ExtDomainRuleE2ETest {
         assertTrue(e3.getMessage().contains("已被工序模板引用"));
 
         procTplHeaderService.removeById(head.getHeadId());
-        assertEquals(0, procTplLineService.lambdaQuery()
-                .eq(ItemProcTplLine::getHeadId, head.getHeadId()).count());
+        assertEquals(
+                0,
+                procTplLineService
+                        .lambdaQuery()
+                        .eq(ItemProcTplLine::getHeadId, head.getHeadId())
+                        .count());
     }
 
     @Test
@@ -197,17 +214,22 @@ class ExtDomainRuleE2ETest {
 
         ItemTechTplLine dup = new ItemTechTplLine();
         dup.setTechDataId(line.getTechDataId());
-        BizException e = assertThrows(BizException.class,
-                () -> techTplController.createLine(head.getHeadId(), dup));
+        BizException e = assertThrows(BizException.class, () -> techTplController.createLine(head.getHeadId(), dup));
         assertTrue(e.getMessage().contains("不可重复添加"));
 
-        var list = techTplController.list(new com.easywing.platform.scm.common.api.PageQuery(), st.getId()).getData();
+        var list = techTplController
+                .list(new com.easywing.platform.scm.common.api.PageQuery(), st.getId())
+                .getData();
         assertEquals(1, list.getTotal());
         assertEquals(st.getStyleTypeDesc(), list.getRecords().get(0).get("styleTypeDesc"));
         assertEquals(1, ((Number) list.getRecords().get(0).get("lineCount")).intValue());
 
         techTplHeaderService.removeById(head.getHeadId());
-        assertEquals(0, techTplLineService.lambdaQuery()
-                .eq(ItemTechTplLine::getHeadId, head.getHeadId()).count());
+        assertEquals(
+                0,
+                techTplLineService
+                        .lambdaQuery()
+                        .eq(ItemTechTplLine::getHeadId, head.getHeadId())
+                        .count());
     }
 }

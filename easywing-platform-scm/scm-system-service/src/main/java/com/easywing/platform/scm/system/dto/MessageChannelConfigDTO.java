@@ -1,10 +1,9 @@
 package com.easywing.platform.scm.system.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
+import java.io.Serial;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.io.Serial;
 
 /**
  * MessageChannelConfigDTO（API 文档 §13，数据库表 `Msg_ChannelConfig`）

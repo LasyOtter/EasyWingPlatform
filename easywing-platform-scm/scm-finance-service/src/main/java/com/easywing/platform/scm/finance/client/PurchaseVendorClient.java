@@ -13,7 +13,11 @@ import org.springframework.web.bind.annotation.PathVariable;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "purchaseVendorClient", name = "scm-purchase-service", url = "${scm.services.purchase-url}", fallbackFactory = PurchaseVendorClientFallbackFactory.class)
+@FeignClient(
+        contextId = "purchaseVendorClient",
+        name = "scm-purchase-service",
+        url = "${scm.services.purchase-url}",
+        fallbackFactory = PurchaseVendorClientFallbackFactory.class)
 public interface PurchaseVendorClient {
 
     @GetMapping("/api/v1/vendors")

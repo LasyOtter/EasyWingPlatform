@@ -1,5 +1,8 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easywing.platform.scm.inventory.entity.InvWarning;
 import com.easywing.platform.scm.inventory.entity.Inventory;
@@ -7,18 +10,14 @@ import com.easywing.platform.scm.inventory.entity.MtrCodeSafeInv;
 import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.MtrCodeSafeInvMapper;
 import com.easywing.platform.scm.inventory.service.InvWarningService;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 库存预警 端到端测试（Task 62）
@@ -38,8 +37,10 @@ class InvWarningE2ETest {
 
     @Autowired
     private InvWarningService warningService;
+
     @Autowired
     private MtrCodeSafeInvMapper safeInvMapper;
+
     @Autowired
     private InventoryMapper inventoryMapper;
 
@@ -51,10 +52,8 @@ class InvWarningE2ETest {
     @AfterEach
     void clean() {
         warningService.lambdaUpdate().likeRight(InvWarning::getMtrCodeId, P).remove();
-        safeInvMapper.delete(new LambdaQueryWrapper<MtrCodeSafeInv>()
-                .likeRight(MtrCodeSafeInv::getMtrCodeId, P));
-        inventoryMapper.delete(new LambdaQueryWrapper<Inventory>()
-                .likeRight(Inventory::getMtrCodeId, P));
+        safeInvMapper.delete(new LambdaQueryWrapper<MtrCodeSafeInv>().likeRight(MtrCodeSafeInv::getMtrCodeId, P));
+        inventoryMapper.delete(new LambdaQueryWrapper<Inventory>().likeRight(Inventory::getMtrCodeId, P));
     }
 
     private void safeInv(String mtr, Double safe, Double max) {
@@ -74,7 +73,8 @@ class InvWarningE2ETest {
     }
 
     private List<InvWarning> warningsOf(String mtr, String type) {
-        return warningService.lambdaQuery()
+        return warningService
+                .lambdaQuery()
                 .eq(InvWarning::getMtrCodeId, mtr)
                 .eq(InvWarning::getWarningType, type)
                 .list();
@@ -196,6 +196,10 @@ class InvWarningE2ETest {
 
         warningService.generate();
 
-        assertTrue(warningService.lambdaQuery().eq(InvWarning::getMtrCodeId, mtr).list().isEmpty());
+        assertTrue(warningService
+                .lambdaQuery()
+                .eq(InvWarning::getMtrCodeId, mtr)
+                .list()
+                .isEmpty());
     }
 }

@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemProcGrade 实体
  * <p>
@@ -67,6 +66,4 @@ public class ItemProcGrade extends ScmBaseEntity {
      */
     @TableField("AuditStepNext")
     private String auditStepNext;
-
 }
-

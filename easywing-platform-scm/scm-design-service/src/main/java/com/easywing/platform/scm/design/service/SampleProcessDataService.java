@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleProcessData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleProcessDataService extends IService<SampleProcessData> {
-}
+public interface SampleProcessDataService extends IService<SampleProcessData> {}

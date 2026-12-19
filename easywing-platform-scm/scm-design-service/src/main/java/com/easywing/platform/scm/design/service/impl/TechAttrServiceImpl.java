@@ -7,15 +7,15 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.design.client.SystemWorkflowClient;
 import com.easywing.platform.scm.design.entity.TechAttr;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.mapper.TechAttrMapper;
 import com.easywing.platform.scm.design.service.TechAttrService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 工艺属性 服务实现（Task 32 工艺管理）
@@ -31,20 +31,17 @@ import java.util.Map;
  */
 @Slf4j
 @Service
-public class TechAttrServiceImpl
-        extends ServiceImpl<TechAttrMapper, TechAttr>
-        implements TechAttrService {
+public class TechAttrServiceImpl extends ServiceImpl<TechAttrMapper, TechAttr> implements TechAttrService {
 
     /** 工艺属性停用审批流程编码（SYS_FlowConfig.Name） */
     private static final String TECH_ATTR_DISABLE_FLOW = "TECH_ATTR_DISABLE";
 
     private final SystemWorkflowClient workflowClient;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignLookupMapper lookupMapper;
 
-    public TechAttrServiceImpl(SystemWorkflowClient workflowClient,
-                               org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public TechAttrServiceImpl(SystemWorkflowClient workflowClient, DesignLookupMapper lookupMapper) {
         this.workflowClient = workflowClient;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     // ==================== 原系统 DesignTeahAttrController 规则移植 ====================
@@ -57,14 +54,12 @@ public class TechAttrServiceImpl
         if (!StringUtils.hasText(e.getDsId())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT Id, DesignCode, OrgId, OrganizationId FROM DS_Design WHERE Id = ?", e.getDsId());
-        if (rows.isEmpty()) {
+        Map<String, Object> d = lookupMapper.selectDesignById(e.getDsId());
+        if (d == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "设计款号不存在！");
         }
-        Map<String, Object> d = rows.get(0);
-        e.setOrgId(intOf(valueOf(d, "OrgId")));
-        e.setOrganizationId(intOf(valueOf(d, "OrganizationId")));
+        e.setOrgId(intOf(valueOf(d, "orgId")));
+        e.setOrganizationId(intOf(valueOf(d, "organizationId")));
     }
 
     /**
@@ -75,18 +70,13 @@ public class TechAttrServiceImpl
         if (!StringUtils.hasText(e.getColorId())) {
             return;
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT t.Id, c.Name AS ColorName
-                FROM DS_TechAttr t
-                LEFT JOIN BASE_Color c ON c.Id = t.ColorId
-                WHERE t.DsId = ? AND t.ColorId = ?
-                """, e.getDsId(), e.getColorId());
+        List<Map<String, Object>> rows = lookupMapper.selectTechAttrUniqueMatches(e.getDsId(), e.getColorId());
         for (Map<String, Object> r : rows) {
-            String id = (String) valueOf(r, "Id");
+            String id = String.valueOf(valueOf(r, "id"));
             if (selfId == null || !selfId.equals(id)) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        String.format("设计款号【%s】，颜色【%s】已存在！",
-                                designCodeOf(e.getDsId()), valueOf(r, "ColorName")));
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
+                        String.format("设计款号【%s】，颜色【%s】已存在！", designCodeOf(e.getDsId()), valueOf(r, "ColorName")));
             }
         }
     }
@@ -99,22 +89,22 @@ public class TechAttrServiceImpl
         if (!StringUtils.hasText(e.getTechBaseSizeId())) {
             return;
         }
-        List<String> others = jdbcTemplate.queryForList("""
-                SELECT TechBaseSizeId FROM DS_TechAttr
-                WHERE DsId = ? AND TechBaseSizeId IS NOT NULL AND TechBaseSizeId <> ''
-                """, String.class, e.getDsId());
-        for (String sizeId : others) {
+        List<TechAttr> others = list(new LambdaQueryWrapper<TechAttr>()
+                .select(TechAttr::getTechBaseSizeId)
+                .eq(TechAttr::getDsId, e.getDsId())
+                .isNotNull(TechAttr::getTechBaseSizeId)
+                .ne(TechAttr::getTechBaseSizeId, ""));
+        for (TechAttr attr : others) {
+            String sizeId = attr.getTechBaseSizeId();
             if (!e.getTechBaseSizeId().equals(sizeId)) {
-                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                        "同一个设计款号尺码号型请保持一致！");
+                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "同一个设计款号尺码号型请保持一致！");
             }
         }
     }
 
     private String designCodeOf(String dsId) {
-        List<String> r = jdbcTemplate.queryForList(
-                "SELECT DesignCode FROM DS_Design WHERE Id = ?", String.class, dsId);
-        return r.isEmpty() ? dsId : r.get(0);
+        String code = lookupMapper.selectDesignCodeById(dsId);
+        return code == null ? dsId : code;
     }
 
     private static Integer intOf(Object v) {
@@ -179,9 +169,8 @@ public class TechAttrServiceImpl
         if (!StringUtils.hasText(dsId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "设计档案(DsId)必填");
         }
-        return list(new LambdaQueryWrapper<TechAttr>()
-                .eq(TechAttr::getDsId, dsId)
-                .orderByDesc(TechAttr::getCreateDate));
+        return list(
+                new LambdaQueryWrapper<TechAttr>().eq(TechAttr::getDsId, dsId).orderByDesc(TechAttr::getCreateDate));
     }
 
     /**
@@ -201,7 +190,8 @@ public class TechAttrServiceImpl
         }
         if (enabled) {
             // 启用无需审批，直接生效
-            lambdaUpdate().eq(TechAttr::getId, id)
+            lambdaUpdate()
+                    .eq(TechAttr::getId, id)
                     .set(TechAttr::getIsEnabled, true)
                     .update();
             return Map.of("id", id, "enabled", true, "approvalRequired", false);
@@ -223,8 +213,8 @@ public class TechAttrServiceImpl
         start.put("user", u);
         Result<Object> r1 = workflowClient.createInstance(start);
         if (r1 == null || !r1.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "启动停用审批失败: " + (r1 == null ? "无响应" : r1.getMessage()));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, "启动停用审批失败: " + (r1 == null ? "无响应" : r1.getMessage()));
         }
         // ② 推进审批至终态（单级：通过即结束），审批通过才真正停用
         Map<String, Object> body = new HashMap<>();
@@ -233,8 +223,8 @@ public class TechAttrServiceImpl
         body.put("user", u);
         Result<Object> r2 = workflowClient.approveBsn(id, body);
         if (r2 == null || !r2.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "停用审批推进失败: " + (r2 == null ? "无响应" : r2.getMessage()));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, "停用审批推进失败: " + (r2 == null ? "无响应" : r2.getMessage()));
         }
         boolean finished = false;
         if (r2.getData() instanceof Map<?, ?> d) {
@@ -252,7 +242,8 @@ public class TechAttrServiceImpl
         }
 
         // ③ 审批通过 → 真正停用
-        lambdaUpdate().eq(TechAttr::getId, id)
+        lambdaUpdate()
+                .eq(TechAttr::getId, id)
                 .set(TechAttr::getIsEnabled, false)
                 .update();
         Map<String, Object> out = new HashMap<>();

@@ -1,7 +1,12 @@
 package com.easywing.platform.scm.system;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.common.api.PageQuery;
+import com.easywing.platform.scm.system.mapper.SystemTestFixtureMapper;
 import com.easywing.platform.scm.system.service.ScmUserService;
 import com.easywing.platform.scm.system.vo.ScmUserRow;
 import org.junit.jupiter.api.AfterEach;
@@ -10,12 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * SCM 用户统一到平台 sys_user 的端到端测试（方案 A）。
@@ -27,23 +26,22 @@ class ScmUserUnifiedAccountE2ETest {
 
     private static final String P = "uac-";
 
-    @Autowired private ScmUserService service;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private ScmUserService service;
+
+    @Autowired
+    private SystemTestFixtureMapper fixture;
 
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM maku_boot.sys_user WHERE username LIKE ?", P + "%");
+        fixture.deleteUsersByPrefix(P);
     }
 
     /** 直接用平台身份造用户，模拟平台侧已建好账号 */
     private Long seed(String userName, String vdId) {
-        jdbc.update("""
-                INSERT INTO maku_boot.sys_user (username, password, real_name, status, deleted, scm_vd_id)
-                VALUES (?, 'x', ?, 1, 0, ?)
-                """, userName, P + "姓名", vdId);
-        return jdbc.queryForObject(
-                "SELECT id FROM maku_boot.sys_user WHERE username = ?", Long.class, userName);
+        fixture.insertUser(userName, P + "姓名", vdId);
+        return fixture.selectUserId(userName);
     }
 
     @Test
@@ -60,8 +58,7 @@ class ScmUserUnifiedAccountE2ETest {
         service.updateScmProfile(id, row);
 
         // 平台字段未变
-        var plat = jdbc.queryForList(
-                "SELECT username, password, status FROM maku_boot.sys_user WHERE id = ?", id).get(0);
+        var plat = fixture.selectPlatformUser(id);
         assertEquals(P + "u1", plat.get("username"));
         assertEquals("x", plat.get("password"));
         assertEquals(1, ((Number) plat.get("status")).intValue());

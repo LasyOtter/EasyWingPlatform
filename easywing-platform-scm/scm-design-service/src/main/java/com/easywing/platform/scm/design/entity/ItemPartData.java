@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemPartData 实体
  * <p>
@@ -37,6 +36,4 @@ public class ItemPartData extends ScmBaseEntity {
      */
     @TableField("PartDesc")
     private String partDesc;
-
 }
-

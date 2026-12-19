@@ -1,12 +1,11 @@
 package com.easywing.platform.scm.design.client;
 
 import com.easywing.platform.scm.common.api.Result;
+import java.util.Map;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-
-import java.util.Map;
 
 /**
  * 系统服务 消息通知客户端（SYS_Notice）
@@ -17,7 +16,11 @@ import java.util.Map;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "systemNoticeClient", name = "scm-system-service", url = "${scm.services.system-url}", fallbackFactory = SystemNoticeClientFallbackFactory.class)
+@FeignClient(
+        contextId = "systemNoticeClient",
+        name = "scm-system-service",
+        url = "${scm.services.system-url}",
+        fallbackFactory = SystemNoticeClientFallbackFactory.class)
 public interface SystemNoticeClient {
 
     @PostMapping("/api/v1/notifications")

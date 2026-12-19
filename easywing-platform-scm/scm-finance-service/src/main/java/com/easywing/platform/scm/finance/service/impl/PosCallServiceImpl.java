@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class PosCallServiceImpl extends ServiceImpl<PosCallMapper, PosCall> implements PosCallService {
-}
+public class PosCallServiceImpl extends ServiceImpl<PosCallMapper, PosCall> implements PosCallService {}

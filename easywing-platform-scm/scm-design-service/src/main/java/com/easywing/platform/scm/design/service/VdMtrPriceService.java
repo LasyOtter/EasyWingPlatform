@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.VdMtrPrice;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface VdMtrPriceService extends IService<VdMtrPrice> {
-}
+public interface VdMtrPriceService extends IService<VdMtrPrice> {}

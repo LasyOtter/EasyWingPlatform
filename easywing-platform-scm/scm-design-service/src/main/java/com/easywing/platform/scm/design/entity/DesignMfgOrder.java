@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * DesignMfgOrder 实体
  * <p>
@@ -31,6 +30,4 @@ public class DesignMfgOrder extends ScmBaseEntity {
      */
     @TableField("OrderNum")
     private String orderNum;
-
 }
-

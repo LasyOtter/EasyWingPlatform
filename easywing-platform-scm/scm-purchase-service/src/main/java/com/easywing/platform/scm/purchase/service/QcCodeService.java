@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.QcCode;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface QcCodeService extends IService<QcCode> {
-}
+public interface QcCodeService extends IService<QcCode> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.StorageReturnLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StorageReturnLineService extends IService<StorageReturnLine> {
-}
+public interface StorageReturnLineService extends IService<StorageReturnLine> {}

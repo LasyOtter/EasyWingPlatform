@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemTechTpl 实体
  * <p>
@@ -57,6 +56,4 @@ public class ItemTechTpl extends ScmBaseEntity {
      */
     @TableField("RankNo")
     private Integer rankNo;
-
 }
-

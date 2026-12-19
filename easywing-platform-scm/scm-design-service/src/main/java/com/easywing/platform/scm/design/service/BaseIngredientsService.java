@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.BaseIngredients;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BaseIngredientsService extends IService<BaseIngredients> {
-}
+public interface BaseIngredientsService extends IService<BaseIngredients> {}

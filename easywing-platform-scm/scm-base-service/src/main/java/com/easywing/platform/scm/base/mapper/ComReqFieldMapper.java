@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface ComReqFieldMapper extends BaseMapper<ComReqField> {
-}
+public interface ComReqFieldMapper extends BaseMapper<ComReqField> {}

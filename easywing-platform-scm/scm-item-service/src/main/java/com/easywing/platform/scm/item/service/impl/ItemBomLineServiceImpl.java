@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemBomLineServiceImpl extends ServiceImpl<ItemBomLineMapper, ItemBomLine> implements ItemBomLineService {
-}
+public class ItemBomLineServiceImpl extends ServiceImpl<ItemBomLineMapper, ItemBomLine> implements ItemBomLineService {}

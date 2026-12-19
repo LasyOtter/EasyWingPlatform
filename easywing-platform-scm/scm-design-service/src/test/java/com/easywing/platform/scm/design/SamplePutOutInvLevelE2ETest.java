@@ -1,5 +1,10 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.design.controller.SampleController;
@@ -7,23 +12,17 @@ import com.easywing.platform.scm.design.controller.SampleOrderController;
 import com.easywing.platform.scm.design.entity.Design;
 import com.easywing.platform.scm.design.entity.Sample;
 import com.easywing.platform.scm.design.entity.SampleOrder;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.DesignService;
 import com.easywing.platform.scm.design.service.SampleOrderService;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 设计剩余功能 端到端测试：样衣外发列表、样衣入库/库存、修改级别、样衣指令删除保护。
@@ -34,11 +33,20 @@ class SamplePutOutInvLevelE2ETest {
 
     private static final String P = "dsp-";
 
-    @Autowired private SampleOrderController orderController;
-    @Autowired private SampleController sampleController;
-    @Autowired private SampleOrderService orderService;
-    @Autowired private DesignService designService;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private SampleOrderController orderController;
+
+    @Autowired
+    private SampleController sampleController;
+
+    @Autowired
+    private SampleOrderService orderService;
+
+    @Autowired
+    private DesignService designService;
+
+    @Autowired
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -47,12 +55,12 @@ class SamplePutOutInvLevelE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_SamplePaper WHERE SampleOrderId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_SampleOrder WHERE DsId LIKE ? OR Id LIKE ?", P + "%", P + "%");
-        jdbc.update("DELETE FROM DS_Sample WHERE SampleNo LIKE ? OR DesignCode LIKE ?", P + "%", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE DesignCode LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM MTR_Warehouse WHERE Id LIKE ?", P + "%");
+        fixture.deleteSamplePaperByOrderIdLike(P + "%");
+        fixture.deleteSampleOrderByDsIdOrIdLike(P + "%");
+        fixture.deleteSampleByNoOrCodeLike(P + "%");
+        fixture.deleteDesignByCodeLike(P + "%");
+        fixture.deleteColorByIdLike(P + "%");
+        fixture.deleteWarehouseByIdLike(P + "%");
     }
 
     private PageQuery page() {
@@ -93,8 +101,7 @@ class SamplePutOutInvLevelE2ETest {
         String code = P + "款A";
         Design d = design(code);
         String colorId = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code, IsEnabled) VALUES (?, ?, ?, 1)",
-                colorId, P + "红", P + "R01");
+        fixture.insertColor(colorId, P + "红", P + "R01", 1);
         SampleOrder o = order(d.getId(), colorId, P + "头样");
 
         var pageData = orderController.putOut(page(), code).getData();
@@ -105,14 +112,11 @@ class SamplePutOutInvLevelE2ETest {
         assertNotNull(v(row, "orderNum"), "单号应由后端自动生成");
         assertEquals(P + "头样", v(row, "category"));
 
-        jdbc.update("""
-                INSERT INTO DS_SamplePaper (Id, SampleOrderId, PaperUser, CreateDate)
-                VALUES (?, ?, ?, NOW())
-                """, uid(), o.getId(), P + "纸样师");
+        fixture.insertSamplePaper(uid(), o.getId(), P + "纸样师");
         BizException ex = assertThrows(BizException.class, () -> orderService.removeById(o.getId()));
         assertTrue(ex.getMessage().contains("纸样"), "错误信息应说明已有纸样: " + ex.getMessage());
 
-        jdbc.update("DELETE FROM DS_SamplePaper WHERE SampleOrderId = ?", o.getId());
+        fixture.deleteSamplePaperByOrderId(o.getId());
         assertTrue(orderService.removeById(o.getId()), "无工序记录时应可删除");
     }
 
@@ -122,8 +126,7 @@ class SamplePutOutInvLevelE2ETest {
         String code = P + "款B";
         design(code);
         String whId = uid();
-        jdbc.update("INSERT INTO MTR_Warehouse (Id, WarehouseName, IsEnabled, CreateDate) VALUES (?, ?, 1, NOW())",
-                whId, P + "样衣仓");
+        fixture.insertWarehouse(whId, P + "样衣仓");
 
         Sample s = new Sample();
         s.setSampleNo(P + "SY001");
@@ -161,7 +164,6 @@ class SamplePutOutInvLevelE2ETest {
         assertEquals(P + "描述", after.getStyleDesc(), "级别修改不应影响其它字段");
 
         designService.archive(d.getId(), P + "归档");
-        assertThrows(BizException.class,
-                () -> designService.editLevel(d.getId(), null, null, "B", null));
+        assertThrows(BizException.class, () -> designService.editLevel(d.getId(), null, null, "B", null));
     }
 }

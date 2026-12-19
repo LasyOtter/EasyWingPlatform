@@ -18,14 +18,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class IngredientsVdColorServiceImpl
-        extends ServiceImpl<IngredientsVdColorMapper, IngredientsVdColor>
+public class IngredientsVdColorServiceImpl extends ServiceImpl<IngredientsVdColorMapper, IngredientsVdColor>
         implements IngredientsVdColorService {
 
     @Override
     public boolean save(IngredientsVdColor entity) {
-        if (!StringUtils.hasText(entity.getDsId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
+        if (!StringUtils.hasText(entity.getDsId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
         if (!StringUtils.hasText(entity.getVdColorName()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "vdColorName必填");
         return super.save(entity);

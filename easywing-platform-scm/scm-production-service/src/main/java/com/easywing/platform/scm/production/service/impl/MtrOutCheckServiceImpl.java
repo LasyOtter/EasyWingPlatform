@@ -13,9 +13,7 @@ import org.springframework.util.StringUtils;
  * MtrOutCheck 服务实现
  */
 @Service
-public class MtrOutCheckServiceImpl
-        extends ServiceImpl<MtrOutCheckMapper, MtrOutCheck>
-        implements MtrOutCheckService {
+public class MtrOutCheckServiceImpl extends ServiceImpl<MtrOutCheckMapper, MtrOutCheck> implements MtrOutCheckService {
 
     @Override
     public boolean save(MtrOutCheck entity) {

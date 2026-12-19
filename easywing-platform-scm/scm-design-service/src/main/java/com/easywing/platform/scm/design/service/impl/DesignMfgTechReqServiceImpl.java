@@ -18,14 +18,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class DesignMfgTechReqServiceImpl
-        extends ServiceImpl<DesignMfgTechReqMapper, DesignMfgTechReq>
+public class DesignMfgTechReqServiceImpl extends ServiceImpl<DesignMfgTechReqMapper, DesignMfgTechReq>
         implements DesignMfgTechReqService {
 
     @Override
     public boolean save(DesignMfgTechReq entity) {
-        if (!StringUtils.hasText(entity.getDsId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
+        if (!StringUtils.hasText(entity.getDsId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
         return super.save(entity);
     }
 }

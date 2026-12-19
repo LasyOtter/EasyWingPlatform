@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SamplePaperProDataServiceImpl extends ServiceImpl<SamplePaperProDataMapper, SamplePaperProData> implements SamplePaperProDataService {
+public class SamplePaperProDataServiceImpl extends ServiceImpl<SamplePaperProDataMapper, SamplePaperProData>
+        implements SamplePaperProDataService {
 
     @Override
     public boolean save(SamplePaperProData e) {
@@ -31,6 +32,8 @@ public class SamplePaperProDataServiceImpl extends ServiceImpl<SamplePaperProDat
     }
 
     private void validate(SamplePaperProData e) {
-        if (!StringUtils.hasText(e.getDsId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空"); }
+        if (!StringUtils.hasText(e.getDsId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空");
+        }
     }
 }

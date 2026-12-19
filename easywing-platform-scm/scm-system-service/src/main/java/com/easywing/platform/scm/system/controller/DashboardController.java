@@ -6,13 +6,12 @@ import com.easywing.platform.scm.system.client.InventoryAnalyticsClient;
 import com.easywing.platform.scm.system.client.PurchaseAnalyticsClient;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 数据驾驶舱 控制器（Task 91）
@@ -32,9 +31,10 @@ public class DashboardController {
     private final InventoryAnalyticsClient inventoryClient;
     private final FinanceSettlementClient financeClient;
 
-    public DashboardController(PurchaseAnalyticsClient purchaseClient,
-                               InventoryAnalyticsClient inventoryClient,
-                               FinanceSettlementClient financeClient) {
+    public DashboardController(
+            PurchaseAnalyticsClient purchaseClient,
+            InventoryAnalyticsClient inventoryClient,
+            FinanceSettlementClient financeClient) {
         this.purchaseClient = purchaseClient;
         this.inventoryClient = inventoryClient;
         this.financeClient = financeClient;

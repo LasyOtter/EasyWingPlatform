@@ -58,8 +58,7 @@ public class CutOrderController {
     @PutMapping("/{id}")
     @Operation(summary = "更新")
     public Result<CutOrder> update(@PathVariable String id, @RequestBody CutOrder entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "裁剪单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "裁剪单不存在: " + id);
         entity.setId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -68,8 +67,7 @@ public class CutOrderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "裁剪单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "裁剪单不存在: " + id);
         service.removeById(id);
         return Result.ok();
     }

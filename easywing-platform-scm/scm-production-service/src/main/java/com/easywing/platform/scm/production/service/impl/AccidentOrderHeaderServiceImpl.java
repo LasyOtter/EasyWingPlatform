@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class AccidentOrderHeaderServiceImpl
-        extends ServiceImpl<AccidentOrderHeaderMapper, AccidentOrderHeader>
+public class AccidentOrderHeaderServiceImpl extends ServiceImpl<AccidentOrderHeaderMapper, AccidentOrderHeader>
         implements AccidentOrderHeaderService {
 
     @Override
@@ -30,9 +29,10 @@ public class AccidentOrderHeaderServiceImpl
         if (!StringUtils.hasText(entity.getDeductReason())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "扣款原因(DeductReason)必填");
         }
-        boolean dup = lambdaQuery().eq(AccidentOrderHeader::getOrderNum, entity.getOrderNum()).exists();
-        if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                "事故单号已存在: " + entity.getOrderNum());
+        boolean dup = lambdaQuery()
+                .eq(AccidentOrderHeader::getOrderNum, entity.getOrderNum())
+                .exists();
+        if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "事故单号已存在: " + entity.getOrderNum());
         validateAmounts(entity);
         return super.save(entity);
     }
@@ -42,9 +42,9 @@ public class AccidentOrderHeaderServiceImpl
         if (StringUtils.hasText(entity.getOrderNum())) {
             boolean dup = lambdaQuery()
                     .eq(AccidentOrderHeader::getOrderNum, entity.getOrderNum())
-                    .ne(AccidentOrderHeader::getHeadId, entity.getHeadId()).exists();
-            if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "事故单号已存在: " + entity.getOrderNum());
+                    .ne(AccidentOrderHeader::getHeadId, entity.getHeadId())
+                    .exists();
+            if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "事故单号已存在: " + entity.getOrderNum());
         }
         validateAmounts(entity);
         return super.updateById(entity);

@@ -24,8 +24,7 @@ public class DesignMfgTplMeasureLineServiceImpl
 
     @Override
     public boolean save(DesignMfgTplMeasureLine entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
         return super.save(entity);
     }
 }

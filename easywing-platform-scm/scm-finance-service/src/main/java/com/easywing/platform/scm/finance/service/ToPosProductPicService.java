@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.ToPosProductPic;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ToPosProductPicService extends IService<ToPosProductPic> {
-}
+public interface ToPosProductPicService extends IService<ToPosProductPic> {}

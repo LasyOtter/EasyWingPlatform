@@ -11,13 +11,12 @@ import com.easywing.platform.scm.design.entity.DesignTask;
 import com.easywing.platform.scm.design.mapper.DesignMapper;
 import com.easywing.platform.scm.design.mapper.DesignTaskMapper;
 import com.easywing.platform.scm.design.service.DesignTaskService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 设计协同任务 服务实现（Task 30）
@@ -30,12 +29,11 @@ import java.util.Set;
  * @since 1.0.0
  */
 @Service
-public class DesignTaskServiceImpl
-        extends ServiceImpl<DesignTaskMapper, DesignTask>
-        implements DesignTaskService {
+public class DesignTaskServiceImpl extends ServiceImpl<DesignTaskMapper, DesignTask> implements DesignTaskService {
 
     /** 任务状态 */
     public static final String STATUS_PENDING = "PENDING";
+
     public static final String STATUS_PROCESSING = "PROCESSING";
     public static final String STATUS_COMPLETED = "COMPLETED";
 
@@ -75,8 +73,7 @@ public class DesignTaskServiceImpl
             throw new BizException(ErrorCode.MISSING_PARAMETER, "截止时间必填");
         }
         if (StringUtils.hasText(entity.getPriority()) && !PRIORITIES.contains(entity.getPriority())) {
-            throw new BizException(ErrorCode.INVALID_PARAMETER,
-                    "优先级仅支持 HIGH/MEDIUM/LOW: " + entity.getPriority());
+            throw new BizException(ErrorCode.INVALID_PARAMETER, "优先级仅支持 HIGH/MEDIUM/LOW: " + entity.getPriority());
         }
         if (!StringUtils.hasText(entity.getStatus())) {
             entity.setStatus(STATUS_PENDING);
@@ -93,18 +90,17 @@ public class DesignTaskServiceImpl
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "协同任务不存在: " + id);
         }
         if (!Set.of(STATUS_PENDING, STATUS_PROCESSING, STATUS_COMPLETED).contains(status)) {
-            throw new BizException(ErrorCode.INVALID_PARAMETER,
-                    "任务状态仅支持 PENDING/PROCESSING/COMPLETED: " + status);
+            throw new BizException(ErrorCode.INVALID_PARAMETER, "任务状态仅支持 PENDING/PROCESSING/COMPLETED: " + status);
         }
         // 单向流转：待处理 → 处理中 → 已完成；已完成任务不可再流转
         if (STATUS_COMPLETED.equals(exist.getStatus())) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "已完成任务不可再流转");
         }
         if (STATUS_PENDING.equals(status) || status.equals(exist.getStatus())) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "任务状态仅可向后流转（PENDING→PROCESSING→COMPLETED）");
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "任务状态仅可向后流转（PENDING→PROCESSING→COMPLETED）");
         }
-        lambdaUpdate().eq(DesignTask::getId, id)
+        lambdaUpdate()
+                .eq(DesignTask::getId, id)
                 .set(DesignTask::getStatus, status)
                 .set(STATUS_COMPLETED.equals(status), DesignTask::getCompleteDate, LocalDateTime.now())
                 .update();
@@ -120,12 +116,14 @@ public class DesignTaskServiceImpl
         try {
             Result<Object> created = noticeClient.create(Map.of(
                     "noticeTitle", "设计协同任务指派",
-                    "noticeContent", "您被指派设计[" + designCode + "]的协同任务："
-                            + entity.getTaskName() + "，截止 "
-                            + entity.getDueDate() + "，优先级 "
-                            + (entity.getPriority() == null ? "-" : entity.getPriority()),
+                    "noticeContent",
+                            "您被指派设计[" + designCode + "]的协同任务："
+                                    + entity.getTaskName() + "，截止 "
+                                    + entity.getDueDate() + "，优先级 "
+                                    + (entity.getPriority() == null ? "-" : entity.getPriority()),
                     "publishBy", "system"));
-            if (created != null && created.isSuccess()
+            if (created != null
+                    && created.isSuccess()
                     && created.getData() instanceof Map<?, ?> data
                     && data.get("id") != null) {
                 noticeClient.publish(data.get("id"));

@@ -1,17 +1,27 @@
 package com.easywing.platform.scm.design.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.design.entity.Design;
 import com.easywing.platform.scm.design.entity.DesignMfgSizeHeader;
+import com.easywing.platform.scm.design.entity.DesignMfgSizeLine;
+import com.easywing.platform.scm.design.entity.DesignMfgTplHeader;
+import com.easywing.platform.scm.design.entity.DesignMfgTplMeasureLine;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
+import com.easywing.platform.scm.design.mapper.DesignMapper;
 import com.easywing.platform.scm.design.mapper.DesignMfgSizeHeaderMapper;
+import com.easywing.platform.scm.design.mapper.DesignMfgSizeLineMapper;
+import com.easywing.platform.scm.design.mapper.DesignMfgTplHeaderMapper;
+import com.easywing.platform.scm.design.mapper.DesignMfgTplMeasureLineMapper;
 import com.easywing.platform.scm.design.service.DesignMfgSizeHeaderService;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 制造尺码头（款号工艺尺寸） 服务实现
@@ -29,14 +39,26 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class DesignMfgSizeHeaderServiceImpl
-        extends ServiceImpl<DesignMfgSizeHeaderMapper, DesignMfgSizeHeader>
+public class DesignMfgSizeHeaderServiceImpl extends ServiceImpl<DesignMfgSizeHeaderMapper, DesignMfgSizeHeader>
         implements DesignMfgSizeHeaderService {
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignMapper designMapper;
+    private final DesignLookupMapper designLookupMapper;
+    private final DesignMfgSizeLineMapper sizeLineMapper;
+    private final DesignMfgTplHeaderMapper tplHeaderMapper;
+    private final DesignMfgTplMeasureLineMapper tplMeasureLineMapper;
 
-    public DesignMfgSizeHeaderServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public DesignMfgSizeHeaderServiceImpl(
+            DesignMapper designMapper,
+            DesignLookupMapper designLookupMapper,
+            DesignMfgSizeLineMapper sizeLineMapper,
+            DesignMfgTplHeaderMapper tplHeaderMapper,
+            DesignMfgTplMeasureLineMapper tplMeasureLineMapper) {
+        this.designMapper = designMapper;
+        this.designLookupMapper = designLookupMapper;
+        this.sizeLineMapper = sizeLineMapper;
+        this.tplHeaderMapper = tplHeaderMapper;
+        this.tplMeasureLineMapper = tplMeasureLineMapper;
     }
 
     // ==================== 校验 ====================
@@ -46,46 +68,30 @@ public class DesignMfgSizeHeaderServiceImpl
         if (!StringUtils.hasText(e.getDsId())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
         }
-        Integer n = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM DS_Design WHERE Id = ?", Integer.class, e.getDsId());
-        if (n == null || n == 0) {
+        long n = designMapper.selectCount(new LambdaQueryWrapper<Design>().eq(Design::getId, e.getDsId()));
+        if (n == 0L) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到设计款号！");
         }
     }
 
     /** 同一设计唯一（原 checkModel 查询 DsId） */
     private void validateUnique(DesignMfgSizeHeader e, String selfHeadId) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT HeadId, DsId FROM DS_DesignMfgSizeHeader WHERE DsId = ?", e.getDsId());
-        for (Map<String, Object> r : rows) {
-            String headId = (String) valueOf(r, "HeadId");
+        List<DesignMfgSizeHeader> rows = list(new LambdaQueryWrapper<DesignMfgSizeHeader>()
+                .select(DesignMfgSizeHeader::getHeadId, DesignMfgSizeHeader::getDsId)
+                .eq(DesignMfgSizeHeader::getDsId, e.getDsId()));
+        for (DesignMfgSizeHeader r : rows) {
+            String headId = r.getHeadId();
             if (selfHeadId == null || !selfHeadId.equals(headId)) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
                         String.format("设计款号【%s】已存在，不能重复添加！", designCodeOf(e.getDsId())));
             }
         }
     }
 
     private String designCodeOf(String dsId) {
-        List<String> r = jdbcTemplate.queryForList(
-                "SELECT DesignCode FROM DS_Design WHERE Id = ?", String.class, dsId);
-        return r.isEmpty() ? dsId : r.get(0);
-    }
-
-    /** 大小写无关读取 Map 值（MySQL 驱动键名大小写不保证） */
-    private static Object valueOf(Map<String, Object> row, String key) {
-        if (row == null) {
-            return null;
-        }
-        if (row.containsKey(key)) {
-            return row.get(key);
-        }
-        for (Map.Entry<String, Object> en : row.entrySet()) {
-            if (key.equalsIgnoreCase(en.getKey())) {
-                return en.getValue();
-            }
-        }
-        return null;
+        String code = designLookupMapper.selectDesignCodeById(dsId);
+        return code == null ? dsId : code;
     }
 
     // ==================== 模板复制 ====================
@@ -108,33 +114,32 @@ public class DesignMfgSizeHeaderServiceImpl
             // 原系统此处报「品类标准中未添加款号尺码」
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "品类标准中未添加款号尺码");
         }
-        Integer tplExists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM DS_DesignMfgTplHeader WHERE HeadId = ?", Integer.class, tplHeadId);
-        if (tplExists == null || tplExists == 0) {
+        long tplExists = tplHeaderMapper.selectCount(
+                new LambdaQueryWrapper<DesignMfgTplHeader>().eq(DesignMfgTplHeader::getHeadId, tplHeadId));
+        if (tplExists == 0L) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "尺寸工艺模板中没有数据");
         }
-        List<Map<String, Object>> lines = jdbcTemplate.queryForList(
-                "SELECT MeasurePart, MeasureMethod, RankNo, Remark FROM DS_DesignMfgTplMeasureLine WHERE HeadId = ?",
-                tplHeadId);
+        List<DesignMfgTplMeasureLine> lines = tplMeasureLineMapper.selectList(
+                new LambdaQueryWrapper<DesignMfgTplMeasureLine>().eq(DesignMfgTplMeasureLine::getHeadId, tplHeadId));
         if (lines.isEmpty()) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "尺寸工艺模板中没有数据");
         }
         // 覆盖式复制：先清空本尺码头已有明细，避免重复点击造成叠加
-        jdbcTemplate.update("DELETE FROM DS_DesignMfgSizeLine WHERE HeadId = ?", headId);
-        java.time.LocalDateTime now = java.time.LocalDateTime.now();
-        int copied = 0;
-        for (Map<String, Object> l : lines) {
-            jdbcTemplate.update("""
-                    INSERT INTO DS_DesignMfgSizeLine
-                      (LineId, HeadId, MeasurePart, MeasureMethod, RankNo, Remark, CreateDate, CreateFrom)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    java.util.UUID.randomUUID().toString(), headId,
-                    valueOf(l, "MeasurePart"), valueOf(l, "MeasureMethod"),
-                    valueOf(l, "RankNo"), valueOf(l, "Remark"), now, "模板复制");
-            copied++;
+        sizeLineMapper.delete(new LambdaQueryWrapper<DesignMfgSizeLine>().eq(DesignMfgSizeLine::getHeadId, headId));
+        LocalDateTime now = LocalDateTime.now();
+        for (DesignMfgTplMeasureLine l : lines) {
+            DesignMfgSizeLine line = new DesignMfgSizeLine();
+            line.setLineId(UUID.randomUUID().toString());
+            line.setHeadId(headId);
+            line.setMeasurePart(l.getMeasurePart());
+            line.setMeasureMethod(l.getMeasureMethod());
+            line.setRankNo(l.getRankNo());
+            line.setRemark(l.getRemark());
+            line.setCreateDate(now);
+            line.setCreateFrom("模板复制");
+            sizeLineMapper.insert(line);
         }
-        return copied;
+        return lines.size();
     }
 
     // ==================== 覆盖 CRUD ====================
@@ -167,7 +172,8 @@ public class DesignMfgSizeHeaderServiceImpl
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据！");
         }
         // 原 `_Del` 级联删除尺寸明细
-        jdbcTemplate.update("DELETE FROM DS_DesignMfgSizeLine WHERE HeadId = ?", String.valueOf(id));
+        sizeLineMapper.delete(
+                new LambdaQueryWrapper<DesignMfgSizeLine>().eq(DesignMfgSizeLine::getHeadId, String.valueOf(id)));
         return super.removeById(id);
     }
 }

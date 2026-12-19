@@ -1,27 +1,26 @@
 package com.easywing.platform.scm.item;
 
-import com.easywing.platform.core.exception.BizException;
-import com.easywing.platform.scm.item.controller.ItemBarCodeController;
-import com.easywing.platform.scm.item.controller.ItemBomHeaderController;
-import com.easywing.platform.scm.item.controller.ItemImportController;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.easywing.platform.core.exception.BizException;
+import com.easywing.platform.scm.item.controller.ItemBarCodeController;
+import com.easywing.platform.scm.item.controller.ItemBomHeaderController;
+import com.easywing.platform.scm.item.controller.ItemImportController;
+import com.easywing.platform.scm.item.mapper.ItemTestFixtureMapper;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
 /**
  * 打印数据与导入模板 端到端测试
@@ -40,12 +39,15 @@ class PrintDataE2ETest {
 
     @Autowired
     private ItemBarCodeController barCodeController;
+
     @Autowired
     private ItemBomHeaderController itemBomController;
+
     @Autowired
     private ItemImportController importController;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private ItemTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -54,25 +56,21 @@ class PrintDataE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_ItemBarCode WHERE ItemSkc LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemCertificate WHERE ItemSkc LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemBomLine WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemBomHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemSkc WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
+        fixture.deleteBarCodesByPrefix(P);
+        fixture.deleteCertificatesByPrefix(P);
+        fixture.deleteBomLinesByPrefix(P);
+        fixture.deleteBomHeadersByPrefix(P);
+        fixture.deleteSkcsByPrefix(P);
+        fixture.deleteDesignsByPrefix(P);
+        fixture.deleteColorsByPrefix(P);
     }
 
     /** 造商品 SKC（颜色经 ColorId 关联 BASE_Color，表本身无颜色名冗余列） */
     private String skc(String itemSkc) {
         String id = uid();
         String colorId = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code, IsEnabled) VALUES (?, '黑色', 'BLK', 1)", colorId);
-        jdbc.update("""
-                INSERT INTO DS_ItemSkc (Id, ItemSkc, ItemName, ItemSpu, ColorId, SizeGroup,
-                                        TagPrice, StandardPrice, OnePrice, IsEnabled)
-                VALUES (?, ?, '测试连衣裙', 'SPU-TEST', ?, 'A', 399.00, 199.00, 159.00, 1)
-                """, id, itemSkc, colorId);
+        fixture.insertBlackColor(colorId);
+        fixture.insertPrintSkc(id, itemSkc, colorId);
         return id;
     }
 
@@ -81,10 +79,8 @@ class PrintDataE2ETest {
     void barCodePrintData() {
         String itemSkc = P + "SKC001";
         String skcId = skc(itemSkc);
-        jdbc.update("INSERT INTO DS_ItemCertificate (Id, ItemSkc, ItemSku, SizeCode, SizeName) VALUES (?, ?, ?, 'M', '中')",
-                uid(), itemSkc, itemSkc);
-        jdbc.update("INSERT INTO DS_ItemBarCode (Id, ItemSkc, ItemSku, ItemBarCode, GuiGe) VALUES (?, ?, ?, '6901234567890', '常规')",
-                uid(), itemSkc, itemSkc);
+        fixture.insertCertificate(uid(), itemSkc, itemSkc);
+        fixture.insertBarCode(uid(), itemSkc, itemSkc);
 
         Map<String, Object> data = barCodeController.printData(itemSkc, null).getData();
         assertNotNull(data);
@@ -111,11 +107,8 @@ class PrintDataE2ETest {
         String itemSkc = P + "SKC002";
         String skcId = skc(itemSkc);
         String headId = uid();
-        jdbc.update("INSERT INTO DS_ItemBomHeader (HeadId, ItemSkcId) VALUES (?, ?)", headId, skcId);
-        jdbc.update("""
-                INSERT INTO DS_ItemBomLine (LineId, HeadId, MtrCatagory, UsePart, ItemUseNum, Wastage)
-                VALUES (?, ?, '主面料', '大身', 1.25, 3.0)
-                """, uid(), headId);
+        fixture.insertBomHeader(headId, skcId);
+        fixture.insertBomLine(uid(), headId);
 
         Map<String, Object> data = itemBomController.printData(headId).getData();
         assertNotNull(data);

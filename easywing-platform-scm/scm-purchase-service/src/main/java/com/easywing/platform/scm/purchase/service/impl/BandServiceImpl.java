@@ -19,14 +19,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BandServiceImpl
-        extends ServiceImpl<BandMapper, Band>
-        implements BandService {
+public class BandServiceImpl extends ServiceImpl<BandMapper, Band> implements BandService {
 
     @Override
     public boolean save(Band entity) {
-        if (!StringUtils.hasText(entity.getBandName()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "band必填");
+        if (!StringUtils.hasText(entity.getBandName())) throw new BizException(ErrorCode.MISSING_PARAMETER, "band必填");
         if (entity.getPlanYear() != null && entity.getPlanYear() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "planYear不可为负");
         if (entity.getPlanQty() != null && entity.getPlanQty() < 0)

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.AccountLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AccountLineService extends IService<AccountLine> {
-}
+public interface AccountLineService extends IService<AccountLine> {}

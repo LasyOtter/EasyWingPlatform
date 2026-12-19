@@ -3,10 +3,9 @@ package com.easywing.platform.scm.purchase.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * VendorSum 实体
@@ -80,6 +79,4 @@ public class VendorSum extends ScmBaseEntity {
      */
     @TableField("MtrPoAmtTotal6M")
     private Double mtrPoAmtTotal6M;
-
 }
-

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.InvoiceInfo;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface InvoiceInfoService extends IService<InvoiceInfo> {
-}
+public interface InvoiceInfoService extends IService<InvoiceInfo> {}

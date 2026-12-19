@@ -17,8 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class AutoStyleTypeSizePerServiceImpl
-        extends ServiceImpl<AutoStyleTypeSizePerMapper, AutoStyleTypeSizePer>
+public class AutoStyleTypeSizePerServiceImpl extends ServiceImpl<AutoStyleTypeSizePerMapper, AutoStyleTypeSizePer>
         implements AutoStyleTypeSizePerService {
 
     @Override

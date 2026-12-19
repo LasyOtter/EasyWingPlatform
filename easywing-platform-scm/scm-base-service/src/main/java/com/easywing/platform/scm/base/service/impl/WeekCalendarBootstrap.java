@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.base.service.impl;
 
 import com.easywing.platform.scm.base.service.WeekCalendarService;
+import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
-
-import java.time.LocalDate;
 
 /**
  * 启动时补齐日历周数据
@@ -37,8 +36,7 @@ public class WeekCalendarBootstrap implements ApplicationRunner {
         try {
             int year = LocalDate.now().getYear();
             // 报表常查近三年，空表时一次补齐，避免跨年查询落空
-            int rows = weekCalendarService.rebuild(
-                    LocalDate.of(year - 1, 1, 1), LocalDate.of(year + 1, 12, 31));
+            int rows = weekCalendarService.rebuild(LocalDate.of(year - 1, 1, 1), LocalDate.of(year + 1, 12, 31));
             log.info("BASE_Week 已初始化 {}-{} 年周数据，共 {} 行", year - 1, year + 1, rows);
         } catch (Exception ex) {
             // 启动兜底失败不应阻断服务（报表页会给出明确空结果）

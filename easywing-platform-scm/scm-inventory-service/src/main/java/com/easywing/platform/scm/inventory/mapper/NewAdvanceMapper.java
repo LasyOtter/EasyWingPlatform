@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface NewAdvanceMapper extends BaseMapper<NewAdvance> {
-}
+public interface NewAdvanceMapper extends BaseMapper<NewAdvance> {}

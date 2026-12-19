@@ -8,6 +8,7 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.system.entity.MenuVisitLog;
+import com.easywing.platform.scm.system.mapper.LogQueryMapper;
 import com.easywing.platform.scm.system.service.MenuVisitLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,12 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MenuVisitLogController {
 
     private final MenuVisitLogService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final LogQueryMapper logQueryMapper;
 
-    public MenuVisitLogController(MenuVisitLogService service,
-                                  org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public MenuVisitLogController(MenuVisitLogService service, LogQueryMapper logQueryMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.logQueryMapper = logQueryMapper;
     }
 
     @GetMapping
@@ -102,35 +102,13 @@ public class MenuVisitLogController {
             @RequestParam(required = false) String beginDate,
             @RequestParam(required = false) String endDate) {
         String groupCol;
-        String groupAlias;
         if ("menu".equalsIgnoreCase(groupBy)) {
             groupCol = "MenuName";
-            groupAlias = "menuName";
         } else if ("user".equalsIgnoreCase(groupBy)) {
             groupCol = "UserName";
-            groupAlias = "userName";
         } else {
             groupCol = null;
-            groupAlias = null;
         }
-        String select = groupCol == null
-                ? "'' AS groupKey"
-                : "IFNULL(" + groupCol + ", '') AS " + groupAlias;
-        String sql = "SELECT " + select + ",\n"
-                + "       COUNT(*) AS recCount,\n"
-                + "       COUNT(DISTINCT UserId) AS userCount,\n"
-                + "       COUNT(DISTINCT MenuId) AS menuCount,\n"
-                + "       ROUND(COUNT(*) / NULLIF(COUNT(DISTINCT UserId),0), 2) AS countAvg,\n"
-                + "       COUNT(DISTINCT DATE(CreatedOn)) AS visitDay\n"
-                + "  FROM SYS_MenuVisitLog\n"
-                + " WHERE (:beginDate IS NULL OR CreatedOn >= :beginDate)\n"
-                + "   AND (:endDate IS NULL OR CreatedOn < :endDate)\n"
-                + (groupCol == null ? "" : " GROUP BY " + groupCol + " ORDER BY recCount DESC");
-        org.springframework.jdbc.core.namedparam.MapSqlParameterSource src =
-                new org.springframework.jdbc.core.namedparam.MapSqlParameterSource();
-        src.addValue("beginDate", beginDate);
-        src.addValue("endDate", endDate);
-        return Result.ok(new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbcTemplate)
-                .queryForList(sql, src));
+        return Result.ok(logQueryMapper.selectMenuVisitSummary(groupCol, beginDate, endDate));
     }
 }

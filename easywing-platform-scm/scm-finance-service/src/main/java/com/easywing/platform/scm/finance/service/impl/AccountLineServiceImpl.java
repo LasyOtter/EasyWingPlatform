@@ -18,9 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class AccountLineServiceImpl
-        extends ServiceImpl<AccountLineMapper, AccountLine>
-        implements AccountLineService {
+public class AccountLineServiceImpl extends ServiceImpl<AccountLineMapper, AccountLine> implements AccountLineService {
 
     @Override
     public boolean save(AccountLine entity) {

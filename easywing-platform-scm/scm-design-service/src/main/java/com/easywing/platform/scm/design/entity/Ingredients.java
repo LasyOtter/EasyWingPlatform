@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * Ingredients 实体
  * <p>
@@ -97,6 +96,4 @@ public class Ingredients extends ScmBaseEntity {
      */
     @TableField("VdColorName")
     private String vdColorName;
-
 }
-

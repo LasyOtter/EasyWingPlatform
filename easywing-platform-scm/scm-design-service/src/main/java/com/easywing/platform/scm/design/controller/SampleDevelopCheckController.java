@@ -39,10 +39,14 @@ public class SampleDevelopCheckController {
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<SampleDevelopCheck>> list(PageQuery query,
-                                       @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleOrderId) {
+    public Result<PageResult<SampleDevelopCheck>> list(
+            PageQuery query,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleOrderId) {
         LambdaQueryWrapper<SampleDevelopCheck> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(org.springframework.util.StringUtils.hasText(sampleOrderId), SampleDevelopCheck::getSampleOrderId, sampleOrderId);
+        wrapper.eq(
+                org.springframework.util.StringUtils.hasText(sampleOrderId),
+                SampleDevelopCheck::getSampleOrderId,
+                sampleOrderId);
         wrapper.orderByDesc(SampleDevelopCheck::getCreateDate);
         Page<SampleDevelopCheck> page = service.page(query.toPage(), wrapper);
         return Result.ok(PageResult.of(page));

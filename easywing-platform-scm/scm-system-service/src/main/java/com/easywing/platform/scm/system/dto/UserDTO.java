@@ -2,11 +2,10 @@ package com.easywing.platform.scm.system.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
 import com.easywing.platform.scm.system.entity.Member;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-
 import java.io.Serial;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * UserDTO（API 文档 §13，数据库表 `SYS_Member`）

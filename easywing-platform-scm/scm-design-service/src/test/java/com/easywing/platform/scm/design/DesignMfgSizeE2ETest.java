@@ -1,23 +1,22 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.entity.DesignMfgSizeHeader;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.DesignMfgSizeHeaderService;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 款号工艺尺寸 端到端测试（移植自原 `DS/DesignMfgController`）
@@ -41,8 +40,9 @@ class DesignMfgSizeE2ETest {
 
     @Autowired
     private DesignMfgSizeHeaderService service;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -51,32 +51,26 @@ class DesignMfgSizeE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_DesignMfgSizeLine WHERE HeadId IN "
-                + "(SELECT HeadId FROM DS_DesignMfgSizeHeader WHERE DsId LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgSizeHeader WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgTplMeasureLine WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgTplHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
+        fixture.deleteSizeLineByHeaderDsIdLike(P + "%");
+        fixture.deleteSizeHeaderByDsIdLike(P + "%");
+        fixture.deleteTplMeasureLineByHeadIdLike(P + "%");
+        fixture.deleteTplHeaderByHeadIdLike(P + "%");
+        fixture.deleteDesignByIdLike(P + "%");
     }
 
     private String design() {
         String id = uid();
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode) VALUES (?, ?)",
-                id, "DC" + id.substring(4, 12));
+        fixture.insertDesign(id, "DC" + id.substring(4, 12));
         return id;
     }
 
     /** 造一个品类尺寸模板（含 n 行测量部位） */
     private String template(String... parts) {
         String headId = uid();
-        jdbc.update("INSERT INTO DS_DesignMfgTplHeader (HeadId, Name, Code) VALUES (?, ?, ?)",
-                headId, "模板" + headId.substring(4, 8), "TPL" + headId.substring(4, 8));
+        fixture.insertTplHeader(headId, "模板" + headId.substring(4, 8), "TPL" + headId.substring(4, 8));
         int rank = 1;
         for (String p : parts) {
-            jdbc.update("""
-                    INSERT INTO DS_DesignMfgTplMeasureLine (LineId, HeadId, MeasurePart, MeasureMethod, RankNo)
-                    VALUES (?, ?, ?, ?, ?)
-                    """, uid(), headId, p, "平量", rank++);
+            fixture.insertTplMeasureLine(uid(), headId, p, "平量", rank++);
         }
         return headId;
     }
@@ -88,9 +82,7 @@ class DesignMfgSizeE2ETest {
     }
 
     private long lineCount(String headId) {
-        Long n = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DS_DesignMfgSizeLine WHERE HeadId = ?", Long.class, headId);
-        return n == null ? 0 : n;
+        return fixture.countSizeLines(headId);
     }
 
     @Test
@@ -128,9 +120,7 @@ class DesignMfgSizeE2ETest {
         assertEquals(3, copied, "应复制 3 行");
         assertEquals(3, lineCount(e.getHeadId()));
 
-        List<String> parts = jdbc.queryForList(
-                "SELECT MeasurePart FROM DS_DesignMfgSizeLine WHERE HeadId = ? ORDER BY RankNo",
-                String.class, e.getHeadId());
+        List<String> parts = fixture.selectSizeLineMeasureParts(e.getHeadId());
         assertEquals(List.of("胸围", "肩宽", "衣长"), parts, "测量部位应按模板顺序复制");
     }
 
@@ -151,8 +141,7 @@ class DesignMfgSizeE2ETest {
     void rejectNoTemplate() {
         DesignMfgSizeHeader e = header(design());
         service.save(e);
-        BizException ex = assertThrows(BizException.class,
-                () -> service.copyFromTemplate(e.getHeadId(), null));
+        BizException ex = assertThrows(BizException.class, () -> service.copyFromTemplate(e.getHeadId(), null));
         assertTrue(ex.getMessage().contains("品类标准中未添加款号尺码"), ex.getMessage());
     }
 
@@ -161,8 +150,7 @@ class DesignMfgSizeE2ETest {
     void rejectUnknownTemplate() {
         DesignMfgSizeHeader e = header(design());
         service.save(e);
-        BizException ex = assertThrows(BizException.class,
-                () -> service.copyFromTemplate(e.getHeadId(), uid()));
+        BizException ex = assertThrows(BizException.class, () -> service.copyFromTemplate(e.getHeadId(), uid()));
         assertTrue(ex.getMessage().contains("尺寸工艺模板中没有数据"), ex.getMessage());
     }
 
@@ -172,8 +160,7 @@ class DesignMfgSizeE2ETest {
         DesignMfgSizeHeader e = header(design());
         service.save(e);
         String tpl = template(); // 无行
-        BizException ex = assertThrows(BizException.class,
-                () -> service.copyFromTemplate(e.getHeadId(), tpl));
+        BizException ex = assertThrows(BizException.class, () -> service.copyFromTemplate(e.getHeadId(), tpl));
         assertTrue(ex.getMessage().contains("尺寸工艺模板中没有数据"), ex.getMessage());
     }
 

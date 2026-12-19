@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * BaseProduceCycle 实体
  * <p>
@@ -43,6 +42,4 @@ public class BaseProduceCycle extends ScmBaseEntity {
      */
     @TableField("ReorderCycle")
     private Integer reorderCycle;
-
 }
-

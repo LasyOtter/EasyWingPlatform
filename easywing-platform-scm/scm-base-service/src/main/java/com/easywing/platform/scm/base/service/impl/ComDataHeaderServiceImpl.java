@@ -7,13 +7,12 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.base.entity.ComDataHeader;
 import com.easywing.platform.scm.base.mapper.ComDataHeaderMapper;
 import com.easywing.platform.scm.base.service.ComDataHeaderService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 通用数据字典 服务实现（Task 8，主从维护）
@@ -95,7 +94,8 @@ public class ComDataHeaderServiceImpl extends ServiceImpl<ComDataHeaderMapper, C
         updateById(entity);
         // 编码变更时同步明细的 HeadCode，避免主从断链
         if (StringUtils.hasText(oldCode) && !oldCode.equals(entity.getCode())) {
-            lambdaUpdate().eq(ComDataHeader::getHeadCode, oldCode)
+            lambdaUpdate()
+                    .eq(ComDataHeader::getHeadCode, oldCode)
                     .set(ComDataHeader::getHeadCode, entity.getCode())
                     .update();
         }
@@ -107,8 +107,7 @@ public class ComDataHeaderServiceImpl extends ServiceImpl<ComDataHeaderMapper, C
         ComDataHeader exist = getOrThrow(id);
         long items = StringUtils.hasText(exist.getCode()) ? countItems(exist.getCode()) : 0L;
         if (items > 0) {
-            throw new BizException(ErrorCode.RESOURCE_CONFLICT,
-                    "该字典类型下仍有 " + items + " 条明细，请先删除明细");
+            throw new BizException(ErrorCode.RESOURCE_CONFLICT, "该字典类型下仍有 " + items + " 条明细，请先删除明细");
         }
         removeById(id);
     }
@@ -131,8 +130,7 @@ public class ComDataHeaderServiceImpl extends ServiceImpl<ComDataHeaderMapper, C
         if (StringUtils.hasText(entity.getHeadId())) {
             ComDataHeader exist = getOrThrow(entity.getHeadId());
             if (StringUtils.hasText(exist.getHeadCode()) && !headCode.equals(exist.getHeadCode())) {
-                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                        "明细不属于该字典类型: " + exist.getHeadCode());
+                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "明细不属于该字典类型: " + exist.getHeadCode());
             }
             updateById(entity);
         } else {
@@ -146,8 +144,7 @@ public class ComDataHeaderServiceImpl extends ServiceImpl<ComDataHeaderMapper, C
     public void deleteItem(String id) {
         ComDataHeader exist = getOrThrow(id);
         if (!StringUtils.hasText(exist.getHeadCode())) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "该记录是字典类型（头），请从类型列表删除");
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "该记录是字典类型（头），请从类型列表删除");
         }
         removeById(id);
     }

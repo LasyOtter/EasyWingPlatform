@@ -13,10 +13,9 @@ import com.easywing.platform.scm.finance.service.CostAccountHeaderService;
 import com.easywing.platform.scm.finance.service.CostAccountLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 采购结算单 控制器
@@ -53,8 +52,8 @@ public class CostAccountHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "结算明细列表")
     public Result<List<CostAccountLine>> lines(@PathVariable String id) {
-        return Result.ok(lineService.lambdaQuery()
-                .eq(CostAccountLine::getHeadId, id).list());
+        return Result.ok(
+                lineService.lambdaQuery().eq(CostAccountLine::getHeadId, id).list());
     }
 
     @PostMapping
@@ -67,10 +66,8 @@ public class CostAccountHeaderController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<CostAccountHeader> update(@PathVariable String id,
-                                             @RequestBody CostAccountHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "结算单不存在: " + id);
+    public Result<CostAccountHeader> update(@PathVariable String id, @RequestBody CostAccountHeader entity) {
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "结算单不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -79,8 +76,7 @@ public class CostAccountHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "结算单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "结算单不存在: " + id);
         lineService.lambdaUpdate().eq(CostAccountLine::getHeadId, id).remove();
         service.removeById(id);
         return Result.ok();
@@ -108,5 +104,6 @@ public class CostAccountHeaderController {
     }
 
     record ApproveRequest(String approveUser) {}
+
     record RejectRequest(String reason) {}
 }

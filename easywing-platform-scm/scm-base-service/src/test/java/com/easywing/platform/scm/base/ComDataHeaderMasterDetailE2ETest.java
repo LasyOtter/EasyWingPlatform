@@ -1,25 +1,23 @@
 package com.easywing.platform.scm.base;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.base.entity.ComDataHeader;
 import com.easywing.platform.scm.base.service.ComDataHeaderService;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 通用数据字典 主从维护 端到端测试（Task 8）
@@ -85,7 +83,9 @@ class ComDataHeaderMasterDetailE2ETest {
 
         List<Map<String, Object>> types = service.listTypes();
         Map<String, Object> found = types.stream()
-                .filter(m -> code.equals(m.get("code"))).findFirst().orElseThrow();
+                .filter(m -> code.equals(m.get("code")))
+                .findFirst()
+                .orElseThrow();
         assertEquals(2L, ((Number) found.get("itemCount")).longValue());
     }
 
@@ -107,8 +107,7 @@ class ComDataHeaderMasterDetailE2ETest {
     void itemRequiresExistingType() {
         ComDataHeader i = new ComDataHeader();
         i.setName("孤儿明细");
-        BizException e = assertThrows(BizException.class,
-                () -> service.saveItem(code("not-exist"), i));
+        BizException e = assertThrows(BizException.class, () -> service.saveItem(code("not-exist"), i));
         assertTrue(e.getMessage().contains("字典类型不存在"));
     }
 

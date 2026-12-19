@@ -2,7 +2,6 @@ package com.easywing.platform.scm.inventory.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.easywing.platform.scm.inventory.entity.Warehouse;
-
 import java.util.List;
 
 /**

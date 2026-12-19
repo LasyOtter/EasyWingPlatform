@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * StorageSynToOms 服务实现
  */
 @Service
-public class StorageSynToOmsServiceImpl
-        extends ServiceImpl<StorageSynToOmsMapper, StorageSynToOms>
+public class StorageSynToOmsServiceImpl extends ServiceImpl<StorageSynToOmsMapper, StorageSynToOms>
         implements StorageSynToOmsService {
 
     @Override

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.BandData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BandDataService extends IService<BandData> {
-}
+public interface BandDataService extends IService<BandData> {}

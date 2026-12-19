@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class PageMenuActionServiceImpl extends ServiceImpl<PageMenuActionMapper, PageMenuAction> implements PageMenuActionService {
-}
+public class PageMenuActionServiceImpl extends ServiceImpl<PageMenuActionMapper, PageMenuAction>
+        implements PageMenuActionService {}

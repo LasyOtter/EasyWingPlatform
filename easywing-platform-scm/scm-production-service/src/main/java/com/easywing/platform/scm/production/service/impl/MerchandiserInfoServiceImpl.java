@@ -5,12 +5,12 @@ import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.production.entity.MerchandiserInfo;
 import com.easywing.platform.scm.production.mapper.MerchandiserInfoMapper;
+import com.easywing.platform.scm.production.mapper.ProductionLookupMapper;
 import com.easywing.platform.scm.production.service.MerchandiserInfoService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 生产跟单 服务实现（移植自原 {@code PDC/MerchandiserController}）
@@ -29,14 +29,13 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class MerchandiserInfoServiceImpl
-        extends ServiceImpl<MerchandiserInfoMapper, MerchandiserInfo>
+public class MerchandiserInfoServiceImpl extends ServiceImpl<MerchandiserInfoMapper, MerchandiserInfo>
         implements MerchandiserInfoService {
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ProductionLookupMapper lookupMapper;
 
-    public MerchandiserInfoServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public MerchandiserInfoServiceImpl(ProductionLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     // ==================== 校验 ====================
@@ -49,12 +48,7 @@ public class MerchandiserInfoServiceImpl
         if (e.getMtrActualReadyDate() == null || !StringUtils.hasText(e.getPoProductLineId())) {
             return;
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT h.CreateDate AS orderDate, h.OrderNum AS orderNum
-                FROM PO_ProductLine pl
-                JOIN PO_ProductHeader h ON h.HeadId = pl.HeadId
-                WHERE pl.LineId = ?
-                """, e.getPoProductLineId());
+        List<Map<String, Object>> rows = lookupMapper.selectPurchaseOrderDate(e.getPoProductLineId());
         if (rows.isEmpty()) {
             // 找不到采购行时由调用方决定：不阻断（原系统也仅提示找不到数据）
             return;
@@ -62,8 +56,7 @@ public class MerchandiserInfoServiceImpl
         // 注意：SQL 中列别名为 orderDate，键名须与别名一致（大小写无关查找）
         java.time.LocalDate orderDay = toLocalDate(valueOf(rows.get(0), "orderDate"));
         if (orderDay != null && e.getMtrActualReadyDate().toLocalDate().isBefore(orderDay)) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "面料实际到厂日期不能小于大货下单日期，请检查！");
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "面料实际到厂日期不能小于大货下单日期，请检查！");
         }
     }
 
@@ -106,13 +99,11 @@ public class MerchandiserInfoServiceImpl
         if (!StringUtils.hasText(e.getPoProductLineId())) {
             return;
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT Id FROM PDC_MerchandiserInfo WHERE PoProductLineId = ?", e.getPoProductLineId());
+        List<Map<String, Object>> rows = lookupMapper.selectMerchandiserIdsByLine(e.getPoProductLineId());
         for (Map<String, Object> r : rows) {
             Object id = valueOf(r, "Id");
             if (selfId == null || !selfId.equals(String.valueOf(id))) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        "您好，数据已更新，请刷新页面");
+                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "您好，数据已更新，请刷新页面");
             }
         }
     }
@@ -179,12 +170,7 @@ public class MerchandiserInfoServiceImpl
         if (!StringUtils.hasText(merchandiser)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "跟单员(Merchandiser)必填");
         }
-        List<Map<String, Object>> line = jdbcTemplate.queryForList("""
-                SELECT pl.LineId AS lineId, h.HeadId AS headId, h.OrderNum AS orderNum
-                FROM PO_ProductLine pl
-                LEFT JOIN PO_ProductHeader h ON h.HeadId = pl.HeadId
-                WHERE pl.LineId = ?
-                """, poProductLineId);
+        List<Map<String, Object>> line = lookupMapper.selectPurchaseLineWithHeader(poProductLineId);
         if (line.isEmpty()) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "未新增数据");
         }
@@ -192,14 +178,11 @@ public class MerchandiserInfoServiceImpl
         if (orderNum == null || !StringUtils.hasText(String.valueOf(orderNum))) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "未找到大货采购数据");
         }
-        Integer n = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM PDC_OrderAllot WHERE OrderNum = ?", Integer.class, orderNum);
-        if (n == null || n == 0) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    String.format("找不到生产订单分配【制单号-%s】数据", orderNum));
+        if (lookupMapper.countOrderAllotByOrderNum(String.valueOf(orderNum)) == 0) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, String.format("找不到生产订单分配【制单号-%s】数据", orderNum));
         }
-        jdbcTemplate.update("UPDATE PDC_OrderAllot SET Merchandiser = ?, ModifyDate = ? WHERE OrderNum = ?",
-                merchandiser, java.time.LocalDateTime.now(), orderNum);
+        lookupMapper.updateOrderAllotMerchandiser(
+                merchandiser, java.time.LocalDateTime.now(), String.valueOf(orderNum));
         return merchandiser;
     }
 }

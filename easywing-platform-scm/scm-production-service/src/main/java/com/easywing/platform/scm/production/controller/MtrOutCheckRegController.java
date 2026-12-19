@@ -6,13 +6,12 @@ import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.production.mapper.MtrOutCheckRegMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 需检测物料-送检清单 控制器（原系统 `PDC/MtrOutCheck/Reg`）
@@ -48,9 +47,8 @@ public class MtrOutCheckRegController {
         long total = mapper.countReg(begin, end, kw, onlyUnchecked);
         int limit = (int) query.getSize();
         int offset = (int) ((query.getPage() - 1) * query.getSize());
-        List<Map<String, Object>> records = total == 0
-                ? List.of()
-                : mapper.selectRegList(begin, end, kw, onlyUnchecked, limit, offset);
+        List<Map<String, Object>> records =
+                total == 0 ? List.of() : mapper.selectRegList(begin, end, kw, onlyUnchecked, limit, offset);
         return Result.ok(PageResult.of(records, total));
     }
 

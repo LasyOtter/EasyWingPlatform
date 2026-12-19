@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class OddMtrInLineServiceImpl extends ServiceImpl<OddMtrInLineMapper, OddMtrInLine> implements OddMtrInLineService {
+public class OddMtrInLineServiceImpl extends ServiceImpl<OddMtrInLineMapper, OddMtrInLine>
+        implements OddMtrInLineService {
 
     @Override
     public boolean save(OddMtrInLine e) {
@@ -31,8 +32,14 @@ public class OddMtrInLineServiceImpl extends ServiceImpl<OddMtrInLineMapper, Odd
     }
 
     private void validate(OddMtrInLine e) {
-        if (!StringUtils.hasText(e.getHeadId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "headId 不能为空"); }
-        if (!StringUtils.hasText(e.getMtrCodeId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空"); }
-        if (e.getInQty() != null && e.getInQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "inQty 不能为负"); }
+        if (!StringUtils.hasText(e.getHeadId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getMtrCodeId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空");
+        }
+        if (e.getInQty() != null && e.getInQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "inQty 不能为负");
+        }
     }
 }

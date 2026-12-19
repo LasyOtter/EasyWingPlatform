@@ -31,8 +31,14 @@ public class DevProcessServiceImpl extends ServiceImpl<DevProcessMapper, DevProc
     }
 
     private void validate(DevProcess e) {
-        if (!StringUtils.hasText(e.getNodeName())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "nodeName 不能为空"); }
-        if (e.getPlanQty() != null && e.getPlanQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "planQty 不能为负"); }
-        if (e.getActualQty() != null && e.getActualQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "actualQty 不能为负"); }
+        if (!StringUtils.hasText(e.getNodeName())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "nodeName 不能为空");
+        }
+        if (e.getPlanQty() != null && e.getPlanQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "planQty 不能为负");
+        }
+        if (e.getActualQty() != null && e.getActualQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "actualQty 不能为负");
+        }
     }
 }

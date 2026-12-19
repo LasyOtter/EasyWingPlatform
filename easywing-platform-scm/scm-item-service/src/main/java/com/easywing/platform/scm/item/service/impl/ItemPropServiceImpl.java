@@ -59,14 +59,14 @@ public class ItemPropServiceImpl extends ServiceImpl<ItemPropMapper, ItemProp> i
         }
         if (!enabled) {
             // 停用校验：仍被分类关联引用（DS_ItemPropItemClassCross.ItemPropId）禁止停用
-            Long ref = crossMapper.selectCount(new LambdaQueryWrapper<ItemPropItemClassCross>()
-                    .eq(ItemPropItemClassCross::getItemPropId, id));
+            Long ref = crossMapper.selectCount(
+                    new LambdaQueryWrapper<ItemPropItemClassCross>().eq(ItemPropItemClassCross::getItemPropId, id));
             if (ref != null && ref > 0) {
-                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                        "属性仍被分类关联引用，禁止停用: " + exist.getPropName());
+                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "属性仍被分类关联引用，禁止停用: " + exist.getPropName());
             }
         }
-        lambdaUpdate().eq(ItemProp::getId, id)
+        lambdaUpdate()
+                .eq(ItemProp::getId, id)
                 .set(ItemProp::getIsEnabled, enabled)
                 .update();
     }

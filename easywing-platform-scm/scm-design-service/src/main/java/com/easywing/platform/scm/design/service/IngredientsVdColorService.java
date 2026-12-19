@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.IngredientsVdColor;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface IngredientsVdColorService extends IService<IngredientsVdColor> {
-}
+public interface IngredientsVdColorService extends IService<IngredientsVdColor> {}

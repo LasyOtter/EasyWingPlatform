@@ -19,14 +19,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class DesignMfgSizeLineServiceImpl
-        extends ServiceImpl<DesignMfgSizeLineMapper, DesignMfgSizeLine>
+public class DesignMfgSizeLineServiceImpl extends ServiceImpl<DesignMfgSizeLineMapper, DesignMfgSizeLine>
         implements DesignMfgSizeLineService {
 
     @Override
     public boolean save(DesignMfgSizeLine entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
         if (entity.getXSValue() != null && entity.getXSValue() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "xSValue不可为负");
         if (entity.getSValue() != null && entity.getSValue() < 0)

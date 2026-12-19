@@ -1,9 +1,8 @@
 package com.easywing.platform.scm.common.api;
 
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
+import lombok.Data;
 
 /**
  * 统一响应包装
@@ -38,8 +37,7 @@ public class Result<T> implements Serializable {
      */
     private T data;
 
-    public Result() {
-    }
+    public Result() {}
 
     public Result(Integer code, String message, T data) {
         this.code = code;

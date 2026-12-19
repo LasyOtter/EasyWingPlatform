@@ -8,6 +8,7 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.item.entity.ItemBarCode;
+import com.easywing.platform.scm.item.mapper.ItemLookupMapper;
 import com.easywing.platform.scm.item.service.ItemBarCodeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,12 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ItemBarCodeController {
 
     private final ItemBarCodeService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ItemLookupMapper lookupMapper;
 
-    public ItemBarCodeController(ItemBarCodeService service,
-                                 org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public ItemBarCodeController(ItemBarCodeService service, ItemLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
@@ -69,33 +69,14 @@ public class ItemBarCodeController {
     @GetMapping("/print-data")
     @Operation(summary = "条码/水洗唛打印数据（按款号或 SKU）")
     public Result<java.util.Map<String, Object>> printData(
-            @RequestParam(required = false) String itemSkc,
-            @RequestParam(required = false) String itemSku) {
+            @RequestParam(required = false) String itemSkc, @RequestParam(required = false) String itemSku) {
         if (!org.springframework.util.StringUtils.hasText(itemSkc)
                 && !org.springframework.util.StringUtils.hasText(itemSku)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "款号(itemSkc)与SKU(itemSku)至少填一个");
         }
-        StringBuilder where = new StringBuilder(" WHERE 1=1 ");
-        java.util.List<Object> args = new java.util.ArrayList<>();
-        if (org.springframework.util.StringUtils.hasText(itemSkc)) {
-            where.append(" AND skc.ItemSkc = ? ");
-            args.add(itemSkc.trim());
-        }
-        if (org.springframework.util.StringUtils.hasText(itemSku)) {
-            where.append(" AND skc.ItemSkc IN (SELECT s2.ItemSkc FROM DS_ItemSkc s2 WHERE s2.ItemSkc = ?) ");
-            args.add(itemSku.trim());
-        }
-        java.util.List<java.util.Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT skc.ItemSkc AS itemSkc, skc.ItemName AS itemName, skc.ItemSpu AS itemSpu,
-                       col.Name AS colorNames, skc.SizeGroup AS sizeGroup,
-                       skc.TagPrice AS tagPrice, skc.StandardPrice AS standardPrice, skc.OnePrice AS onePrice,
-                       c.SizeCode AS sizeCode, c.SizeName AS sizeName,
-                       b.ItemBarCode AS barCode, b.GuiGe AS guiGe
-                  FROM DS_ItemSkc skc
-                  LEFT JOIN BASE_Color col ON col.Id = skc.ColorId
-                  LEFT JOIN DS_ItemCertificate c ON c.ItemSkc = skc.ItemSkc
-                  LEFT JOIN DS_ItemBarCode b ON b.ItemSkc = skc.ItemSkc AND b.ItemSku = skc.ItemSkc
-                """ + where + " ORDER BY skc.ItemSkc, c.SizeCode", args.toArray());
+        String skc = org.springframework.util.StringUtils.hasText(itemSkc) ? itemSkc.trim() : null;
+        String sku = org.springframework.util.StringUtils.hasText(itemSku) ? itemSku.trim() : null;
+        java.util.List<java.util.Map<String, Object>> rows = lookupMapper.selectBarCodePrintData(skc, sku);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("rows", rows);
         out.put("total", rows.size());

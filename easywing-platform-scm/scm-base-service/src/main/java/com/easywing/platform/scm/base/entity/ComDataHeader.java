@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.base.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * ComDataHeader 实体
@@ -108,6 +107,4 @@ public class ComDataHeader extends ScmAuditBase {
      */
     @TableField("QueryKeyword")
     private String queryKeyword;
-
 }
-

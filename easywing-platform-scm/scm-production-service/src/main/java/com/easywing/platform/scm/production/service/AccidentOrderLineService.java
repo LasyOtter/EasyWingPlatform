@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.AccidentOrderLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AccidentOrderLineService extends IService<AccidentOrderLine> {
-}
+public interface AccidentOrderLineService extends IService<AccidentOrderLine> {}

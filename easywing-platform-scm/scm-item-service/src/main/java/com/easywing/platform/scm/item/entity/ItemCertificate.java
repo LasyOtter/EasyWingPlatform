@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemCertificate 实体
  * <p>
@@ -55,6 +54,4 @@ public class ItemCertificate extends ScmBaseEntity {
      */
     @TableField("SizeName")
     private String sizeName;
-
 }
-

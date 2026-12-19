@@ -4,13 +4,17 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.common.api.PageQuery;
+import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.design.entity.Sample;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.mapper.SampleMapper;
 import com.easywing.platform.scm.design.service.SampleService;
+import java.io.Serializable;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.io.Serializable;
 
 /**
  * 样品管理 服务实现
@@ -23,10 +27,10 @@ import java.io.Serializable;
 @Service
 public class SampleServiceImpl extends ServiceImpl<SampleMapper, Sample> implements SampleService {
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final DesignLookupMapper lookupMapper;
 
-    public SampleServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public SampleServiceImpl(DesignLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     /** 待制作 */
@@ -136,49 +140,21 @@ public class SampleServiceImpl extends ServiceImpl<SampleMapper, Sample> impleme
     }
 
     @Override
-    public com.easywing.platform.scm.common.api.PageResult<java.util.Map<String, Object>> pageWithDetail(
-            com.easywing.platform.scm.common.api.PageQuery query, String designCode, String sampleNo) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT s.Id AS id, s.SampleNo AS sampleNo, s.SampleSource AS sampleSource,
-                       s.SampleCategory AS sampleCategory, s.SampleOrderId AS sampleOrderId,
-                       s.DesignCode AS designCode, s.ColorId AS colorId, c.Name AS colorName, c.Code AS colorCode,
-                       s.StyleType1 AS styleType1, s.StyleType2 AS styleType2, s.StyleType3 AS styleType3,
-                       s.WarehouseId AS warehouseId, w.WarehouseName AS warehouseName,
-                       s.SampleStatus AS sampleStatus, s.Remark AS remark,
-                       so.OrderNum AS orderNum, so.Status AS orderStatus, so.Category AS orderCategory,
-                       ds.DesignYear AS designYear, ds.DesignSeason AS designSeason,
-                       org.OrganizationName AS organizationName,
-                       s.CreateBy AS createBy, s.CreateDate AS createDate,
-                       s.ModifyBy AS modifyBy, s.ModifyDate AS modifyDate
-                  FROM DS_Sample s
-                  LEFT JOIN DS_SampleOrder so ON so.Id = s.SampleOrderId
-                  LEFT JOIN DS_Design ds ON ds.Id = so.DsId
-                  LEFT JOIN SYS_Organization org ON org.OrganizationId = ds.OrganizationId
-                  LEFT JOIN BASE_Color c ON c.Id = s.ColorId
-                  LEFT JOIN MTR_Warehouse w ON w.Id = s.WarehouseId
-                 WHERE 1 = 1
-                """);
-        java.util.List<Object> args = new java.util.ArrayList<>();
-        if (StringUtils.hasText(designCode)) {
-            sql.append(" AND s.DesignCode LIKE ?");
-            args.add("%" + designCode.trim() + "%");
-        }
-        if (StringUtils.hasText(sampleNo)) {
-            sql.append(" AND s.SampleNo LIKE ?");
-            args.add("%" + sampleNo.trim() + "%");
-        }
-        Long distinctTotal = jdbc.queryForObject("SELECT COUNT(*) FROM DS_Sample s WHERE 1=1"
-                + (StringUtils.hasText(designCode) ? " AND s.DesignCode LIKE ?" : "")
-                + (StringUtils.hasText(sampleNo) ? " AND s.SampleNo LIKE ?" : ""), Long.class,
-                args.toArray());
+    public PageResult<Map<String, Object>> pageWithDetail(PageQuery query, String designCode, String sampleNo) {
+        String designCodeKeyword = StringUtils.hasText(designCode) ? designCode.trim() : null;
+        String sampleNoKeyword = StringUtils.hasText(sampleNo) ? sampleNo.trim() : null;
+        String designCodePattern = designCodeKeyword == null ? null : "%" + designCodeKeyword + "%";
+        String sampleNoPattern = sampleNoKeyword == null ? null : "%" + sampleNoKeyword + "%";
+        // 原实现的 total 只按 DS_Sample 自身条件统计（不带 join，避免一对多重复计数）
+        long total = count(new LambdaQueryWrapper<Sample>()
+                .like(designCodeKeyword != null, Sample::getDesignCode, designCodeKeyword)
+                .like(sampleNoKeyword != null, Sample::getSampleNo, sampleNoKeyword));
         int pageNum = query.getPage() < 1 ? 1 : (int) query.getPage();
         int pageSize = query.getSize() < 1 ? 20 : (int) query.getSize();
-        java.util.List<Object> pageArgs = new java.util.ArrayList<>(args);
-        pageArgs.add(pageSize);
-        pageArgs.add((pageNum - 1) * pageSize);
-        java.util.List<java.util.Map<String, Object>> rows = jdbc.queryForList(
-                sql + " ORDER BY s.CreateDate DESC LIMIT ? OFFSET ?", pageArgs.toArray());
-        return com.easywing.platform.scm.common.api.PageResult.of(rows, distinctTotal == null ? 0L : distinctTotal);
+        int offset = (pageNum - 1) * pageSize;
+        List<Map<String, Object>> rows =
+                lookupMapper.selectSamplePageWithDetail(designCodePattern, sampleNoPattern, pageSize, offset);
+        return PageResult.of(rows, total);
     }
 
     @Override

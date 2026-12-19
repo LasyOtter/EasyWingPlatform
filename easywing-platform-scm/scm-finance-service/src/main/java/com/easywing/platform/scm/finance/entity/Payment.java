@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 付款管理 实体
  * <p>
@@ -37,6 +36,4 @@ public class Payment extends ScmBaseEntity {
      */
     @TableField("PayAmt")
     private Double payAmt;
-
 }
-

@@ -55,6 +55,7 @@ public final class HttpHeaders {
     public static final String BASIC_PREFIX = "Basic ";
     public static final String X_USERNAME = "X-Username";
     public static final String X_ROLES = "X-Roles";
+    public static final String X_PERMISSIONS = "X-Permissions";
 
     // ==================== Content-Type ====================
     public static final String APPLICATION_JSON = "application/json";

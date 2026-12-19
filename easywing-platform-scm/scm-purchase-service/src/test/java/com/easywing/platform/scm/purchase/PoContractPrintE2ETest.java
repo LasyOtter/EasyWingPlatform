@@ -1,22 +1,21 @@
 package com.easywing.platform.scm.purchase;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.purchase.controller.ProductHeaderController;
+import com.easywing.platform.scm.purchase.mapper.PurchaseTestFixtureMapper;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 采购合同（撞款）打印数据 端到端测试（移植原 {@code Print_PoContract_ZK}）。
@@ -27,8 +26,11 @@ class PoContractPrintE2ETest {
 
     private static final String P = "pct-";
 
-    @Autowired private ProductHeaderController controller;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private ProductHeaderController controller;
+
+    @Autowired
+    private PurchaseTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -37,14 +39,14 @@ class PoContractPrintE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM PDC_OrderAllot WHERE OrderNum LIKE ?", P + "%");
-        jdbc.update("DELETE FROM FNC_CostAccountHeader WHERE BillNo LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductLine WHERE LineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemSkc WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM VD_Vendor WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM SYS_Config WHERE ParaCode = 'PO_PRODUCT_COM' AND Remark LIKE ?", P + "%");
+        fixture.deleteOrderAllotByOrderPrefix(P + "%");
+        fixture.deleteCostAccountHeaderByBillPrefix(P + "%");
+        fixture.deleteProductLineByLinePrefix(P + "%");
+        fixture.deleteProductHeaderByHeadPrefix(P + "%");
+        fixture.deleteItemSkcByIdPrefix(P + "%");
+        fixture.deleteColorByIdPrefix(P + "%");
+        fixture.deleteVendorByIdPrefix(P + "%");
+        fixture.deletePriceTimesConfig(P + "%");
     }
 
     private Object v(Map<String, Object> row, String key) {
@@ -62,51 +64,31 @@ class PoContractPrintE2ETest {
     private String buildOrder(String skcCode, String colorId, Double newCost, double qtyM, double qtyL) {
         String orderNum = P + UUID.randomUUID().toString().substring(0, 8);
         String headId = uid();
-        jdbc.update("""
-                INSERT INTO PO_ProductHeader (HeadId, OrderNum, OrderStatus, AuditStatus, OrderCategory, CreateDate)
-                VALUES (?, ?, 1, 3, '首单', NOW())
-                """, headId, orderNum);
+        fixture.insertProductHeader(headId, orderNum);
         String skcId = uid();
-        jdbc.update("""
-                INSERT INTO DS_ItemSkc (Id, ItemSkc, ItemSpu, ColorId, CreateDate)
-                VALUES (?, ?, ?, ?, NOW())
-                """, skcId, skcCode, skcCode, colorId);
-        jdbc.update("""
-                INSERT INTO PO_ProductLine (LineId, HeadId, ItemSkcId, PoStatus, Qty_M, Qty_L, Qty_Total, ReqStorageDate)
-                VALUES (?, ?, ?, '正常', ?, ?, ?, NOW())
-                """, uid(), headId, skcId, qtyM, qtyL, qtyM + qtyL);
+        fixture.insertItemSkc(skcId, skcCode, colorId);
+        fixture.insertProductLine(uid(), headId, skcId, qtyM, qtyL, qtyM + qtyL);
         if (newCost != null) {
-            jdbc.update("""
-                    INSERT INTO FNC_CostAccountHeader (HeadId, BillNo, SkcCode, NewCost, IsContainTax, CreateDate)
-                    VALUES (?, ?, ?, ?, 1, NOW())
-                    """, uid(), orderNum, skcCode, newCost);
+            fixture.insertCostAccountHeader(uid(), orderNum, skcCode, newCost);
         }
         String vdId = uid();
-        jdbc.update("""
-                INSERT INTO VD_Vendor (Id, VdName, FncVdName, VdShortName, Addr, IsEnabled, CreateDate)
-                VALUES (?, ?, ?, ?, ?, 1, NOW())
-                """, vdId, P + "乙方名称", P + "乙方财务名", P + "乙方简称", P + "乙方地址");
-        jdbc.update("""
-                INSERT INTO PDC_OrderAllot (Id, OrderNum, VdId, AuditStatus, VdConfirmDateFirst, CreateDate)
-                VALUES (?, ?, ?, 3, NOW(), NOW())
-                """, uid(), orderNum, vdId);
+        fixture.insertVendorForContract(vdId, P + "乙方名称", P + "乙方财务名", P + "乙方简称", P + "乙方地址");
+        fixture.insertOrderAllot(uid(), orderNum, vdId);
         return orderNum;
     }
 
     @Test
     @DisplayName("按制单号打印：甲乙方回填、单价=成本×倍数、合计一致")
     void contractByOrderNum() {
-        jdbc.update("INSERT INTO SYS_Config (ParaCode, ParaValue2, Remark) VALUES ('PO_PRODUCT_COM', '1.5', ?)",
-                P + "测试倍数");
+        fixture.insertPriceTimesConfig(P + "测试倍数");
         String color = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code) VALUES (?, ?, ?)", color, P + "黑色", P + "BK");
+        fixture.insertColor(color, P + "黑色", P + "BK");
         String orderNum = buildOrder(P + "SPU001", color, 10.0, 30, 20);
 
         var data = controller.contractPrintData(orderNum, null).getData();
         assertEquals(orderNum, v(data, "orderNum"));
         assertEquals("广州市云格电子商务有限公司", v((Map<String, Object>) v(data, "partyA"), "printName"));
-        assertEquals(P + "乙方财务名", v((Map<String, Object>) v(data, "partyB"), "_vdName"),
-                "乙方名称应优先 FncVdName");
+        assertEquals(P + "乙方财务名", v((Map<String, Object>) v(data, "partyB"), "_vdName"), "乙方名称应优先 FncVdName");
 
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> lines = (List<Map<String, Object>>) v(data, "lines");
@@ -125,7 +107,7 @@ class PoContractPrintE2ETest {
     @DisplayName("按款号反查制单；无倍数配置时按 1 计算")
     void contractBySkcAndDefaultTimes() {
         String color = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code) VALUES (?, ?, ?)", color, P + "白色", P + "WH");
+        fixture.insertColor(color, P + "白色", P + "WH");
         String orderNum = buildOrder(P + "SPU002", color, 20.0, 1, 1);
 
         var data = controller.contractPrintData(null, P + "SPU002").getData();
@@ -142,17 +124,11 @@ class PoContractPrintE2ETest {
         assertThrows(BizException.class, () -> controller.contractPrintData(null, null));
 
         String color = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code) VALUES (?, ?, ?)", color, P + "红色", P + "RD");
+        fixture.insertColor(color, P + "红色", P + "RD");
         String orderNum = P + "NO-VENDOR";
         String headId = uid();
-        jdbc.update("""
-                INSERT INTO PO_ProductHeader (HeadId, OrderNum, OrderStatus, AuditStatus, CreateDate)
-                VALUES (?, ?, 1, 3, NOW())
-                """, headId, orderNum);
-        jdbc.update("""
-                INSERT INTO PO_ProductLine (LineId, HeadId, PoStatus, Qty_Total, ReqStorageDate)
-                VALUES (?, ?, '正常', 5, NOW())
-                """, uid(), headId);
+        fixture.insertProductHeaderNoCategory(headId, orderNum);
+        fixture.insertProductLineNoSkc(uid(), headId);
 
         BizException ex = assertThrows(BizException.class, () -> controller.contractPrintData(orderNum, null));
         assertTrue(ex.getMessage().contains("供应商"));

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.SamplePattern;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SamplePatternService extends IService<SamplePattern> {
-}
+public interface SamplePatternService extends IService<SamplePattern> {}

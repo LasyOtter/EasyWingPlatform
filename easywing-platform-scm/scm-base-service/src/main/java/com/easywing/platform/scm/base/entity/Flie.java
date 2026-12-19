@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * Flie 实体
  * <p>
@@ -67,6 +66,4 @@ public class Flie extends ScmBaseEntity {
      */
     @TableField("IsDeleted")
     private Boolean isDeleted;
-
 }
-

@@ -1,8 +1,7 @@
 package com.easywing.platform.scm.item.dto;
 
-import lombok.Data;
-
 import java.util.List;
+import lombok.Data;
 
 /**
  * 批量导入结果
@@ -37,6 +36,5 @@ public class ImportResult {
     /**
      * 单行导入错误
      */
-    public record ImportError(int row, String message) {
-    }
+    public record ImportError(int row, String message) {}
 }

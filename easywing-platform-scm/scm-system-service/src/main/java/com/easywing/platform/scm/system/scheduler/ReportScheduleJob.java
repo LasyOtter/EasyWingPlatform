@@ -24,7 +24,8 @@ public class ReportScheduleJob {
         this.reportCenterService = reportCenterService;
     }
 
-    @Scheduled(fixedDelayString = "${scm.report.schedule-scan-ms:60000}",
+    @Scheduled(
+            fixedDelayString = "${scm.report.schedule-scan-ms:60000}",
             initialDelayString = "${scm.report.schedule-initial-delay-ms:30000}")
     public void scan() {
         try {

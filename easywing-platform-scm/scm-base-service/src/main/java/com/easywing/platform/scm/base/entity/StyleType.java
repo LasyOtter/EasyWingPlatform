@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 款式类型 实体
  * <p>
@@ -151,6 +150,4 @@ public class StyleType extends ScmBaseEntity {
      */
     @TableField("DefDsSleeveLength")
     private String defDsSleeveLength;
-
 }
-

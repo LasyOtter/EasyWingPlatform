@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface ItemProcCostLineMapper extends BaseMapper<ItemProcCostLine> {
-}
+public interface ItemProcCostLineMapper extends BaseMapper<ItemProcCostLine> {}

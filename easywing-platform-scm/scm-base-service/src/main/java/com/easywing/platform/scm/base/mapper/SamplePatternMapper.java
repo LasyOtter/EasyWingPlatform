@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface SamplePatternMapper extends BaseMapper<SamplePattern> {
-}
+public interface SamplePatternMapper extends BaseMapper<SamplePattern> {}

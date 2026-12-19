@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemBomHeaderServiceImpl extends ServiceImpl<ItemBomHeaderMapper, ItemBomHeader> implements ItemBomHeaderService {
-}
+public class ItemBomHeaderServiceImpl extends ServiceImpl<ItemBomHeaderMapper, ItemBomHeader>
+        implements ItemBomHeaderService {}

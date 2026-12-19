@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemBomLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemBomLineService extends IService<ItemBomLine> {
-}
+public interface ItemBomLineService extends IService<ItemBomLine> {}

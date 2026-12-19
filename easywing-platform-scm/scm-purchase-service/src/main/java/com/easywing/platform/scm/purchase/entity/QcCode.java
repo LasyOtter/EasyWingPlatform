@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * QcCode 实体
  * <p>
@@ -43,6 +42,4 @@ public class QcCode extends ScmBaseEntity {
      */
     @TableField("QcCode")
     private String qcCode;
-
 }
-

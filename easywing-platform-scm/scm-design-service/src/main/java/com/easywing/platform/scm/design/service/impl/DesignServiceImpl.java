@@ -14,11 +14,10 @@ import com.easywing.platform.scm.design.service.DesignService;
 import com.easywing.platform.scm.design.service.DesignVersionService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 设计管理 服务实现
@@ -39,9 +38,8 @@ public class DesignServiceImpl extends ServiceImpl<DesignMapper, Design> impleme
     private final DevBomHeaderMapper devBomHeaderMapper;
     private final ObjectMapper objectMapper;
 
-    public DesignServiceImpl(DesignVersionService versionService,
-                             DevBomHeaderMapper devBomHeaderMapper,
-                             ObjectMapper objectMapper) {
+    public DesignServiceImpl(
+            DesignVersionService versionService, DevBomHeaderMapper devBomHeaderMapper, ObjectMapper objectMapper) {
         this.versionService = versionService;
         this.devBomHeaderMapper = devBomHeaderMapper;
         this.objectMapper = objectMapper;
@@ -151,13 +149,13 @@ public class DesignServiceImpl extends ServiceImpl<DesignMapper, Design> impleme
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "已归档设计不可删除");
         }
         // 删除保护：存在关联 BOM(DS_DevBomHeader.DsId)时禁止删除
-        if (devBomHeaderMapper.selectCount(new LambdaQueryWrapper<DevBomHeader>()
-                .eq(DevBomHeader::getDsId, old.getId())) > 0) {
+        if (devBomHeaderMapper.selectCount(
+                        new LambdaQueryWrapper<DevBomHeader>().eq(DevBomHeader::getDsId, old.getId()))
+                > 0) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "存在关联开发BOM，禁止删除设计档案");
         }
         // 级联清理版本记录
-        versionService.remove(new LambdaQueryWrapper<DesignVersion>()
-                .eq(DesignVersion::getDsId, old.getId()));
+        versionService.remove(new LambdaQueryWrapper<DesignVersion>().eq(DesignVersion::getDsId, old.getId()));
         return super.removeById(id);
     }
 
@@ -229,7 +227,8 @@ public class DesignServiceImpl extends ServiceImpl<DesignMapper, Design> impleme
         }
         // 上一版本失效，新版本成为当前生效版本
         DesignVersion current = versionService.getCurrent(id);
-        versionService.lambdaUpdate()
+        versionService
+                .lambdaUpdate()
                 .eq(DesignVersion::getDsId, id)
                 .eq(DesignVersion::getIsCurrent, true)
                 .set(DesignVersion::getIsCurrent, false)
@@ -277,11 +276,13 @@ public class DesignServiceImpl extends ServiceImpl<DesignMapper, Design> impleme
         // restore
         restored.setId(id);
         super.updateById(restored);
-        versionService.lambdaUpdate()
+        versionService
+                .lambdaUpdate()
                 .eq(DesignVersion::getDsId, id)
                 .set(DesignVersion::getIsCurrent, false)
                 .update();
-        versionService.lambdaUpdate()
+        versionService
+                .lambdaUpdate()
                 .eq(DesignVersion::getId, versionId)
                 .set(DesignVersion::getIsCurrent, true)
                 .update();

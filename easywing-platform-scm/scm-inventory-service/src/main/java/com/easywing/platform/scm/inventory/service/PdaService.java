@@ -42,8 +42,14 @@ public interface PdaService {
      * @param orderNum            单号/来源（可选，盘点头部单号）
      * @param user                操作人（可选）
      */
-    Map<String, Object> submit(String type, String mtrCodeId, Double qty, String warehouseLocationId,
-                               String lotNumber, String orderNum, String user);
+    Map<String, Object> submit(
+            String type,
+            String mtrCodeId,
+            Double qty,
+            String warehouseLocationId,
+            String lotNumber,
+            String orderNum,
+            String user);
 
     /**
      * 幂等提交（断网重传去重）。
@@ -52,8 +58,15 @@ public interface PdaService {
      *
      * @param requestId 客户端生成的唯一请求号（重传必须保持一致）
      */
-    Map<String, Object> submitOnce(String requestId, String type, String mtrCodeId, Double qty,
-                                   String warehouseLocationId, String lotNumber, String orderNum, String user);
+    Map<String, Object> submitOnce(
+            String requestId,
+            String type,
+            String mtrCodeId,
+            Double qty,
+            String warehouseLocationId,
+            String lotNumber,
+            String orderNum,
+            String user);
 
     /**
      * 批量提交（离线队列一次性重传）。逐条走 {@link #submitOnce}，单条失败不影响其余。

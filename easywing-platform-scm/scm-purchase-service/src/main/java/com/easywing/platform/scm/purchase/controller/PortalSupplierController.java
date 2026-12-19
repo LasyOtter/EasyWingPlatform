@@ -8,13 +8,12 @@ import com.easywing.platform.scm.purchase.entity.Vendor;
 import com.easywing.platform.scm.purchase.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 供应商协同门户 控制器（Task 82）
@@ -62,13 +61,11 @@ public class PortalSupplierController {
         }
         Result<Object> remote = vendorMaterialClient.list(id);
         if (!remote.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "供应商物料查询失败: " + remote.getMessage());
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "供应商物料查询失败: " + remote.getMessage());
         }
         if (remote.getData() instanceof List<?> list) {
             return Result.ok(list.stream()
-                    .filter(o -> o instanceof Map<?, ?> m
-                            && (id.equals(m.get("vdId")) || id.equals(m.get("vendorId"))))
+                    .filter(o -> o instanceof Map<?, ?> m && (id.equals(m.get("vdId")) || id.equals(m.get("vendorId"))))
                     .map(o -> (Object) o)
                     .toList());
         }

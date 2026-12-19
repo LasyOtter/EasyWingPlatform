@@ -1,5 +1,11 @@
 package com.easywing.platform.scm.system;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.system.controller.DbController;
 import com.easywing.platform.scm.system.controller.HelpDocController;
@@ -7,24 +13,17 @@ import com.easywing.platform.scm.system.controller.MenuVisitLogController;
 import com.easywing.platform.scm.system.controller.PageMenuController;
 import com.easywing.platform.scm.system.entity.HelpDoc;
 import com.easywing.platform.scm.system.entity.PageMenu;
+import com.easywing.platform.scm.system.mapper.SystemTestFixtureMapper;
 import com.easywing.platform.scm.system.service.HelpDocService;
 import com.easywing.platform.scm.system.service.PageMenuService;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 系统设置域 端到端测试
@@ -42,25 +41,31 @@ class SystemAdminE2ETest {
 
     @Autowired
     private DbController dbController;
+
     @Autowired
     private MenuVisitLogController menuVisitLogController;
+
     @Autowired
     private HelpDocController helpDocController;
+
     @Autowired
     private PageMenuController pageMenuController;
+
     @Autowired
     private HelpDocService helpDocService;
+
     @Autowired
     private PageMenuService pageMenuService;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private SystemTestFixtureMapper fixture;
 
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM SYS_HelpDoc WHERE DocTitle LIKE ?", P + "%");
-        jdbc.update("DELETE FROM SYS_MenuVisitLog WHERE MenuName LIKE ?", P + "%");
-        jdbc.update("DELETE FROM SYS_PageMenu WHERE Name LIKE ?", P + "%");
+        fixture.deleteHelpDocsByPrefix(P);
+        fixture.deleteMenuVisitLogsByPrefix(P);
+        fixture.deletePageMenusByPrefix(P);
     }
 
     // ==================== 数据库表浏览 ====================
@@ -70,7 +75,8 @@ class SystemAdminE2ETest {
     void listTables() {
         List<Map<String, Object>> tables = dbController.tables(null).getData();
         assertFalse(tables.isEmpty());
-        assertTrue(tables.stream().anyMatch(m -> "BASE_Color".equalsIgnoreCase(String.valueOf(m.get("tbName")))),
+        assertTrue(
+                tables.stream().anyMatch(m -> "BASE_Color".equalsIgnoreCase(String.valueOf(m.get("tbName")))),
                 "应包含 BASE_Color 表");
     }
 
@@ -105,24 +111,21 @@ class SystemAdminE2ETest {
     @DisplayName("菜单访问汇总：整体与按菜单分组")
     void menuVisitSummary() {
         for (int i = 0; i < 3; i++) {
-            jdbc.update("""
-                    INSERT INTO SYS_MenuVisitLog (MenuId, MenuName, UserId, UserName, CreatedOn)
-                    VALUES (900, ?, 1, 'u1', NOW())
-                    """, P + "菜单A");
+            fixture.insertMenuVisitLog(900, P + "菜单A", 1, "u1");
         }
-        jdbc.update("""
-                INSERT INTO SYS_MenuVisitLog (MenuId, MenuName, UserId, UserName, CreatedOn)
-                VALUES (901, ?, 2, 'u2', NOW())
-                """, P + "菜单B");
+        fixture.insertMenuVisitLog(901, P + "菜单B", 2, "u2");
 
-        List<Map<String, Object>> all = menuVisitLogController.summary(null, null, null).getData();
+        List<Map<String, Object>> all =
+                menuVisitLogController.summary(null, null, null).getData();
         assertFalse(all.isEmpty());
         Number recCount = (Number) all.get(0).get("recCount");
         assertTrue(recCount.longValue() >= 4);
 
-        List<Map<String, Object>> byMenu = menuVisitLogController.summary("menu", null, null).getData();
+        List<Map<String, Object>> byMenu =
+                menuVisitLogController.summary("menu", null, null).getData();
         assertFalse(byMenu.isEmpty());
-        assertTrue(byMenu.stream().anyMatch(m -> String.valueOf(m.get("menuName")).contains(P + "菜单A")));
+        assertTrue(
+                byMenu.stream().anyMatch(m -> String.valueOf(m.get("menuName")).contains(P + "菜单A")));
     }
 
     // ==================== 帮助文档 ====================
@@ -195,7 +198,6 @@ class SystemAdminE2ETest {
         assertNotNull(r.get("updated"));
 
         PageMenu savedChild = pageMenuService.getById(child.getId());
-        assertEquals(P + "一级/" + P + "二级", savedChild.getQueryKeyword(),
-                "子菜单搜索名应为「一级/二级」全路径");
+        assertEquals(P + "一级/" + P + "二级", savedChild.getQueryKeyword(), "子菜单搜索名应为「一级/二级」全路径");
     }
 }

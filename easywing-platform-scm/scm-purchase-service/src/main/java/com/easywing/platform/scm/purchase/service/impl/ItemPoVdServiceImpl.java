@@ -17,9 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemPoVdServiceImpl
-        extends ServiceImpl<ItemPoVdMapper, ItemPoVd>
-        implements ItemPoVdService {
+public class ItemPoVdServiceImpl extends ServiceImpl<ItemPoVdMapper, ItemPoVd> implements ItemPoVdService {
 
     @Override
     public boolean save(ItemPoVd entity) {

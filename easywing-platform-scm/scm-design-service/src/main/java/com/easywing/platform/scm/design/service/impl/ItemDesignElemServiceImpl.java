@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemDesignElemServiceImpl
-        extends ServiceImpl<ItemDesignElemMapper, ItemDesignElem>
+public class ItemDesignElemServiceImpl extends ServiceImpl<ItemDesignElemMapper, ItemDesignElem>
         implements ItemDesignElemService {
 
     @Override

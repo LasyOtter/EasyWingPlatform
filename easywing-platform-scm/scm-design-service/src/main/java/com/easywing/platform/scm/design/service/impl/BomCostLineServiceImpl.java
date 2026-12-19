@@ -19,14 +19,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BomCostLineServiceImpl
-        extends ServiceImpl<BomCostLineMapper, BomCostLine>
-        implements BomCostLineService {
+public class BomCostLineServiceImpl extends ServiceImpl<BomCostLineMapper, BomCostLine> implements BomCostLineService {
 
     @Override
     public boolean save(BomCostLine entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
         if (entity.getUseNum() != null && entity.getUseNum() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "useNum不可为负");
         if (entity.getLevel1() != null && entity.getLevel1() < 0)

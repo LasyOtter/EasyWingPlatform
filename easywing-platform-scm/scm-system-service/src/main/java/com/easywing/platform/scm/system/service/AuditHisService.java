@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.AuditHis;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AuditHisService extends IService<AuditHis> {
-}
+public interface AuditHisService extends IService<AuditHis> {}

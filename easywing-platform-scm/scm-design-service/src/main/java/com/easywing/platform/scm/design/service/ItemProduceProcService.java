@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemProduceProc;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemProduceProcService extends IService<ItemProduceProc> {
-}
+public interface ItemProduceProcService extends IService<ItemProduceProc> {}

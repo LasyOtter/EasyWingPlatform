@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.VdMaterielCross;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface VdMaterielCrossService extends IService<VdMaterielCross> {
-}
+public interface VdMaterielCrossService extends IService<VdMaterielCross> {}

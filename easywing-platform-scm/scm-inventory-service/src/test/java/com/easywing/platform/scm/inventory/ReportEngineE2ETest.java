@@ -1,27 +1,26 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.inventory.entity.RptDefinition;
+import com.easywing.platform.scm.inventory.mapper.InventoryTestFixtureMapper;
 import com.easywing.platform.scm.inventory.mapper.RptDefinitionMapper;
 import com.easywing.platform.scm.inventory.service.ReportEngineService;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 通用报表引擎 端到端测试
@@ -40,10 +39,12 @@ class ReportEngineE2ETest {
 
     @Autowired
     private ReportEngineService engine;
+
     @Autowired
     private RptDefinitionMapper definitionMapper;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private InventoryTestFixtureMapper fixture;
 
     @BeforeEach
     @AfterEach
@@ -51,33 +52,36 @@ class ReportEngineE2ETest {
         // 只清理本测试造的定义（DefCode 以 rpte- 开头），
         // 绝不 delete(null)——否则会清空 rpt-definitions*.sql 导入的业务报表定义，
         // 导致 RptDefinitionsE2ETest 在同批运行时找不到报表。
-        definitionMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.easywing.platform.scm.inventory.entity.RptDefinition>()
+        definitionMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<
+                        com.easywing.platform.scm.inventory.entity.RptDefinition>()
                 .likeRight(com.easywing.platform.scm.inventory.entity.RptDefinition::getDefCode, P));
-        jdbc.update("DELETE FROM BASE_Color WHERE Code LIKE ?", P + "%");
+        fixture.deleteColorsByPrefix(P);
     }
 
     /** 造一个以 BASE_Color 为数据源的报表定义 */
     private void defineReport(String code) {
-        jdbc.update("DELETE FROM BASE_Color WHERE Code LIKE ?", P + "%");
+        fixture.deleteColorsByPrefix(P);
         for (int i = 1; i <= 5; i++) {
-            jdbc.update("INSERT INTO BASE_Color (Id, Name, Code, IsEnabled) VALUES (?, ?, ?, 1)",
-                    P + "c" + i, "颜色" + i, P + "code" + i);
+            fixture.insertColor(P + "c" + i, "颜色" + i, P + "code" + i);
         }
         RptDefinition d = new RptDefinition();
         d.setDefCode(code);
         d.setDefName("颜色清单测试报表");
         d.setDomainCode("test");
-        d.setSqlText("""
+        d.setSqlText(
+                """
                 SELECT c.Id AS colorId, c.Name AS colorName, c.Code AS colorCode
                 FROM BASE_Color c
                 WHERE c.Code LIKE :keyword
                   AND (:onlyEnabled IS NULL OR c.IsEnabled = :onlyEnabled)
                 """);
-        d.setParamSchema("""
+        d.setParamSchema(
+                """
                 [{"name":"keyword","label":"编码关键字","type":"text","required":true},
                  {"name":"onlyEnabled","label":"仅启用","type":"number","required":false}]
                 """);
-        d.setColumnSchema("""
+        d.setColumnSchema(
+                """
                 [{"prop":"colorId","label":"颜色ID"},
                  {"prop":"colorName","label":"颜色名称","summable":false},
                  {"prop":"colorCode","label":"编码"}]
@@ -116,8 +120,8 @@ class ReportEngineE2ETest {
     @DisplayName("未传必填参数 → 拒绝")
     void rejectMissingRequired() {
         defineReport(P + "r3");
-        BizException ex = assertThrows(BizException.class,
-                () -> engine.query(P + "r3", new HashMap<>(), 1, 20, null, null));
+        BizException ex =
+                assertThrows(BizException.class, () -> engine.query(P + "r3", new HashMap<>(), 1, 20, null, null));
         assertTrue(ex.getMessage().contains("查询条件必填"), ex.getMessage());
     }
 
@@ -127,8 +131,7 @@ class ReportEngineE2ETest {
         defineReport(P + "r4");
         Map<String, Object> p = new HashMap<>();
         p.put("keyword", "   ");
-        BizException ex = assertThrows(BizException.class,
-                () -> engine.query(P + "r4", p, 1, 20, null, null));
+        BizException ex = assertThrows(BizException.class, () -> engine.query(P + "r4", p, 1, 20, null, null));
         assertTrue(ex.getMessage().contains("查询条件必填"), ex.getMessage());
     }
 
@@ -153,8 +156,7 @@ class ReportEngineE2ETest {
         assertNotNull(asc.get("records"));
 
         // 注入尝试：非法排序字段应被忽略，而不是拼进 SQL
-        Map<String, Object> inj = engine.query(P + "r6", p, 1, 5,
-                "colorCode; DROP TABLE BASE_Color --", "asc");
+        Map<String, Object> inj = engine.query(P + "r6", p, 1, 5, "colorCode; DROP TABLE BASE_Color --", "asc");
         assertEquals(5, ((Number) inj.get("total")).intValue(), "注入排序应被忽略");
     }
 
@@ -167,7 +169,7 @@ class ReportEngineE2ETest {
         Map<String, Object> r = engine.query(P + "r7", p, 1, 20, null, null);
         assertEquals(0, ((Number) r.get("total")).intValue(), "注入串应作为字面值匹配不到数据");
         // 表仍在
-        Integer still = jdbc.queryForObject("SELECT COUNT(*) FROM BASE_Color", Integer.class);
+        long still = fixture.countAllColors();
         assertNotNull(still);
     }
 
@@ -175,20 +177,22 @@ class ReportEngineE2ETest {
     @DisplayName("停用报表不可查询")
     void disabledReportRejected() {
         defineReport(P + "r8");
-        definitionMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<RptDefinition>()
-                .eq(RptDefinition::getDefCode, P + "r8").set(RptDefinition::getEnabled, false));
+        definitionMapper.update(
+                null,
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<RptDefinition>()
+                        .eq(RptDefinition::getDefCode, P + "r8")
+                        .set(RptDefinition::getEnabled, false));
         Map<String, Object> p = new HashMap<>();
         p.put("keyword", P + "%");
-        BizException ex = assertThrows(BizException.class,
-                () -> engine.query(P + "r8", p, 1, 20, null, null));
+        BizException ex = assertThrows(BizException.class, () -> engine.query(P + "r8", p, 1, 20, null, null));
         assertTrue(ex.getMessage().contains("报表已停用"), ex.getMessage());
     }
 
     @Test
     @DisplayName("不存在的报表 → 404")
     void unknownReport() {
-        BizException ex = assertThrows(BizException.class,
-                () -> engine.query(P + "nope", new HashMap<>(), 1, 20, null, null));
+        BizException ex =
+                assertThrows(BizException.class, () -> engine.query(P + "nope", new HashMap<>(), 1, 20, null, null));
         assertTrue(ex.getMessage().contains("报表不存在"), ex.getMessage());
     }
 
@@ -206,7 +210,9 @@ class ReportEngineE2ETest {
         assertEquals((byte) 0xBF, csv[2]);
 
         String text = new String(csv, 3, csv.length - 3, StandardCharsets.UTF_8);
-        assertTrue(text.startsWith("颜色ID,颜色名称,编码"), "表头应使用中文 label，实际: " + text.lines().findFirst().orElse(""));
+        assertTrue(
+                text.startsWith("颜色ID,颜色名称,编码"),
+                "表头应使用中文 label，实际: " + text.lines().findFirst().orElse(""));
         assertEquals(6, text.lines().count(), "1 行表头 + 5 行数据");
     }
 
@@ -214,12 +220,14 @@ class ReportEngineE2ETest {
     @DisplayName("不支持导出的报表 → 拒绝")
     void exportDisabled() {
         defineReport(P + "r10");
-        definitionMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<RptDefinition>()
-                .eq(RptDefinition::getDefCode, P + "r10").set(RptDefinition::getSupportExport, false));
+        definitionMapper.update(
+                null,
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<RptDefinition>()
+                        .eq(RptDefinition::getDefCode, P + "r10")
+                        .set(RptDefinition::getSupportExport, false));
         Map<String, Object> p = new HashMap<>();
         p.put("keyword", P + "%");
-        BizException ex = assertThrows(BizException.class,
-                () -> engine.exportCsv(P + "r10", p, 100));
+        BizException ex = assertThrows(BizException.class, () -> engine.exportCsv(P + "r10", p, 100));
         assertTrue(ex.getMessage().contains("不支持导出"), ex.getMessage());
     }
 

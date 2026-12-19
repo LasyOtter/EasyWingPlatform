@@ -32,12 +32,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class QualityCheckController {
 
     private final QualityCheckService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper;
 
-    public QualityCheckController(QualityCheckService service,
-                                  org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public QualityCheckController(
+            QualityCheckService service,
+            com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
@@ -70,17 +71,7 @@ public class QualityCheckController {
         if (head == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "质检单不存在: " + id);
         }
-        java.util.List<java.util.Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT i.CheckItem AS checkItem, i.CheckMethod AS checkMethod,
-                       i.CheckStandard AS checkStandard, i.CheckCategory AS checkCategory,
-                       i.RankNo AS rankNo,
-                       r.CheckVaule AS checkValue, r.CheckResult AS checkResult,
-                       r.Remark AS remark, r.CreateBy AS createBy, r.CreateDate AS createDate
-                  FROM MTR_QualityCheckItemResult r
-                  LEFT JOIN MTR_QualityCheckItem i ON i.Id = r.QualityCheckItemId
-                 WHERE r.QualityCheckId = ?
-                 ORDER BY i.RankNo, r.CreateDate
-                """, id);
+        java.util.List<java.util.Map<String, Object>> rows = lookupMapper.selectQualityCheckPrintRows(id);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("head", head);
         out.put("rows", rows);

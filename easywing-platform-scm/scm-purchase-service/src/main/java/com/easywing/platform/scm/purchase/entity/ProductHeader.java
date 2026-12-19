@@ -1,15 +1,14 @@
 package com.easywing.platform.scm.purchase.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * 采购订单 实体
@@ -291,5 +290,7 @@ public class ProductHeader implements Serializable {
     @TableField("OrganizationId")
     private Integer organizationId;
 
+    /** 审核状态（原系统 PO_ProductHeader.AuditStatus，3=已审） */
+    @TableField("AuditStatus")
+    private Integer auditStatus;
 }
-

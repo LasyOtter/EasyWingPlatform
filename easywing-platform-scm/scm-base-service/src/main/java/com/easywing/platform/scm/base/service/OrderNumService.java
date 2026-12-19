@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.OrderNum;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OrderNumService extends IService<OrderNum> {
-}
+public interface OrderNumService extends IService<OrderNum> {}

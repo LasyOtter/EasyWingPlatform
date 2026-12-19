@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * BaseIngredients 实体
  * <p>
@@ -85,6 +84,4 @@ public class BaseIngredients extends ScmBaseEntity {
      */
     @TableField("ReducingInch")
     private Double reducingInch;
-
 }
-

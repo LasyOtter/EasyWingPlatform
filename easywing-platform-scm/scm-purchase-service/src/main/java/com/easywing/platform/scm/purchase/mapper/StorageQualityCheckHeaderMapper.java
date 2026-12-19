@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface StorageQualityCheckHeaderMapper extends BaseMapper<StorageQualityCheckHeader> {
-}
+public interface StorageQualityCheckHeaderMapper extends BaseMapper<StorageQualityCheckHeader> {}

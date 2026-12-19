@@ -1,23 +1,21 @@
 package com.easywing.platform.scm.base;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.base.controller.ComReqFieldCrossController;
+import com.easywing.platform.scm.base.mapper.BaseTestDataMapper;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 设计属性必填配置 端到端测试（移植自原 `DS/DesignReqController`）
@@ -36,8 +34,9 @@ class DesignReqConfigE2ETest {
 
     @Autowired
     private ComReqFieldCrossController controller;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private BaseTestDataMapper testData;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -46,30 +45,25 @@ class DesignReqConfigE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM BASE_ComReqFieldCross WHERE SourceId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_ComReqField WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_StyleType WHERE Id LIKE ?", P + "%");
+        testData.deleteCrossByPrefix(P);
+        testData.deleteFieldByPrefix(P);
+        testData.deleteStyleTypeByPrefix(P);
     }
 
     private String styleType() {
         String id = uid();
-        jdbc.update("INSERT INTO BASE_StyleType (Id, Name) VALUES (?, ?)", id, "品类" + id.substring(4, 8));
+        testData.insertStyleType(id, "品类" + id.substring(4, 8));
         return id;
     }
 
     private String reqField(int rank) {
         String id = uid();
-        jdbc.update("""
-                INSERT INTO BASE_ComReqField (Id, FieldName, FieldDesc, RankNo)
-                VALUES (?, ?, ?, ?)
-                """, id, "field" + rank, "字段" + rank, rank);
+        testData.insertComReqField(id, "field" + rank, "字段" + rank, rank);
         return id;
     }
 
     private long crossCount(String styleTypeId) {
-        Long n = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM BASE_ComReqFieldCross WHERE SourceId = ?", Long.class, styleTypeId);
-        return n == null ? 0 : n;
+        return testData.selectCrossFieldIds(styleTypeId).size();
     }
 
     @Test
@@ -88,8 +82,7 @@ class DesignReqConfigE2ETest {
 
         List<Map<String, Object>> rows = controller.reqFields(st).getData();
         assertEquals(2, rows.size(), "应列出全部必填字段");
-        assertTrue(rows.stream().allMatch(r -> "false".equals(String.valueOf(r.get("isCheck")))),
-                "初始均未勾选");
+        assertTrue(rows.stream().allMatch(r -> "false".equals(String.valueOf(r.get("isCheck")))), "初始均未勾选");
     }
 
     @Test
@@ -103,7 +96,9 @@ class DesignReqConfigE2ETest {
 
         List<Map<String, Object>> rows = controller.reqFields(st).getData();
         Map<String, Object> hit = rows.stream()
-                .filter(r -> f1.equals(String.valueOf(r.get("id")))).findFirst().orElseThrow();
+                .filter(r -> f1.equals(String.valueOf(r.get("id"))))
+                .findFirst()
+                .orElseThrow();
         assertEquals("true", String.valueOf(hit.get("isCheck")), "已勾选字段应为 true");
         assertEquals(1, crossCount(st), "交叉表应只有 1 条");
     }
@@ -122,8 +117,7 @@ class DesignReqConfigE2ETest {
         controller.saveReqFields(Map.of("styleTypeId", st, "reqFieldIds", List.of(f2)));
         assertEquals(1, crossCount(st), "旧勾选应被清空，只剩 1 条");
 
-        List<String> kept = jdbc.queryForList(
-                "SELECT ReqFieldId FROM BASE_ComReqFieldCross WHERE SourceId = ?", String.class, st);
+        List<String> kept = testData.selectCrossFieldIds(st);
         assertEquals(f2, kept.get(0), "应保留 f2");
     }
 
@@ -153,7 +147,8 @@ class DesignReqConfigE2ETest {
     @Test
     @DisplayName("品类不存在 → 拒绝")
     void rejectUnknownStyleType() {
-        BizException ex = assertThrows(BizException.class,
+        BizException ex = assertThrows(
+                BizException.class,
                 () -> controller.saveReqFields(Map.of("styleTypeId", uid(), "reqFieldIds", List.of())));
         assertTrue(ex.getMessage().contains("品类不存在"), ex.getMessage());
     }
@@ -162,7 +157,8 @@ class DesignReqConfigE2ETest {
     @DisplayName("必填字段不存在 → 拒绝，且不残留脏数据")
     void rejectUnknownField() {
         String st = styleType();
-        BizException ex = assertThrows(BizException.class,
+        BizException ex = assertThrows(
+                BizException.class,
                 () -> controller.saveReqFields(Map.of("styleTypeId", st, "reqFieldIds", List.of(uid()))));
         assertTrue(ex.getMessage().contains("必填字段不存在"), ex.getMessage());
     }
@@ -170,8 +166,8 @@ class DesignReqConfigE2ETest {
     @Test
     @DisplayName("未传品类ID → 拒绝")
     void rejectMissingStyleType() {
-        BizException ex = assertThrows(BizException.class,
-                () -> controller.saveReqFields(Map.of("reqFieldIds", List.of())));
+        BizException ex =
+                assertThrows(BizException.class, () -> controller.saveReqFields(Map.of("reqFieldIds", List.of())));
         assertTrue(ex.getMessage().contains("品类(StyleTypeId)必填"), ex.getMessage());
     }
 }

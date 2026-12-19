@@ -8,6 +8,8 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.purchase.entity.StorageQualityHeader;
+import com.easywing.platform.scm.purchase.mapper.StorageQualityHeaderMapper;
+import com.easywing.platform.scm.purchase.mapper.StorageQualityLineMapper;
 import com.easywing.platform.scm.purchase.service.StorageQualityHeaderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,12 +36,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class StorageQualityHeaderController {
 
     private final StorageQualityHeaderService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final StorageQualityHeaderMapper storageQualityHeaderMapper;
+    private final StorageQualityLineMapper storageQualityLineMapper;
 
-    public StorageQualityHeaderController(StorageQualityHeaderService service,
-                                          org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public StorageQualityHeaderController(
+            StorageQualityHeaderService service,
+            StorageQualityHeaderMapper storageQualityHeaderMapper,
+            StorageQualityLineMapper storageQualityLineMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.storageQualityHeaderMapper = storageQualityHeaderMapper;
+        this.storageQualityLineMapper = storageQualityLineMapper;
     }
 
     /**
@@ -54,29 +60,10 @@ public class StorageQualityHeaderController {
         if (head == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "入库质检单不存在: " + id);
         }
-        java.util.Map<String, Object> orderInfo = jdbcTemplate.queryForList("""
-                SELECT psh.CreateDate AS createDate, psh.Remark AS remark,
-                       prh.OrderNum AS orderNum, pmh.OrderNum AS poOrderNum,
-                       v.VdShortName AS vdShortName
-                  FROM PO_StorageQualityHeader psh
-                  LEFT JOIN PO_MtrReceiveHeader prh ON prh.HeadId = psh.PoMtrReceiveId
-                  LEFT JOIN PO_MaterielHeader pmh ON pmh.HeadId = prh.PoMtrId
-                  LEFT JOIN VD_Vendor v ON v.Id = pmh.VdId
-                 WHERE psh.HeadId = ?
-                """, id).stream().findFirst().orElse(null);
-        java.util.List<java.util.Map<String, Object>> lines = jdbcTemplate.queryForList("""
-                SELECT mtr.MtrCode AS itemCode, mtr.MtrName AS itemName,
-                       mtr.MtrStandard AS mtrStandard, mtr.MtrWidth AS mtrWidth, mtr.MtrUnit AS mtrUnit,
-                       mc.ItemName AS colorName,
-                       ql.StorageQty AS storageQty, ql.UnitPrice AS unitPrice,
-                       w.WarehouseName AS warehouseName
-                  FROM PO_StorageQualityLine ql
-                  LEFT JOIN MTR_MaterielCode mc ON mc.Id = ql.MtrCodeId
-                  LEFT JOIN MTR_Materiel mtr ON mtr.Id = mc.MtrId
-                  LEFT JOIN MTR_Warehouse w ON w.Id = ql.WarehouseId
-                 WHERE ql.HeadId = ?
-                 ORDER BY mtr.MtrCode
-                """, id);
+        java.util.Map<String, Object> orderInfo = storageQualityHeaderMapper.selectPrintOrderInfo(id).stream()
+                .findFirst()
+                .orElse(null);
+        java.util.List<java.util.Map<String, Object>> lines = storageQualityLineMapper.selectPrintLines(id);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("head", head);
         out.put("orderInfo", orderInfo);

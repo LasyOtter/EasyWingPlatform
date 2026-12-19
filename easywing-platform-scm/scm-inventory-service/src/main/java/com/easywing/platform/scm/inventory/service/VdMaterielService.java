@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.VdMateriel;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface VdMaterielService extends IService<VdMateriel> {
-}
+public interface VdMaterielService extends IService<VdMateriel> {}

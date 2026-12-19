@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.HelpDocViewLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface HelpDocViewLogService extends IService<HelpDocViewLog> {
-}
+public interface HelpDocViewLogService extends IService<HelpDocViewLog> {}

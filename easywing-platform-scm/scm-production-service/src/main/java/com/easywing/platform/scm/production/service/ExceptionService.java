@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.Exception;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ExceptionService extends IService<Exception> {
-}
+public interface ExceptionService extends IService<Exception> {}

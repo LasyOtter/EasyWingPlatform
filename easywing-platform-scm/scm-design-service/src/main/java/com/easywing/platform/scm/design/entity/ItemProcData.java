@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemProcData 实体
  * <p>
@@ -65,6 +64,4 @@ public class ItemProcData extends ScmBaseEntity {
      */
     @TableField("Equipment")
     private String equipment;
-
 }
-

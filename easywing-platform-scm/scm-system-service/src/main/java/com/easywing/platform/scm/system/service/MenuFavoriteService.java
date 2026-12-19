@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.MenuFavorite;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MenuFavoriteService extends IService<MenuFavorite> {
-}
+public interface MenuFavoriteService extends IService<MenuFavorite> {}

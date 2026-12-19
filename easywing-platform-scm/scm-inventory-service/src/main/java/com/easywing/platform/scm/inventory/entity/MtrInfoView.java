@@ -2,11 +2,10 @@ package com.easywing.platform.scm.inventory.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import lombok.Data;
 
 /**
  * V_MTR_MtrInfo 物料综合信息视图（无主键，只读，Task 全局商品综合查询）

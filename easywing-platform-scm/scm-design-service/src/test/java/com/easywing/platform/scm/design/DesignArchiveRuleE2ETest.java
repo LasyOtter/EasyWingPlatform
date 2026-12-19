@@ -1,22 +1,21 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.entity.Design;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.DesignService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 设计档案必填/唯一/状态机/版本 端到端测试（对应设计档案本体页面）。
@@ -27,8 +26,11 @@ class DesignArchiveRuleE2ETest {
 
     private static final String P = "dsgx-";
 
-    @Autowired private DesignService service;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private DesignService service;
+
+    @Autowired
+    private DesignFixtureMapper fixture;
 
     private static String code() {
         return P + UUID.randomUUID().toString().substring(0, 8);
@@ -37,8 +39,8 @@ class DesignArchiveRuleE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_DesignVersion WHERE DsId IN (SELECT Id FROM DS_Design WHERE DesignCode LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE DesignCode LIKE ?", P + "%");
+        fixture.deleteDesignVersionByCodeLike(P + "%");
+        fixture.deleteDesignByCodeLike(P + "%");
     }
 
     private Design design(String code) {
@@ -102,8 +104,7 @@ class DesignArchiveRuleE2ETest {
         Design after = service.getById(id);
         assertEquals("DRAFT", after.getDesignStatus());
         assertEquals(P + "改款", after.getStyleDesc());
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DS_DesignVersion WHERE DsId = ? AND IsCurrent = 1", Integer.class, id));
+        assertEquals(1, fixture.countCurrentDesignVersion(id));
 
         service.publish(id);
         assertThrows(BizException.class, () -> service.archive(id, " "));
@@ -136,8 +137,6 @@ class DesignArchiveRuleE2ETest {
 
         service.rollback(id, v1.getId());
         assertEquals(P + "原始描述", service.getById(id).getStyleDesc());
-        assertEquals(1, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DS_DesignVersion WHERE DsId = ? AND IsCurrent = 1 AND Id = ?",
-                Integer.class, id, v1.getId()));
+        assertEquals(1, fixture.countCurrentDesignVersionById(id, v1.getId()));
     }
 }

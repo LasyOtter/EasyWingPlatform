@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.OutItemTechAttr;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OutItemTechAttrService extends IService<OutItemTechAttr> {
-}
+public interface OutItemTechAttrService extends IService<OutItemTechAttr> {}

@@ -2,10 +2,9 @@ package com.easywing.platform.scm.sales.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
 import com.easywing.platform.scm.sales.entity.CustomerContact;
+import java.io.Serial;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.io.Serial;
 
 /**
  * CustomerContactDTO（API 文档 §13，数据库表 `CustomerContact`）

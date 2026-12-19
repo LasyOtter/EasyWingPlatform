@@ -4,13 +4,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.base.entity.StyleType;
+import com.easywing.platform.scm.base.service.StyleTypeService;
 import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
-import com.easywing.platform.scm.base.entity.StyleType;
-import com.easywing.platform.scm.base.service.StyleTypeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,8 +21,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 款式类型 控制器

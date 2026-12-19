@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemPaper;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemPaperService extends IService<ItemPaper> {
-}
+public interface ItemPaperService extends IService<ItemPaper> {}

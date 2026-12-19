@@ -8,9 +8,14 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.finance.entity.ToOmsProductHeader;
+import com.easywing.platform.scm.finance.mapper.ToOmsProductHeaderMapper;
+import com.easywing.platform.scm.finance.mapper.ToOmsProductLineMapper;
 import com.easywing.platform.scm.finance.service.ToOmsProductHeaderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,10 +24,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.util.StringUtils;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * ToOmsProductHeader 控制器
@@ -36,16 +37,20 @@ import java.util.Map;
 public class ToOmsProductHeaderController {
 
     private final ToOmsProductHeaderService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ToOmsProductLineMapper toOmsProductLineMapper;
+    private final ToOmsProductHeaderMapper toOmsProductHeaderMapper;
     private final com.easywing.platform.scm.finance.integration.OutboundConnector outboundConnector;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
-    public ToOmsProductHeaderController(ToOmsProductHeaderService service,
-                                        org.springframework.jdbc.core.JdbcTemplate jdbcTemplate,
-                                        com.easywing.platform.scm.finance.integration.OutboundConnector outboundConnector,
-                                        com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+    public ToOmsProductHeaderController(
+            ToOmsProductHeaderService service,
+            ToOmsProductLineMapper toOmsProductLineMapper,
+            ToOmsProductHeaderMapper toOmsProductHeaderMapper,
+            com.easywing.platform.scm.finance.integration.OutboundConnector outboundConnector,
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.toOmsProductLineMapper = toOmsProductLineMapper;
+        this.toOmsProductHeaderMapper = toOmsProductHeaderMapper;
         this.outboundConnector = outboundConnector;
         this.objectMapper = objectMapper;
     }
@@ -115,18 +120,7 @@ public class ToOmsProductHeaderController {
         }
 
         // 取待同步行：指定行则按行取，否则取全部未成功同步的行
-        String sql = """
-                SELECT l.LineId AS lineId, l.HeadId AS headId, l.ItemSpu AS itemSpu, l.ColorCode AS colorCode
-                FROM LOG_ToOmsProductLine l
-                JOIN LOG_ToOmsProductHeader h ON h.HeadId = l.HeadId
-                """;
-        List<Map<String, Object>> lines;
-        if (lineIds != null && !lineIds.isEmpty()) {
-            String placeholders = String.join(",", java.util.Collections.nCopies(lineIds.size(), "?"));
-            lines = jdbcTemplate.queryForList(sql + " WHERE l.LineId IN (" + placeholders + ")", lineIds.toArray());
-        } else {
-            lines = jdbcTemplate.queryForList(sql + " WHERE h.Status IS NULL OR h.Status <> 1");
-        }
+        List<Map<String, Object>> lines = toOmsProductLineMapper.selectPendingSyncLines(lineIds);
         if (lines.isEmpty()) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据");
         }
@@ -137,7 +131,8 @@ public class ToOmsProductHeaderController {
         Map<String, List<Map<String, Object>>> byHead = new java.util.LinkedHashMap<>();
         for (Map<String, Object> l : lines) {
             Object headId = valueOf(l, "HeadId");
-            byHead.computeIfAbsent(String.valueOf(headId), k -> new java.util.ArrayList<>()).add(l);
+            byHead.computeIfAbsent(String.valueOf(headId), k -> new java.util.ArrayList<>())
+                    .add(l);
         }
 
         for (Map.Entry<String, List<Map<String, Object>>> en : byHead.entrySet()) {
@@ -156,19 +151,18 @@ public class ToOmsProductHeaderController {
                 String payload = objectMapper.writeValueAsString(Map.of("itemSpus", spus));
                 result = outboundConnector.call("OMS", "product.sync", payload);
             } catch (Exception ex) {
-                result = com.easywing.platform.scm.finance.integration.OutboundConnector.CallResult
-                        .fail(ex.getMessage() == null ? ex.toString() : ex.getMessage());
+                result = com.easywing.platform.scm.finance.integration.OutboundConnector.CallResult.fail(
+                        ex.getMessage() == null ? ex.toString() : ex.getMessage());
             }
             boolean ok = result != null && result.success();
             // 回写同步结果（原系统同样回写状态与报文）
-            jdbcTemplate.update("""
-                    UPDATE LOG_ToOmsProductHeader
-                    SET Status = ?, ToOmsContent = ?, OmsReturnContent = ?, SynLog = ?, ModifyDate = ?
-                    WHERE HeadId = ?
-                    """, ok ? 1 : 0, content,
+            toOmsProductHeaderMapper.updateSyncResult(
+                    ok ? 1 : 0,
+                    content,
                     result == null ? null : result.response(),
                     ok ? "同步成功" : (result == null ? "无响应" : result.error()),
-                    java.time.LocalDateTime.now(), headId);
+                    java.time.LocalDateTime.now(),
+                    headId);
             if (ok) {
                 success += spus.size();
             } else {

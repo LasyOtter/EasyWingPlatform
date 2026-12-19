@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.sales.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
@@ -9,15 +11,12 @@ import com.easywing.platform.scm.sales.entity.SoHeader;
 import com.easywing.platform.scm.sales.mapper.LogisticsMapper;
 import com.easywing.platform.scm.sales.mapper.SoHeaderMapper;
 import com.easywing.platform.scm.sales.service.LogisticsService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 物流单 服务实现（扩展需求 3）
@@ -30,8 +29,7 @@ import static com.easywing.platform.scm.common.constant.ScmStatus.*;
  * @since 1.0.0
  */
 @Service
-public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics>
-        implements LogisticsService {
+public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics> implements LogisticsService {
 
     /** 已发货（订单状态，创建物流单的前置条件） */
     private static final String SHIPPED = "SHIPPED";
@@ -42,8 +40,7 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
     /** 异常 */
     private static final String ABNORMAL = "ABNORMAL";
 
-    private static final DateTimeFormatter NUM_FMT =
-            DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
+    private static final DateTimeFormatter NUM_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private final SoHeaderMapper soHeaderMapper;
     private final ProductionDeliveryClient deliveryClient;
@@ -70,16 +67,16 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
         }
         if (!StringUtils.hasText(entity.getLogisticsNum())) {
             entity.setLogisticsNum(nextLogisticsNum());
-        } else if (lambdaQuery().eq(Logistics::getLogisticsNum, entity.getLogisticsNum()).exists()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "物流单号已存在: " + entity.getLogisticsNum());
+        } else if (lambdaQuery()
+                .eq(Logistics::getLogisticsNum, entity.getLogisticsNum())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "物流单号已存在: " + entity.getLogisticsNum());
         }
         // 校验送货单(PDC_TakeDelivery)有效（Feign 生产服务 /api/v1/deliveries/{id}）
         if (StringUtils.hasText(entity.getDeliveryId())) {
             var remote = deliveryClient.detail(entity.getDeliveryId());
             if (!remote.isSuccess()) {
-                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                        "送货单无效: " + remote.getMessage());
+                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "送货单无效: " + remote.getMessage());
             }
         }
         if (!StringUtils.hasText(entity.getStatus())) {
@@ -118,7 +115,8 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
         if (!PENDING.equals(e.getStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅待发货(PENDING)状态可交承运商");
         }
-        lambdaUpdate().eq(Logistics::getId, id)
+        lambdaUpdate()
+                .eq(Logistics::getId, id)
                 .set(Logistics::getStatus, IN_TRANSIT)
                 .update();
     }
@@ -129,7 +127,8 @@ public class LogisticsServiceImpl extends ServiceImpl<LogisticsMapper, Logistics
         if (SIGNED.equals(e.getStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "已签收物流单不可标记异常");
         }
-        lambdaUpdate().eq(Logistics::getId, id)
+        lambdaUpdate()
+                .eq(Logistics::getId, id)
                 .set(Logistics::getStatus, ABNORMAL)
                 .update();
     }

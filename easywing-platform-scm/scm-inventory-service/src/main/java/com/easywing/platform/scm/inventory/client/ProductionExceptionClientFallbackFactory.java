@@ -2,10 +2,9 @@ package com.easywing.platform.scm.inventory.client;
 
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.common.constant.ScmErrorCode;
+import java.util.Map;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
-
-import java.util.Map;
 
 /**
  * 生产履约服务异常单客户端降级工厂（服务不可用时返回 503，调用方 ExceptionsController 透传抛 BizException）。

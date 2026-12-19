@@ -35,9 +35,10 @@ public class ScmUserController {
 
     @GetMapping
     @Operation(summary = "用户列表（平台账号 + SCM 业务维度）")
-    public Result<PageResult<ScmUserRow>> list(PageQuery query,
-                                               @RequestParam(required = false) String keyword,
-                                               @RequestParam(required = false) String vdId) {
+    public Result<PageResult<ScmUserRow>> list(
+            PageQuery query,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String vdId) {
         return Result.ok(service.page(query, keyword, vdId));
     }
 

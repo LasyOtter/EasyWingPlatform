@@ -13,7 +13,11 @@ import org.springframework.web.bind.annotation.RequestParam;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "inventoryVendorMaterialClient", name = "scm-inventory-service", url = "${scm.services.inventory-url}", fallbackFactory = InventoryVendorMaterialClientFallbackFactory.class)
+@FeignClient(
+        contextId = "inventoryVendorMaterialClient",
+        name = "scm-inventory-service",
+        url = "${scm.services.inventory-url}",
+        fallbackFactory = InventoryVendorMaterialClientFallbackFactory.class)
 public interface InventoryVendorMaterialClient {
 
     @GetMapping("/api/v1/vendor-materials")

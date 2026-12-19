@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemTailorProc;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemTailorProcService extends IService<ItemTailorProc> {
-}
+public interface ItemTailorProcService extends IService<ItemTailorProc> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.ApplyPoCloseDate;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ApplyPoCloseDateService extends IService<ApplyPoCloseDate> {
-}
+public interface ApplyPoCloseDateService extends IService<ApplyPoCloseDate> {}

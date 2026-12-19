@@ -1,5 +1,8 @@
 package com.easywing.platform.scm.sales.controller;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.CANCELLED;
+import static com.easywing.platform.scm.common.constant.ScmStatus.COMPLETED;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easywing.platform.core.exception.BizException;
@@ -13,6 +16,9 @@ import com.easywing.platform.scm.sales.service.SoHeaderService;
 import com.easywing.platform.scm.sales.service.SoLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,13 +30,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.CANCELLED;
-import static com.easywing.platform.scm.common.constant.ScmStatus.COMPLETED;
 
 /**
  * 销售订单 控制器（Task 71）
@@ -56,14 +55,13 @@ public class SoHeaderController {
 
     @GetMapping
     @Operation(summary = "列表（分页，可按订单号/客户/日期/状态筛选）")
-    public Result<PageResult<SoHeader>> list(PageQuery query,
+    public Result<PageResult<SoHeader>> list(
+            PageQuery query,
             @RequestParam(required = false) String orderNum,
             @RequestParam(required = false) String customerId,
             @RequestParam(required = false) String orderStatus,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateFrom,
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateTo) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateTo) {
         LambdaQueryWrapper<SoHeader> wrapper = new LambdaQueryWrapper<>();
         wrapper.like(StringUtils.hasText(orderNum), SoHeader::getOrderNum, orderNum)
                 .eq(StringUtils.hasText(customerId), SoHeader::getCustomerId, customerId)
@@ -97,9 +95,10 @@ public class SoHeaderController {
     @GetMapping("/unfinished-by-skc")
     @Operation(summary = "统计某商品未完成订单数（下架校验用：排除 CANCELLED/COMPLETED）")
     public Result<Map<String, Object>> unfinishedBySkc(@RequestParam String itemSkcId) {
-        List<String> lineHeadIds = lineService.lambdaQuery()
-                .eq(SoLine::getItemSkcId, itemSkcId)
-                .list().stream().map(SoLine::getHeadId).distinct().toList();
+        List<String> lineHeadIds = lineService.lambdaQuery().eq(SoLine::getItemSkcId, itemSkcId).list().stream()
+                .map(SoLine::getHeadId)
+                .distinct()
+                .toList();
         if (lineHeadIds.isEmpty()) {
             return Result.ok(Map.of("itemSkcId", itemSkcId, "unfinishedCount", 0));
         }

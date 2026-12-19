@@ -8,13 +8,12 @@ import com.easywing.platform.scm.sales.entity.SoHeader;
 import com.easywing.platform.scm.sales.mapper.CustomerMapper;
 import com.easywing.platform.scm.sales.mapper.SoHeaderMapper;
 import com.easywing.platform.scm.sales.service.CustomerService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 客户管理 服务实现（扩展需求 2）
@@ -26,11 +25,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * @since 1.0.0
  */
 @Service
-public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer>
-        implements CustomerService {
+public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer> implements CustomerService {
 
-    private static final DateTimeFormatter CODE_FMT =
-            DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
+    private static final DateTimeFormatter CODE_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private final SoHeaderMapper soHeaderMapper;
 
@@ -43,9 +40,10 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer>
         validateName(entity.getCustomerName(), null);
         if (!StringUtils.hasText(entity.getCustomerCode())) {
             entity.setCustomerCode(nextCustomerCode());
-        } else if (lambdaQuery().eq(Customer::getCustomerCode, entity.getCustomerCode()).exists()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "客户编码已存在: " + entity.getCustomerCode());
+        } else if (lambdaQuery()
+                .eq(Customer::getCustomerCode, entity.getCustomerCode())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "客户编码已存在: " + entity.getCustomerCode());
         }
         if (entity.getCreditLimit() != null && entity.getCreditLimit() < 0) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "信用额度不可为负");
@@ -86,7 +84,8 @@ public class CustomerServiceImpl extends ServiceImpl<CustomerMapper, Customer>
         if (customer == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "客户不存在: " + id);
         }
-        lambdaUpdate().eq(Customer::getId, id)
+        lambdaUpdate()
+                .eq(Customer::getId, id)
                 .set(Customer::getIsEnabled, enabled)
                 .update();
     }

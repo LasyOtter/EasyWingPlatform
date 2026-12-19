@@ -1,12 +1,11 @@
 package com.easywing.platform.scm.purchase.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * 计划款式 实体
@@ -160,6 +159,4 @@ public class Style extends ScmBaseEntity {
      */
     @TableField("PlnNewPrice")
     private Double plnNewPrice;
-
 }
-

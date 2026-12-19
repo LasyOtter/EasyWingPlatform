@@ -2,7 +2,6 @@ package com.easywing.platform.scm.system.service;
 
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
 import com.easywing.platform.scm.system.entity.MessageSendLog;
-
 import java.util.List;
 import java.util.Map;
 

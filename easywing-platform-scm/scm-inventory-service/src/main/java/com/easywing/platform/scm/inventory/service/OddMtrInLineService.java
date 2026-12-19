@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.OddMtrInLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OddMtrInLineService extends IService<OddMtrInLine> {
-}
+public interface OddMtrInLineService extends IService<OddMtrInLine> {}

@@ -6,13 +6,12 @@ import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.inventory.client.ProductionStorageOrderClient;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * 入库管理 控制器（Task 55 库存侧访问层）

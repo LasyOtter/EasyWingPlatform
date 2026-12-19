@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemProcTplHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemProcTplHeaderService extends IService<ItemProcTplHeader> {
-}
+public interface ItemProcTplHeaderService extends IService<ItemProcTplHeader> {}

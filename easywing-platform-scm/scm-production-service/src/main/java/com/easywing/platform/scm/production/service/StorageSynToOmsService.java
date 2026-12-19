@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.StorageSynToOms;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StorageSynToOmsService extends IService<StorageSynToOms> {
-}
+public interface StorageSynToOmsService extends IService<StorageSynToOms> {}

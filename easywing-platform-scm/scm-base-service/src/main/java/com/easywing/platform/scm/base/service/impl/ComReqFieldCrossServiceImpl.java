@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ComReqFieldCrossServiceImpl extends ServiceImpl<ComReqFieldCrossMapper, ComReqFieldCross> implements ComReqFieldCrossService {
-}
+public class ComReqFieldCrossServiceImpl extends ServiceImpl<ComReqFieldCrossMapper, ComReqFieldCross>
+        implements ComReqFieldCrossService {}

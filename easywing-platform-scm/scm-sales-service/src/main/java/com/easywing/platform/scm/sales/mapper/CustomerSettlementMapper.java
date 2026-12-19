@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface CustomerSettlementMapper extends BaseMapper<CustomerSettlement> {
-}
+public interface CustomerSettlementMapper extends BaseMapper<CustomerSettlement> {}

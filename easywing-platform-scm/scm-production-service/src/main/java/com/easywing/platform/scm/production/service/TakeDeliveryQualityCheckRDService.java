@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.TakeDeliveryQualityCheckRD;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TakeDeliveryQualityCheckRDService extends IService<TakeDeliveryQualityCheckRD> {
-}
+public interface TakeDeliveryQualityCheckRDService extends IService<TakeDeliveryQualityCheckRD> {}

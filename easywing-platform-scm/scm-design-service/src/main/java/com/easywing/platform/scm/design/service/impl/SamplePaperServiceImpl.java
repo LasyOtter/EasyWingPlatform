@@ -19,9 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SamplePaperServiceImpl
-        extends ServiceImpl<SamplePaperMapper, SamplePaper>
-        implements SamplePaperService {
+public class SamplePaperServiceImpl extends ServiceImpl<SamplePaperMapper, SamplePaper> implements SamplePaperService {
 
     @Override
     public boolean save(SamplePaper entity) {

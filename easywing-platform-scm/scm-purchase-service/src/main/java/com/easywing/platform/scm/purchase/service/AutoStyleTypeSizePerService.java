@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.AutoStyleTypeSizePer;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AutoStyleTypeSizePerService extends IService<AutoStyleTypeSizePer> {
-}
+public interface AutoStyleTypeSizePerService extends IService<AutoStyleTypeSizePer> {}

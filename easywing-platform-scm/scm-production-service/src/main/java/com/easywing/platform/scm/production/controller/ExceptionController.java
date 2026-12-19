@@ -11,6 +11,7 @@ import com.easywing.platform.scm.production.entity.Exception;
 import com.easywing.platform.scm.production.service.ExceptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDateTime;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,8 +22,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
 
 /**
  * 生产异常 控制器（PDC_Exception）
@@ -51,8 +50,7 @@ public class ExceptionController {
 
     @GetMapping
     @Operation(summary = "异常列表（按状态筛选）")
-    public Result<PageResult<Exception>> list(PageQuery query,
-                                              @RequestParam(required = false) String status) {
+    public Result<PageResult<Exception>> list(PageQuery query, @RequestParam(required = false) String status) {
         LambdaQueryWrapper<Exception> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.hasText(status), Exception::getExceptionStatus, status)
                 .orderByDesc(Exception::getExceptionDate);
@@ -112,7 +110,8 @@ public class ExceptionController {
         if (!StringUtils.hasText(request.manage())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "处理措施必填");
         }
-        service.lambdaUpdate().eq(Exception::getId, id)
+        service.lambdaUpdate()
+                .eq(Exception::getId, id)
                 .set(Exception::getExceptionStatus, PROCESSING)
                 .set(Exception::getExceptionManage1, request.manage())
                 .update();
@@ -129,7 +128,8 @@ public class ExceptionController {
         if (!PROCESSING.equals(exist.getExceptionStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅处理中异常可完成");
         }
-        service.lambdaUpdate().eq(Exception::getId, id)
+        service.lambdaUpdate()
+                .eq(Exception::getId, id)
                 .set(Exception::getExceptionStatus, COMPLETED)
                 .set(Exception::getCompleteUser, StringUtils.hasText(user) ? user : "system")
                 .set(Exception::getCompleteDate, LocalDateTime.now())

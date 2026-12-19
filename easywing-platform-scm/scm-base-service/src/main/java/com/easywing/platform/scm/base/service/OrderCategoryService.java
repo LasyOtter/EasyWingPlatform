@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.OrderCategory;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OrderCategoryService extends IService<OrderCategory> {
-}
+public interface OrderCategoryService extends IService<OrderCategory> {}

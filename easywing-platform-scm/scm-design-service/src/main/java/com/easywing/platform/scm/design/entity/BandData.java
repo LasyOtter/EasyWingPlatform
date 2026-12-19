@@ -3,10 +3,9 @@ package com.easywing.platform.scm.design.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * BandData 实体
@@ -56,6 +55,4 @@ public class BandData extends ScmBaseEntity {
      */
     @TableField("NewDate")
     private LocalDateTime newDate;
-
 }
-

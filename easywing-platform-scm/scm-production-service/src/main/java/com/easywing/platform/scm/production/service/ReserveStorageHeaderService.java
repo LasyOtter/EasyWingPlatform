@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.ReserveStorageHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ReserveStorageHeaderService extends IService<ReserveStorageHeader> {
-}
+public interface ReserveStorageHeaderService extends IService<ReserveStorageHeader> {}

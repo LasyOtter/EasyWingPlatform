@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * PreOrderAllot 服务实现
  */
 @Service
-public class PreOrderAllotServiceImpl
-        extends ServiceImpl<PreOrderAllotMapper, PreOrderAllot>
+public class PreOrderAllotServiceImpl extends ServiceImpl<PreOrderAllotMapper, PreOrderAllot>
         implements PreOrderAllotService {
 
     @Override
@@ -25,7 +24,9 @@ public class PreOrderAllotServiceImpl
         if (!StringUtils.hasText(entity.getVdId())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "VdId必填");
         }
-        boolean dup = lambdaQuery().eq(PreOrderAllot::getOrderNum, entity.getOrderNum()).exists();
+        boolean dup = lambdaQuery()
+                .eq(PreOrderAllot::getOrderNum, entity.getOrderNum())
+                .exists();
         if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "已存在: " + entity.getOrderNum());
         return super.save(entity);
     }

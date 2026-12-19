@@ -1,24 +1,23 @@
 package com.easywing.platform.scm.system;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.system.entity.AuditHis;
 import com.easywing.platform.scm.system.entity.FlowConfig;
 import com.easywing.platform.scm.system.service.AuditHisService;
 import com.easywing.platform.scm.system.service.FlowConfigService;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * SYS_FlowConfig 审批映射端到端测试
@@ -49,7 +48,10 @@ class FlowConfigWorkflowE2ETest {
     @AfterEach
     void clean() {
         auditHisService.lambdaUpdate().likeRight(AuditHis::getBsnId, BSN_PREFIX).remove();
-        flowConfigService.lambdaUpdate().likeRight(FlowConfig::getName, FLOW_PREFIX).remove();
+        flowConfigService
+                .lambdaUpdate()
+                .likeRight(FlowConfig::getName, FLOW_PREFIX)
+                .remove();
     }
 
     /** 新建一张待发布的流程定义 */
@@ -66,7 +68,8 @@ class FlowConfigWorkflowE2ETest {
 
     /** 审批链按 CurActionId 升序（CreateDate 为秒级精度，同秒写入排序不稳定） */
     private List<AuditHis> history(String bsnId) {
-        return auditHisService.lambdaQuery()
+        return auditHisService
+                .lambdaQuery()
                 .eq(AuditHis::getBsnId, bsnId)
                 .orderByAsc(AuditHis::getCurActionId)
                 .orderByAsc(AuditHis::getCreateDate)
@@ -117,8 +120,8 @@ class FlowConfigWorkflowE2ETest {
         assertEquals(code, last.getPageName(), "审批记录沿用 flowCode 反查流程定义");
 
         // 已终结实例不可再次推进
-        BizException ended = assertThrows(BizException.class,
-                () -> flowConfigService.approveBsn(bsnId, true, null, USER));
+        BizException ended =
+                assertThrows(BizException.class, () -> flowConfigService.approveBsn(bsnId, true, null, USER));
         assertTrue(ended.getMessage().contains("审批已终结"));
     }
 
@@ -158,8 +161,8 @@ class FlowConfigWorkflowE2ETest {
         String bsnId = BSN_PREFIX + "reject-1";
         flowConfigService.startApproval(code, bsnId, "BOM_VERSION", USER);
 
-        BizException noOpinion = assertThrows(BizException.class,
-                () -> flowConfigService.approveBsn(bsnId, false, "  ", USER));
+        BizException noOpinion =
+                assertThrows(BizException.class, () -> flowConfigService.approveBsn(bsnId, false, "  ", USER));
         assertTrue(noOpinion.getMessage().contains("驳回时必须填写审批意见"));
 
         Map<String, Object> result = flowConfigService.approveBsn(bsnId, false, "物料不齐", USER);
@@ -178,7 +181,8 @@ class FlowConfigWorkflowE2ETest {
         String code = FLOW_PREFIX + "GUARD";
         FlowConfig draft = newDraft("GUARD", 1, USER);
 
-        BizException notPublished = assertThrows(BizException.class,
+        BizException notPublished = assertThrows(
+                BizException.class,
                 () -> flowConfigService.startApproval(code, BSN_PREFIX + "guard-1", "BOM_VERSION", USER));
         assertTrue(notPublished.getMessage().contains("未找到已发布的流程定义"));
 
@@ -186,8 +190,8 @@ class FlowConfigWorkflowE2ETest {
         String bsnId = BSN_PREFIX + "guard-2";
         flowConfigService.startApproval(code, bsnId, "BOM_VERSION", USER);
 
-        BizException duplicated = assertThrows(BizException.class,
-                () -> flowConfigService.startApproval(code, bsnId, "BOM_VERSION", USER));
+        BizException duplicated = assertThrows(
+                BizException.class, () -> flowConfigService.startApproval(code, bsnId, "BOM_VERSION", USER));
         assertTrue(duplicated.getMessage().contains("已有进行中的审批"));
     }
 
@@ -207,8 +211,7 @@ class FlowConfigWorkflowE2ETest {
         zeroLevel.setLevel(0);
         zeroLevel.setLevel1User(USER);
         flowConfigService.save(zeroLevel);
-        BizException e0 = assertThrows(BizException.class,
-                () -> flowConfigService.publish(zeroLevel.getId()));
+        BizException e0 = assertThrows(BizException.class, () -> flowConfigService.publish(zeroLevel.getId()));
         assertTrue(e0.getMessage().contains("审批层级必须大于0"));
     }
 
@@ -226,8 +229,8 @@ class FlowConfigWorkflowE2ETest {
         assertTrue(locked.getMessage().contains("已发布流程不可编辑"));
 
         // 已发布状态下重复发布应拒绝（需先停用）
-        BizException alreadyPublished = assertThrows(BizException.class,
-                () -> flowConfigService.publish(draft.getId()));
+        BizException alreadyPublished =
+                assertThrows(BizException.class, () -> flowConfigService.publish(draft.getId()));
         assertTrue(alreadyPublished.getMessage().contains("流程已发布"));
 
         // 停用后可编辑（调整审批人/层级）

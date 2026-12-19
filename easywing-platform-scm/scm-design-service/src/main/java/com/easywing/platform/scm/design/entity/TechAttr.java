@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * TechAttr 实体
  * <p>
@@ -242,6 +241,4 @@ public class TechAttr extends ScmBaseEntity {
      */
     @TableField("IsEnabled")
     private Boolean isEnabled;
-
 }
-

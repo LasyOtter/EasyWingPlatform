@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmIntIdEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * Parameter 实体
  * <p>
@@ -37,6 +36,4 @@ public class Parameter extends ScmIntIdEntity {
      */
     @TableField("ParaValue")
     private String paraValue;
-
 }
-

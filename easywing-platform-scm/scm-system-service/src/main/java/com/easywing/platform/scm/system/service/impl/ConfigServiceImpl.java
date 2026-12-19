@@ -48,8 +48,10 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
         if (!StringUtils.hasText(e.getParaCode())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "配置键必填");
         }
-        if (lambdaQuery().eq(Config::getParaCode, e.getParaCode())
-                .ne(e.getId() != null, Config::getId, e.getId()).exists()) {
+        if (lambdaQuery()
+                .eq(Config::getParaCode, e.getParaCode())
+                .ne(e.getId() != null, Config::getId, e.getId())
+                .exists()) {
             throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "配置键已存在: " + e.getParaCode());
         }
         if (!StringUtils.hasText(e.getParaValue())) {
@@ -66,7 +68,8 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
             }
             case 2 -> {
                 if (!"true".equalsIgnoreCase(e.getParaValue()) && !"false".equalsIgnoreCase(e.getParaValue())) {
-                    throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "配置值必须是布尔(true/false): " + e.getParaValue());
+                    throw new BizException(
+                            ErrorCode.BUSINESS_RULE_VIOLATION, "配置值必须是布尔(true/false): " + e.getParaValue());
                 }
             }
             case 3, 4 -> {

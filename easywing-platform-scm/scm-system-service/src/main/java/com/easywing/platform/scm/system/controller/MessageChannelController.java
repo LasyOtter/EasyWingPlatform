@@ -8,6 +8,8 @@ import com.easywing.platform.scm.system.entity.MessageSendLog;
 import com.easywing.platform.scm.system.service.MessageChannelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,9 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 消息推送渠道 控制器（扩展需求 9）
@@ -66,8 +65,7 @@ public class MessageChannelController {
 
     @PutMapping("/channels/{id}")
     @Operation(summary = "更新渠道（未传密钥则保留原值）")
-    public Result<MessageChannelConfig> updateChannel(@PathVariable String id,
-                                                      @RequestBody MessageChannelConfig c) {
+    public Result<MessageChannelConfig> updateChannel(@PathVariable String id, @RequestBody MessageChannelConfig c) {
         c.setId(id);
         return Result.ok(service.updateChannel(c));
     }
@@ -101,10 +99,11 @@ public class MessageChannelController {
 
     @GetMapping("/send-logs")
     @Operation(summary = "发送日志（按渠道/状态/接收人筛选）")
-    public Result<List<MessageSendLog>> sendLogs(@RequestParam(required = false) String channelType,
-                                                 @RequestParam(required = false) String status,
-                                                 @RequestParam(required = false) String receiver,
-                                                 @RequestParam(defaultValue = "100") Integer limit) {
+    public Result<List<MessageSendLog>> sendLogs(
+            @RequestParam(required = false) String channelType,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String receiver,
+            @RequestParam(defaultValue = "100") Integer limit) {
         return Result.ok(service.listLogs(channelType, status, receiver, limit));
     }
 

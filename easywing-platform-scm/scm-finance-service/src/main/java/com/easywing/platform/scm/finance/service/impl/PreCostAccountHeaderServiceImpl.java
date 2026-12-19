@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class PreCostAccountHeaderServiceImpl extends ServiceImpl<PreCostAccountHeaderMapper, PreCostAccountHeader> implements PreCostAccountHeaderService {
-}
+public class PreCostAccountHeaderServiceImpl extends ServiceImpl<PreCostAccountHeaderMapper, PreCostAccountHeader>
+        implements PreCostAccountHeaderService {}

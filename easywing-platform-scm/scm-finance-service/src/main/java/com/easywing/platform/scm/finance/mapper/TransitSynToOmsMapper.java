@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface TransitSynToOmsMapper extends BaseMapper<TransitSynToOms> {
-}
+public interface TransitSynToOmsMapper extends BaseMapper<TransitSynToOms> {}

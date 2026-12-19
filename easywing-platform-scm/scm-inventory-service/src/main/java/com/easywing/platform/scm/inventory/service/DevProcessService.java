@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.DevProcess;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DevProcessService extends IService<DevProcess> {
-}
+public interface DevProcessService extends IService<DevProcess> {}

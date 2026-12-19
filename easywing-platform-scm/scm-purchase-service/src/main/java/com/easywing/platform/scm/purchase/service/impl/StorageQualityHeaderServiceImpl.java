@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.purchase.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
@@ -7,14 +9,11 @@ import com.easywing.platform.scm.purchase.client.ProductionStorageOrderClient;
 import com.easywing.platform.scm.purchase.entity.StorageQualityHeader;
 import com.easywing.platform.scm.purchase.mapper.StorageQualityHeaderMapper;
 import com.easywing.platform.scm.purchase.service.StorageQualityHeaderService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 入库质检单 服务实现（Task 52）
@@ -25,8 +24,7 @@ import static com.easywing.platform.scm.common.constant.ScmStatus.*;
  * @since 1.0.0
  */
 @Service
-public class StorageQualityHeaderServiceImpl
-        extends ServiceImpl<StorageQualityHeaderMapper, StorageQualityHeader>
+public class StorageQualityHeaderServiceImpl extends ServiceImpl<StorageQualityHeaderMapper, StorageQualityHeader>
         implements StorageQualityHeaderService {
 
     /** 已入库 */
@@ -86,8 +84,7 @@ public class StorageQualityHeaderServiceImpl
         in.put("remark", "质检合格自动入库: " + id);
         var remote = storageOrderClient.create(in);
         if (!remote.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "入库单创建失败: " + remote.getMessage());
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "入库单创建失败: " + remote.getMessage());
         }
         e.setAtt4(STORED);
         super.updateById(e);

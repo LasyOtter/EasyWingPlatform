@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class CostAccountLineServiceImpl
-        extends ServiceImpl<CostAccountLineMapper, CostAccountLine>
+public class CostAccountLineServiceImpl extends ServiceImpl<CostAccountLineMapper, CostAccountLine>
         implements CostAccountLineService {
 
     @Override

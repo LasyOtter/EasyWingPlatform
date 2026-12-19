@@ -9,5 +9,4 @@ import com.easywing.platform.scm.sales.entity.SoLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SoLineService extends IService<SoLine> {
-}
+public interface SoLineService extends IService<SoLine> {}

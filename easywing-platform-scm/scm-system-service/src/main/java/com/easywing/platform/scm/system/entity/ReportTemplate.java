@@ -6,8 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
-
 /**
  * ReportTemplate 实体
  * <p>报表模板（扩展需求 8）。字段配置完整方可启用；停用时关联定时任务同步暂停。
@@ -57,5 +55,4 @@ public class ReportTemplate extends ScmBaseEntity {
      */
     @TableField("Status")
     private String status;
-
 }

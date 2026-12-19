@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.BomMtrOutCheck;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BomMtrOutCheckService extends IService<BomMtrOutCheck> {
-}
+public interface BomMtrOutCheckService extends IService<BomMtrOutCheck> {}

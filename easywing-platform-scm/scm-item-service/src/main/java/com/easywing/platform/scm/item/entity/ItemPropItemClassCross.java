@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemPropItemClassCross 实体
  * <p>
@@ -121,6 +120,4 @@ public class ItemPropItemClassCross extends ScmBaseEntity {
      */
     @TableField("UpdRemark")
     private String updRemark;
-
 }
-

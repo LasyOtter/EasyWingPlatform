@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * SampleReturn 实体
  * <p>
@@ -43,6 +42,4 @@ public class SampleReturn extends ScmBaseEntity {
      */
     @TableField("ReturnUser")
     private String returnUser;
-
 }
-

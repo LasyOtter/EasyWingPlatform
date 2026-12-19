@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.TryOnData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TryOnDataService extends IService<TryOnData> {
-}
+public interface TryOnDataService extends IService<TryOnData> {}

@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * SampleLoan 实体
  * <p>
@@ -37,6 +36,4 @@ public class SampleLoan extends ScmBaseEntity {
      */
     @TableField("LoanUser")
     private String loanUser;
-
 }
-

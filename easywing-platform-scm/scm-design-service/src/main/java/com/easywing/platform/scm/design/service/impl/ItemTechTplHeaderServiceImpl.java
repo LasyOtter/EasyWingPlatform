@@ -10,11 +10,10 @@ import com.easywing.platform.scm.design.mapper.ItemStyleTypeDataMapper;
 import com.easywing.platform.scm.design.mapper.ItemTechTplHeaderMapper;
 import com.easywing.platform.scm.design.mapper.ItemTechTplLineMapper;
 import com.easywing.platform.scm.design.service.ItemTechTplHeaderService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 工艺模板 服务实现（原 {@code EXT/ItemTechTpl}）
@@ -24,15 +23,13 @@ import java.util.List;
  * @since 1.0.0
  */
 @Service
-public class ItemTechTplHeaderServiceImpl
-        extends ServiceImpl<ItemTechTplHeaderMapper, ItemTechTplHeader>
+public class ItemTechTplHeaderServiceImpl extends ServiceImpl<ItemTechTplHeaderMapper, ItemTechTplHeader>
         implements ItemTechTplHeaderService {
 
     private final ItemStyleTypeDataMapper styleTypeDataMapper;
     private final ItemTechTplLineMapper lineMapper;
 
-    public ItemTechTplHeaderServiceImpl(ItemStyleTypeDataMapper styleTypeDataMapper,
-                                       ItemTechTplLineMapper lineMapper) {
+    public ItemTechTplHeaderServiceImpl(ItemStyleTypeDataMapper styleTypeDataMapper, ItemTechTplLineMapper lineMapper) {
         this.styleTypeDataMapper = styleTypeDataMapper;
         this.lineMapper = lineMapper;
     }
@@ -54,8 +51,7 @@ public class ItemTechTplHeaderServiceImpl
         if (getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据！");
         }
-        lineMapper.delete(new LambdaQueryWrapper<ItemTechTplLine>()
-                .eq(ItemTechTplLine::getHeadId, id.toString()));
+        lineMapper.delete(new LambdaQueryWrapper<ItemTechTplLine>().eq(ItemTechTplLine::getHeadId, id.toString()));
         return super.removeById(id);
     }
 
@@ -68,7 +64,9 @@ public class ItemTechTplHeaderServiceImpl
 
     @Override
     public boolean existsByStyleTypeDataId(String styleTypeDataId) {
-        return lambdaQuery().eq(ItemTechTplHeader::getStyleTypeDataId, styleTypeDataId).exists();
+        return lambdaQuery()
+                .eq(ItemTechTplHeader::getStyleTypeDataId, styleTypeDataId)
+                .exists();
     }
 
     private void validate(ItemTechTplHeader e, String selfId) {
@@ -76,15 +74,15 @@ public class ItemTechTplHeaderServiceImpl
             throw new BizException(ErrorCode.MISSING_PARAMETER, "品类(StyleTypeDataId)必填");
         if (styleTypeDataMapper.selectById(e.getStyleTypeDataId()) == null)
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到该品类");
-        if (!StringUtils.hasText(e.getTplName()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "模板名称必填");
+        if (!StringUtils.hasText(e.getTplName())) throw new BizException(ErrorCode.MISSING_PARAMETER, "模板名称必填");
         boolean dup = lambdaQuery()
                 .eq(ItemTechTplHeader::getStyleTypeDataId, e.getStyleTypeDataId())
                 .eq(ItemTechTplHeader::getTplName, e.getTplName().trim())
                 .ne(selfId != null, ItemTechTplHeader::getHeadId, selfId)
                 .exists();
         if (dup)
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
+            throw new BizException(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS,
                     String.format("模板名称【%s】已存在，不可以重复添加！", e.getTplName().trim()));
     }
 }

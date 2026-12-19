@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class OddMtrInHeaderServiceImpl extends ServiceImpl<OddMtrInHeaderMapper, OddMtrInHeader> implements OddMtrInHeaderService {
+public class OddMtrInHeaderServiceImpl extends ServiceImpl<OddMtrInHeaderMapper, OddMtrInHeader>
+        implements OddMtrInHeaderService {
 
     @Override
     public boolean save(OddMtrInHeader e) {
@@ -31,8 +32,17 @@ public class OddMtrInHeaderServiceImpl extends ServiceImpl<OddMtrInHeaderMapper,
     }
 
     private void validate(OddMtrInHeader e) {
-        if (!StringUtils.hasText(e.getVdId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空"); }
-        if (!StringUtils.hasText(e.getOrderNum())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "orderNum 不能为空"); }
-        if (lambdaQuery().eq(OddMtrInHeader::getOrderNum, e.getOrderNum()).ne(e.getHeadId() != null, OddMtrInHeader::getHeadId, e.getHeadId()).exists()) { throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "orderNum 已存在"); }
+        if (!StringUtils.hasText(e.getVdId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getOrderNum())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "orderNum 不能为空");
+        }
+        if (lambdaQuery()
+                .eq(OddMtrInHeader::getOrderNum, e.getOrderNum())
+                .ne(e.getHeadId() != null, OddMtrInHeader::getHeadId, e.getHeadId())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "orderNum 已存在");
+        }
     }
 }

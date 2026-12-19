@@ -39,10 +39,14 @@ public class SampleOutProcessController {
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<SampleOutProcess>> list(PageQuery query,
-                                       @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleOrderId) {
+    public Result<PageResult<SampleOutProcess>> list(
+            PageQuery query,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleOrderId) {
         LambdaQueryWrapper<SampleOutProcess> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(org.springframework.util.StringUtils.hasText(sampleOrderId), SampleOutProcess::getSampleOrderId, sampleOrderId);
+        wrapper.eq(
+                org.springframework.util.StringUtils.hasText(sampleOrderId),
+                SampleOutProcess::getSampleOrderId,
+                sampleOrderId);
         wrapper.orderByDesc(SampleOutProcess::getCreateDate);
         Page<SampleOutProcess> page = service.page(query.toPage(), wrapper);
         return Result.ok(PageResult.of(page));

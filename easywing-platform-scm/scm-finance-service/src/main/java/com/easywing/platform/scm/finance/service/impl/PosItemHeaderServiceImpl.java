@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class PosItemHeaderServiceImpl extends ServiceImpl<PosItemHeaderMapper, PosItemHeader> implements PosItemHeaderService {
-}
+public class PosItemHeaderServiceImpl extends ServiceImpl<PosItemHeaderMapper, PosItemHeader>
+        implements PosItemHeaderService {}

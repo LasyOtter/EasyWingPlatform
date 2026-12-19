@@ -13,9 +13,7 @@ import org.springframework.util.StringUtils;
  * SampleCheck 服务实现
  */
 @Service
-public class SampleCheckServiceImpl
-        extends ServiceImpl<SampleCheckMapper, SampleCheck>
-        implements SampleCheckService {
+public class SampleCheckServiceImpl extends ServiceImpl<SampleCheckMapper, SampleCheck> implements SampleCheckService {
 
     @Override
     public boolean save(SampleCheck entity) {

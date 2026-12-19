@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemTailorProc 实体
  * <p>
@@ -31,6 +30,4 @@ public class ItemTailorProc extends ScmBaseEntity {
      */
     @TableField("Complexity")
     private String complexity;
-
 }
-

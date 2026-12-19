@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.StorageOrderScanInHis;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StorageOrderScanInHisService extends IService<StorageOrderScanInHis> {
-}
+public interface StorageOrderScanInHisService extends IService<StorageOrderScanInHis> {}

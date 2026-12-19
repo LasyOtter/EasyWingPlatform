@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemProduceProcServiceImpl
-        extends ServiceImpl<ItemProduceProcMapper, ItemProduceProc>
+public class ItemProduceProcServiceImpl extends ServiceImpl<ItemProduceProcMapper, ItemProduceProc>
         implements ItemProduceProcService {
 
     @Override

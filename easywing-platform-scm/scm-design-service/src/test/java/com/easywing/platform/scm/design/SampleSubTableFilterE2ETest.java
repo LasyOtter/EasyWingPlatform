@@ -1,38 +1,35 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.easywing.platform.scm.common.api.PageQuery;
+import com.easywing.platform.scm.design.controller.DesignMfgSizeHeaderController;
 import com.easywing.platform.scm.design.controller.DesignMfgSizeLineController;
 import com.easywing.platform.scm.design.controller.SampleCutController;
 import com.easywing.platform.scm.design.controller.SampleLoanController;
-import com.easywing.platform.scm.design.controller.SamplePaperController;
 import com.easywing.platform.scm.design.controller.SampleOrderController;
+import com.easywing.platform.scm.design.controller.SamplePaperController;
 import com.easywing.platform.scm.design.controller.SampleReturnController;
-import com.easywing.platform.scm.design.controller.DesignMfgSizeHeaderController;
-import com.easywing.platform.scm.design.entity.DesignMfgSizeHeader;
 import com.easywing.platform.scm.design.entity.DesignMfgSizeLine;
-import com.easywing.platform.scm.design.entity.SampleOrder;
 import com.easywing.platform.scm.design.entity.SampleCut;
 import com.easywing.platform.scm.design.entity.SampleLoan;
 import com.easywing.platform.scm.design.entity.SamplePaper;
 import com.easywing.platform.scm.design.entity.SampleReturn;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.DesignMfgSizeHeaderService;
 import com.easywing.platform.scm.design.service.DesignMfgSizeLineService;
-import com.easywing.platform.scm.design.service.SampleOrderService;
 import com.easywing.platform.scm.design.service.SampleCutService;
 import com.easywing.platform.scm.design.service.SampleLoanService;
+import com.easywing.platform.scm.design.service.SampleOrderService;
 import com.easywing.platform.scm.design.service.SamplePaperService;
 import com.easywing.platform.scm.design.service.SampleReturnService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * 样衣工单子表按工单过滤 端到端测试。
@@ -44,21 +41,50 @@ class SampleSubTableFilterE2ETest {
 
     private static final String P = "ssf-";
 
-    @Autowired private SamplePaperController paperController;
-    @Autowired private SampleCutController cutController;
-    @Autowired private SampleLoanController loanController;
-    @Autowired private SampleReturnController returnController;
-    @Autowired private DesignMfgSizeLineController sizeLineController;
-    @Autowired private SampleOrderController orderController;
-    @Autowired private DesignMfgSizeHeaderController headerController;
-    @Autowired private SampleOrderService orderService;
-    @Autowired private DesignMfgSizeHeaderService headerService;
-    @Autowired private SamplePaperService paperService;
-    @Autowired private SampleCutService cutService;
-    @Autowired private SampleLoanService loanService;
-    @Autowired private SampleReturnService returnService;
-    @Autowired private DesignMfgSizeLineService sizeLineService;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private SamplePaperController paperController;
+
+    @Autowired
+    private SampleCutController cutController;
+
+    @Autowired
+    private SampleLoanController loanController;
+
+    @Autowired
+    private SampleReturnController returnController;
+
+    @Autowired
+    private DesignMfgSizeLineController sizeLineController;
+
+    @Autowired
+    private SampleOrderController orderController;
+
+    @Autowired
+    private DesignMfgSizeHeaderController headerController;
+
+    @Autowired
+    private SampleOrderService orderService;
+
+    @Autowired
+    private DesignMfgSizeHeaderService headerService;
+
+    @Autowired
+    private SamplePaperService paperService;
+
+    @Autowired
+    private SampleCutService cutService;
+
+    @Autowired
+    private SampleLoanService loanService;
+
+    @Autowired
+    private SampleReturnService returnService;
+
+    @Autowired
+    private DesignMfgSizeLineService sizeLineService;
+
+    @Autowired
+    private DesignFixtureMapper fixture;
 
     private String orderA;
     private String orderB;
@@ -72,13 +98,13 @@ class SampleSubTableFilterE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_SamplePaper WHERE SampleOrderId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_SampleCut WHERE SampleOrderId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_SampleLoan WHERE SampleId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_SampleReturn WHERE SampleId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgSizeLine WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_SampleOrder WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgSizeHeader WHERE DsId LIKE ?", P + "%");
+        fixture.deleteSamplePaperByOrderIdLike(P + "%");
+        fixture.deleteSampleCutByOrderIdLike(P + "%");
+        fixture.deleteSampleLoanBySampleIdLike(P + "%");
+        fixture.deleteSampleReturnBySampleIdLike(P + "%");
+        fixture.deleteSizeLineByHeadIdLike(P + "%");
+        fixture.deleteSampleOrderByDsIdLike(P + "%");
+        fixture.deleteSizeHeaderByDsIdLikePattern(P + "%");
     }
 
     private SamplePaper paper(String orderId, String user) {
@@ -151,17 +177,13 @@ class SampleSubTableFilterE2ETest {
         assertEquals(2, lines.getTotal());
         assertEquals(P + "衣长", lines.getRecords().get(0).getMeasurePart(), "明细应按 RankNo 升序");
 
-        // 工单 / 工艺尺寸抬头按 dsId 过滤（前端搜索框的真实入参；用 Jdbc 直插避开设计存在校验）
+        // 工单 / 工艺尺寸抬头按 dsId 过滤（前端搜索框的真实入参；直插避开设计存在校验）
         String dsA = uid();
         String dsB = uid();
-        jdbc.update("INSERT INTO DS_SampleOrder (Id, DsId, OrderNum, CreateDate) VALUES (?, ?, ?, NOW())",
-                orderA, dsA, P + "工单A");
-        jdbc.update("INSERT INTO DS_SampleOrder (Id, DsId, OrderNum, CreateDate) VALUES (?, ?, ?, NOW())",
-                orderB, dsB, P + "工单B");
-        jdbc.update("INSERT INTO DS_DesignMfgSizeHeader (HeadId, DsId, CreateDate) VALUES (?, ?, NOW())",
-                headId, dsA);
-        jdbc.update("INSERT INTO DS_DesignMfgSizeHeader (HeadId, DsId, CreateDate) VALUES (?, ?, NOW())",
-                uid(), dsB);
+        fixture.insertSampleOrder(orderA, dsA, P + "工单A");
+        fixture.insertSampleOrder(orderB, dsB, P + "工单B");
+        fixture.insertSizeHeader(headId, dsA);
+        fixture.insertSizeHeader(uid(), dsB);
         assertEquals(1, orderController.list(q, dsA).getData().getTotal());
         assertEquals(1, headerController.list(q, dsA).getData().getTotal());
         assertEquals(1, orderController.list(q, dsB).getData().getTotal());

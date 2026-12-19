@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.InvTransferHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface InvTransferHeaderService extends IService<InvTransferHeader> {
-}
+public interface InvTransferHeaderService extends IService<InvTransferHeader> {}

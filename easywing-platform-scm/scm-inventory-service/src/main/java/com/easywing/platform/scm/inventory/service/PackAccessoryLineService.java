@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.PackAccessoryLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PackAccessoryLineService extends IService<PackAccessoryLine> {
-}
+public interface PackAccessoryLineService extends IService<PackAccessoryLine> {}

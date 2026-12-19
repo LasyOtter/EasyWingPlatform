@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * MtrCodeSafeInv 实体
  * <p>
@@ -37,6 +36,4 @@ public class MtrCodeSafeInv extends ScmBaseEntity {
      */
     @TableField("SafeInvQty")
     private Double safeInvQty;
-
 }
-

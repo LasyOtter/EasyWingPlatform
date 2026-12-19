@@ -1,10 +1,9 @@
 package com.easywing.platform.scm.common.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
+import lombok.Data;
 
 /**
  * 分页查询请求

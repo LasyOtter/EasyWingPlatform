@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.Role;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface RoleService extends IService<Role> {
-}
+public interface RoleService extends IService<Role> {}

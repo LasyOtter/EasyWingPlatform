@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 客户结算 实体
  * <p>
@@ -61,6 +60,4 @@ public class CustomerSettlement extends ScmBaseEntity {
      */
     @TableField("BankAccount")
     private String bankAccount;
-
 }
-

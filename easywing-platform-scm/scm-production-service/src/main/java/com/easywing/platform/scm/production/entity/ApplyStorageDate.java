@@ -3,10 +3,9 @@ package com.easywing.platform.scm.production.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * ApplyStorageDate 实体
@@ -32,6 +31,4 @@ public class ApplyStorageDate extends ScmBaseEntity {
      */
     @TableField("ApplyStorageDate")
     private LocalDateTime applyStorageDate;
-
 }
-

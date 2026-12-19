@@ -7,14 +7,13 @@ import com.easywing.platform.scm.system.service.HolidayService;
 import com.easywing.platform.scm.system.service.PageMenuService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
 
 /**
  * 常用功能（原 Admin3/SysFun/ComUtils）
@@ -60,8 +59,8 @@ public class SysFunController {
                 out.put("rows", rows);
                 out.put("message", "当年工作日数据已同步");
             }
-            case "ds-itemskc-oldimagepath" -> throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "旧SKC图片路径回填依赖原 DS/ItemSkc 业务模块，新系统暂未提供该维护工具");
+            case "ds-itemskc-oldimagepath" -> throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, "旧SKC图片路径回填依赖原 DS/ItemSkc 业务模块，新系统暂未提供该维护工具");
             default -> throw new BizException(ErrorCode.MISSING_PARAMETER, "未知常用功能: " + id);
         }
         return Result.ok(out);

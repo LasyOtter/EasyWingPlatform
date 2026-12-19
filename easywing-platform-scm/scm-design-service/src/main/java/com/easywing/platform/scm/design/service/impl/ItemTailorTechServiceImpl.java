@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemTailorTechServiceImpl
-        extends ServiceImpl<ItemTailorTechMapper, ItemTailorTech>
+public class ItemTailorTechServiceImpl extends ServiceImpl<ItemTailorTechMapper, ItemTailorTech>
         implements ItemTailorTechService {
 
     @Override

@@ -11,23 +11,22 @@ import com.easywing.platform.scm.design.client.SystemWorkflowClient;
 import com.easywing.platform.scm.design.entity.DevBomHeader;
 import com.easywing.platform.scm.design.entity.DevBomLine;
 import com.easywing.platform.scm.design.entity.DevBomVersion;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.mapper.DevBomHeaderMapper;
 import com.easywing.platform.scm.design.service.DevBomHeaderService;
 import com.easywing.platform.scm.design.service.DevBomLineService;
 import com.easywing.platform.scm.design.service.DevBomVersionService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.HttpServletRequest;
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
-import java.io.Serializable;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * BOM管理 服务实现
@@ -39,7 +38,8 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, DevBomHeader> implements DevBomHeaderService {
+public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, DevBomHeader>
+        implements DevBomHeaderService {
 
     /** 变更审批中（Task 27 本地状态，SYS_FlowConfig 接入后由流程驱动） */
     private static final String CHANGE_PENDING = "CHANGE_PENDING";
@@ -52,18 +52,19 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
     private final DevBomVersionService versionService;
     private final ObjectMapper objectMapper;
     private final SystemWorkflowClient workflowClient;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignLookupMapper lookupMapper;
 
-    public DevBomHeaderServiceImpl(DevBomLineService devBomLineService,
-                                   DevBomVersionService versionService,
-                                   ObjectMapper objectMapper,
-                                   SystemWorkflowClient workflowClient,
-                                   org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public DevBomHeaderServiceImpl(
+            DevBomLineService devBomLineService,
+            DevBomVersionService versionService,
+            ObjectMapper objectMapper,
+            SystemWorkflowClient workflowClient,
+            DesignLookupMapper lookupMapper) {
         this.devBomLineService = devBomLineService;
         this.versionService = versionService;
         this.objectMapper = objectMapper;
         this.workflowClient = workflowClient;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     /** 关联设计必填 */
@@ -83,16 +84,12 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
         if (!StringUtils.hasText(colorId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "颜色(ColorId)必填");
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT Id, Name, Code, IsEnabled FROM BASE_Color WHERE Id = ?", colorId);
-        if (rows.isEmpty()) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "请输入颜色后选择好对应的提示颜色，如没提示请确认您输入的颜色是否正确！");
+        Map<String, Object> c = lookupMapper.selectColorById(colorId);
+        if (c == null) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "请输入颜色后选择好对应的提示颜色，如没提示请确认您输入的颜色是否正确！");
         }
-        Map<String, Object> c = rows.get(0);
-        // MySQL 驱动对未加别名的列返回小写键（isenabled），此处大小写无关读取；
         // tinyint(1) 可能被映射为 Boolean 或数值，需同时兼容
-        if (isFalse(valueOf(c, "IsEnabled"))) {
+        if (isFalse(valueOf(c, "isEnabled"))) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "颜色已禁用，不可使用！");
         }
         return c;
@@ -139,14 +136,12 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
         if (!StringUtils.hasText(dsId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "关联设计(DsId)必填");
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT Id, DesignCode, OrgId, OrganizationId FROM DS_Design WHERE Id = ?", dsId);
-        if (rows.isEmpty()) {
+        Map<String, Object> ds = lookupMapper.selectDesignById(dsId);
+        if (ds == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "设计款号不存在");
         }
-        Map<String, Object> ds = rows.get(0);
-        target.setOrgId(intOf(valueOf(ds, "OrgId")));
-        target.setOrganizationId(intOf(valueOf(ds, "OrganizationId")));
+        target.setOrgId(intOf(valueOf(ds, "orgId")));
+        target.setOrganizationId(intOf(valueOf(ds, "organizationId")));
         return ds;
     }
 
@@ -159,26 +154,23 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
      * 对应原 `_Add`/`_Edit` 中的 checkModel 查询。
      */
     private void validateUnique(DevBomHeader e, String selfHeadId) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT h.HeadId, c.Name AS ColorName
-                FROM DS_DevBomHeader h
-                LEFT JOIN BASE_Color c ON c.Id = h.ColorId
-                WHERE h.DsId = ? AND h.ColorId = ? AND h.Category = ?
-                """, e.getDsId(), e.getColorId(), e.getCategory());
+        List<Map<String, Object>> rows =
+                lookupMapper.selectDevBomUniqueMatches(e.getDsId(), e.getColorId(), e.getCategory());
         for (Map<String, Object> r : rows) {
-            String headId = (String) valueOf(r, "HeadId");
+            String headId = (String) valueOf(r, "headId");
             if (selfHeadId == null || !selfHeadId.equals(headId)) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        String.format("设计款号【%s】，颜色【%s】，样板类别【%s】已存在，不可重复添加！",
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
+                        String.format(
+                                "设计款号【%s】，颜色【%s】，样板类别【%s】已存在，不可重复添加！",
                                 designCodeOf(e.getDsId()), valueOf(r, "ColorName"), e.getCategory()));
             }
         }
     }
 
     private String designCodeOf(String dsId) {
-        List<String> r = jdbcTemplate.queryForList(
-                "SELECT DesignCode FROM DS_Design WHERE Id = ?", String.class, dsId);
-        return r.isEmpty() ? dsId : r.get(0);
+        String code = lookupMapper.selectDesignCodeById(dsId);
+        return code == null ? dsId : code;
     }
 
     /** 审核未开始或已驳回才允许编辑/删除（对应 `IsAuditUnStartOrBack`） */
@@ -212,27 +204,24 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
         if (!BOM_STATUS_BULK.equals(e.getBomStatus())) {
             return;
         }
-        List<Map<String, Object>> skc = jdbcTemplate.queryForList(
-                "SELECT Id, ItemSkc FROM DS_ItemSkc WHERE DsId = ? AND ColorId = ?",
-                e.getDsId(), e.getColorId());
-        if (skc.isEmpty()) {
+        Map<String, Object> skc = lookupMapper.selectItemSkc(e.getDsId(), e.getColorId());
+        if (skc == null) {
             return;
         }
-        String skcId = (String) valueOf(skc.get(0), "Id");
-        String itemSkc = (String) valueOf(skc.get(0), "ItemSkc");
+        String skcId = String.valueOf(valueOf(skc, "id"));
+        String itemSkc = String.valueOf(valueOf(skc, "itemSkc"));
 
-        Integer ordered = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM PO_ProductLine WHERE ItemSkcId = ?", Integer.class, skcId);
-        if (ordered != null && ordered > 0) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    String.format("大货SKC【%s】已下单，不能%s！", itemSkc, action));
+        long ordered = lookupMapper.countProductLineBySkc(skcId);
+        if (ordered > 0L) {
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, String.format("大货SKC【%s】已下单，不能%s！", itemSkc, action));
         }
-        List<Map<String, Object>> ap = jdbcTemplate.queryForList(
-                "SELECT ChangeStatus FROM PO_AutoProduct1 WHERE ItemSkcId = ?", skcId);
+        List<String> ap = lookupMapper.selectAutoProductChangeStatus(skcId);
         if (!ap.isEmpty()) {
-            Object cs = valueOf(ap.get(0), "ChangeStatus");
+            String cs = ap.get(0);
             if (!"已取消".equals(cs)) {
-                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
+                throw new BizException(
+                        ErrorCode.OPERATION_NOT_ALLOWED,
                         String.format("大货SKC【%s】已有首单预处理，请取消下单或删除首单预处理后再%s！", itemSkc, action));
             }
         }
@@ -244,17 +233,14 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
      */
     private void guardSkcEnabled(String dsId, String colorId, String colorName) {
         // 用 COUNT 直接统计「启用」条数，避免 tinyint(1) 的 Java 类型在驱动间不一致
-        Integer enabled = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM DS_ItemSkc WHERE DsId = ? AND ColorId = ? AND IsEnabled = 1",
-                Integer.class, dsId, colorId);
-        Integer total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM DS_ItemSkc WHERE DsId = ? AND ColorId = ?",
-                Integer.class, dsId, colorId);
-        if (total == null || total == 0) {
+        long enabled = lookupMapper.countEnabledItemSkc(dsId, colorId);
+        long total = lookupMapper.countItemSkc(dsId, colorId);
+        if (total == 0L) {
             return;
         }
-        if (enabled == null || enabled == 0) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
+        if (enabled == 0L) {
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED,
                     String.format("设计款号【%s】，颜色【%s】已禁用，不可编辑！", designCodeOf(dsId), colorName));
         }
     }
@@ -282,8 +268,8 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
     /** 当前行明细 → JSON 快照 */
     private String snapshotLines(String headId) {
         try {
-            List<DevBomLine> lines = devBomLineService.list(
-                    new LambdaQueryWrapper<DevBomLine>().eq(DevBomLine::getHeadId, headId));
+            List<DevBomLine> lines =
+                    devBomLineService.list(new LambdaQueryWrapper<DevBomLine>().eq(DevBomLine::getHeadId, headId));
             return objectMapper.writeValueAsString(lines);
         } catch (JsonProcessingException ex) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "BOM行快照序列化失败: " + ex.getMessage());
@@ -292,7 +278,8 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
 
     /** 最新版本号（含 DRAFT/HISTORY 全量版本） */
     private String latestVersionNo(String headId) {
-        DevBomVersion latest = versionService.lambdaQuery()
+        DevBomVersion latest = versionService
+                .lambdaQuery()
                 .eq(DevBomVersion::getHeadId, headId)
                 .orderByDesc(DevBomVersion::getCreateDate)
                 .last("LIMIT 1")
@@ -329,7 +316,7 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "仅编制中的 BOM 可编辑");
         }
         Map<String, Object> color = requireUsableColor(entity.getColorId());
-        Object cn = valueOf(color, "Name");
+        Object cn = valueOf(color, "name");
         String colorName = cn == null ? "" : String.valueOf(cn);
 
         // 原系统：新旧两端的 SKC 都必须是启用状态
@@ -364,8 +351,7 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
         LambdaQueryWrapper<DevBomLine> q = new LambdaQueryWrapper<>();
         q.eq(DevBomLine::getHeadId, old.getHeadId());
         devBomLineService.remove(q);
-        versionService.remove(new LambdaQueryWrapper<DevBomVersion>()
-                .eq(DevBomVersion::getHeadId, old.getHeadId()));
+        versionService.remove(new LambdaQueryWrapper<DevBomVersion>().eq(DevBomVersion::getHeadId, old.getHeadId()));
         return super.removeById(id);
     }
 
@@ -510,7 +496,8 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "审批未通过");
         }
         // 全通过：旧生效版本转历史 + 本版本生效
-        versionService.lambdaUpdate()
+        versionService
+                .lambdaUpdate()
                 .eq(DevBomVersion::getHeadId, v.getHeadId())
                 .eq(DevBomVersion::getIsCurrent, true)
                 .set(DevBomVersion::getIsCurrent, false)
@@ -572,19 +559,19 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "目标设计已存在 BOM，请先作废或更换目标");
         }
         DevBomHeader target = new DevBomHeader();
-        BeanUtils.copyProperties(source, target, "headId", "bomStatus", "createBy",
-                "createDate", "modifyBy", "modifyDate");
+        BeanUtils.copyProperties(
+                source, target, "headId", "bomStatus", "createBy", "createDate", "modifyBy", "modifyDate");
         target.setDsId(targetDsId);
         target.setBomStatus(ScmStatus.DRAFT);
         target.setCreateFrom("COPY:" + id);
         super.save(target);
         // 复制行明细，用量按比例缩放
-        List<DevBomLine> lines = devBomLineService.list(
-                new LambdaQueryWrapper<DevBomLine>().eq(DevBomLine::getHeadId, id));
+        List<DevBomLine> lines =
+                devBomLineService.list(new LambdaQueryWrapper<DevBomLine>().eq(DevBomLine::getHeadId, id));
         for (DevBomLine line : lines) {
             DevBomLine newLine = new DevBomLine();
-            BeanUtils.copyProperties(line, newLine, "lineId", "headId", "createBy",
-                    "createDate", "modifyBy", "modifyDate");
+            BeanUtils.copyProperties(
+                    line, newLine, "lineId", "headId", "createBy", "createDate", "modifyBy", "modifyDate");
             newLine.setHeadId(target.getHeadId());
             if (scale != null && scale != 1d) {
                 if (newLine.getUseNum() != null) newLine.setUseNum(newLine.getUseNum() * scale);
@@ -628,7 +615,8 @@ public class DevBomHeaderServiceImpl extends ServiceImpl<DevBomHeaderMapper, Dev
         super.updateById(e);
         // 审批通过后新版本自动生效
         DevBomVersion v = newVersion(id, e.getRemark());
-        versionService.lambdaUpdate()
+        versionService
+                .lambdaUpdate()
                 .eq(DevBomVersion::getHeadId, id)
                 .eq(DevBomVersion::getIsCurrent, true)
                 .set(DevBomVersion::getIsCurrent, false)

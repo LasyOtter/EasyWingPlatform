@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemProcTplLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemProcTplLineService extends IService<ItemProcTplLine> {
-}
+public interface ItemProcTplLineService extends IService<ItemProcTplLine> {}

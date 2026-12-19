@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ItemPoLimitStyle;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemPoLimitStyleService extends IService<ItemPoLimitStyle> {
-}
+public interface ItemPoLimitStyleService extends IService<ItemPoLimitStyle> {}

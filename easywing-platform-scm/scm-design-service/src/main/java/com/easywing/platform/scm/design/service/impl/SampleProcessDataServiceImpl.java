@@ -19,8 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SampleProcessDataServiceImpl
-        extends ServiceImpl<SampleProcessDataMapper, SampleProcessData>
+public class SampleProcessDataServiceImpl extends ServiceImpl<SampleProcessDataMapper, SampleProcessData>
         implements SampleProcessDataService {
 
     @Override

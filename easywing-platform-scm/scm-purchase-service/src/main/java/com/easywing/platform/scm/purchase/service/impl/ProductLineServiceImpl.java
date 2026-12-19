@@ -19,9 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ProductLineServiceImpl
-        extends ServiceImpl<ProductLineMapper, ProductLine>
-        implements ProductLineService {
+public class ProductLineServiceImpl extends ServiceImpl<ProductLineMapper, ProductLine> implements ProductLineService {
 
     @Override
     public boolean save(ProductLine entity) {

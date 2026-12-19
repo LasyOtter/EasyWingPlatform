@@ -1,11 +1,10 @@
 package com.easywing.platform.scm.item.client;
 
 import com.easywing.platform.scm.common.api.Result;
+import java.util.Map;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
-import java.util.Map;
 
 /**
  * 销售服务 客户端（下架校验用）
@@ -15,7 +14,9 @@ import java.util.Map;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "salesOrderClient", name = "scm-sales-service",
+@FeignClient(
+        contextId = "salesOrderClient",
+        name = "scm-sales-service",
         url = "${scm.services.sales-url}",
         fallbackFactory = SalesOrderClientFallbackFactory.class)
 public interface SalesOrderClient {

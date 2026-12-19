@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.MtrChangeLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrChangeLineService extends IService<MtrChangeLine> {
-}
+public interface MtrChangeLineService extends IService<MtrChangeLine> {}

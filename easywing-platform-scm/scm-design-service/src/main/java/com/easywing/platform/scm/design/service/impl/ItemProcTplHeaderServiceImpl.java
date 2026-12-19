@@ -11,11 +11,10 @@ import com.easywing.platform.scm.design.mapper.ItemProcTplHeaderMapper;
 import com.easywing.platform.scm.design.mapper.ItemProcTplLineMapper;
 import com.easywing.platform.scm.design.mapper.ItemStyleTypeDataMapper;
 import com.easywing.platform.scm.design.service.ItemProcTplHeaderService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 工序模板 服务实现（原 {@code EXT/ItemProcTpl}）
@@ -31,15 +30,13 @@ import java.util.List;
  * @since 1.0.0
  */
 @Service
-public class ItemProcTplHeaderServiceImpl
-        extends ServiceImpl<ItemProcTplHeaderMapper, ItemProcTplHeader>
+public class ItemProcTplHeaderServiceImpl extends ServiceImpl<ItemProcTplHeaderMapper, ItemProcTplHeader>
         implements ItemProcTplHeaderService {
 
     private final ItemStyleTypeDataMapper styleTypeDataMapper;
     private final ItemProcTplLineMapper lineMapper;
 
-    public ItemProcTplHeaderServiceImpl(ItemStyleTypeDataMapper styleTypeDataMapper,
-                                       ItemProcTplLineMapper lineMapper) {
+    public ItemProcTplHeaderServiceImpl(ItemStyleTypeDataMapper styleTypeDataMapper, ItemProcTplLineMapper lineMapper) {
         this.styleTypeDataMapper = styleTypeDataMapper;
         this.lineMapper = lineMapper;
     }
@@ -61,8 +58,7 @@ public class ItemProcTplHeaderServiceImpl
         if (getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据！");
         }
-        lineMapper.delete(new LambdaQueryWrapper<ItemProcTplLine>()
-                .eq(ItemProcTplLine::getHeadId, id.toString()));
+        lineMapper.delete(new LambdaQueryWrapper<ItemProcTplLine>().eq(ItemProcTplLine::getHeadId, id.toString()));
         return super.removeById(id);
     }
 
@@ -89,14 +85,17 @@ public class ItemProcTplHeaderServiceImpl
                 .ne(selfId != null, ItemProcTplHeader::getHeadId, selfId)
                 .exists();
         if (dup) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
+            throw new BizException(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS,
                     String.format("模板名称【%s】已存在，不可以重复添加！", e.getTplName().trim()));
         }
     }
 
     /** 供品类删除校验用：该品类下是否已有模板 */
     public boolean existsByStyleTypeDataId(String styleTypeDataId) {
-        return lambdaQuery().eq(ItemProcTplHeader::getStyleTypeDataId, styleTypeDataId).exists();
+        return lambdaQuery()
+                .eq(ItemProcTplHeader::getStyleTypeDataId, styleTypeDataId)
+                .exists();
     }
 
     /** 供品类引用查询（保留原语义） */

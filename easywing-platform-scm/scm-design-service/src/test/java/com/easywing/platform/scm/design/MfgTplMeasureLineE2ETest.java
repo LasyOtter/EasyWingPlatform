@@ -1,26 +1,25 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.controller.DesignMfgTplHeaderController;
 import com.easywing.platform.scm.design.entity.DesignMfgSizeHeader;
 import com.easywing.platform.scm.design.entity.DesignMfgTplHeader;
 import com.easywing.platform.scm.design.entity.DesignMfgTplMeasureLine;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.DesignMfgSizeHeaderService;
 import com.easywing.platform.scm.design.service.DesignMfgTplHeaderService;
 import com.easywing.platform.scm.design.service.DesignMfgTplMeasureLineService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 款式工艺尺寸模板 + 明细 + 「从模板复制」端到端测试。
@@ -31,11 +30,20 @@ class MfgTplMeasureLineE2ETest {
 
     private static final String P = "mtl-";
 
-    @Autowired private DesignMfgTplHeaderController tplController;
-    @Autowired private DesignMfgTplHeaderService tplService;
-    @Autowired private DesignMfgTplMeasureLineService lineService;
-    @Autowired private DesignMfgSizeHeaderService sizeService;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private DesignMfgTplHeaderController tplController;
+
+    @Autowired
+    private DesignMfgTplHeaderService tplService;
+
+    @Autowired
+    private DesignMfgTplMeasureLineService lineService;
+
+    @Autowired
+    private DesignMfgSizeHeaderService sizeService;
+
+    @Autowired
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -44,13 +52,11 @@ class MfgTplMeasureLineE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_DesignMfgSizeLine WHERE HeadId IN "
-                + "(SELECT HeadId FROM DS_DesignMfgSizeHeader WHERE DsId LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgSizeHeader WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgTplMeasureLine WHERE HeadId IN "
-                + "(SELECT HeadId FROM DS_DesignMfgTplHeader WHERE Code LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_DesignMfgTplHeader WHERE Code LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
+        fixture.deleteSizeLineByHeaderDsIdLike(P + "%");
+        fixture.deleteSizeHeaderByDsIdLike(P + "%");
+        fixture.deleteTplMeasureLineByTplCodeLike(P + "%");
+        fixture.deleteTplHeaderByCodeLike(P + "%");
+        fixture.deleteDesignByIdLike(P + "%");
     }
 
     private DesignMfgTplHeader tpl(String code) {
@@ -99,10 +105,7 @@ class MfgTplMeasureLineE2ETest {
         line(h.getHeadId(), P + "衣长", 3);
 
         String dsId = uid();
-        jdbc.update("""
-                INSERT INTO DS_Design (Id, DesignCode, Designer, StyleType1, CreateDate)
-                VALUES (?, ?, ?, ?, NOW())
-                """, dsId, P + "款号", P + "设计师", P + "st1");
+        fixture.insertDesignFull(dsId, P + "款号", P + "设计师", P + "st1");
 
         DesignMfgSizeHeader size = new DesignMfgSizeHeader();
         size.setDsId(dsId);
@@ -110,14 +113,12 @@ class MfgTplMeasureLineE2ETest {
 
         int copied = sizeService.copyFromTemplate(size.getHeadId(), h.getHeadId());
         assertEquals(3, copied);
-        Integer n = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DS_DesignMfgSizeLine WHERE HeadId = ?", Integer.class, size.getHeadId());
+        long n = fixture.countSizeLines(size.getHeadId());
         assertEquals(3, n);
 
         // 再复制一次仍是 3 条（覆盖式，不叠加）
         sizeService.copyFromTemplate(size.getHeadId(), h.getHeadId());
-        Integer n2 = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM DS_DesignMfgSizeLine WHERE HeadId = ?", Integer.class, size.getHeadId());
+        long n2 = fixture.countSizeLines(size.getHeadId());
         assertEquals(3, n2);
     }
 }

@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class MtrChangeHeaderServiceImpl extends ServiceImpl<MtrChangeHeaderMapper, MtrChangeHeader> implements MtrChangeHeaderService {
+public class MtrChangeHeaderServiceImpl extends ServiceImpl<MtrChangeHeaderMapper, MtrChangeHeader>
+        implements MtrChangeHeaderService {
 
     @Override
     public boolean save(MtrChangeHeader e) {
@@ -31,8 +32,14 @@ public class MtrChangeHeaderServiceImpl extends ServiceImpl<MtrChangeHeaderMappe
     }
 
     private void validate(MtrChangeHeader e) {
-        if (!StringUtils.hasText(e.getChangeCategory())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "changeCategory 不能为空"); }
-        if (!StringUtils.hasText(e.getMtrCodeId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空"); }
-        if (!StringUtils.hasText(e.getNewMtrCodeId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "newMtrCodeId 不能为空"); }
+        if (!StringUtils.hasText(e.getChangeCategory())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "changeCategory 不能为空");
+        }
+        if (!StringUtils.hasText(e.getMtrCodeId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getNewMtrCodeId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "newMtrCodeId 不能为空");
+        }
     }
 }

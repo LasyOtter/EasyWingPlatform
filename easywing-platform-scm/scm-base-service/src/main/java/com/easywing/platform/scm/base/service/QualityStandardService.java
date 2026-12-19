@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.QualityStandard;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface QualityStandardService extends IService<QualityStandard> {
-}
+public interface QualityStandardService extends IService<QualityStandard> {}

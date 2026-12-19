@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * CostControl 实体
  * <p>
@@ -49,6 +48,4 @@ public class CostControl extends ScmBaseEntity {
      */
     @TableField("Accessories")
     private Double accessories;
-
 }
-

@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * StorageOrderScanInHis 服务实现
  */
 @Service
-public class StorageOrderScanInHisServiceImpl
-        extends ServiceImpl<StorageOrderScanInHisMapper, StorageOrderScanInHis>
+public class StorageOrderScanInHisServiceImpl extends ServiceImpl<StorageOrderScanInHisMapper, StorageOrderScanInHis>
         implements StorageOrderScanInHisService {
 
     @Override

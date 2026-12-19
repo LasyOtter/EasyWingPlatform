@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleSecProcess;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleSecProcessService extends IService<SampleSecProcess> {
-}
+public interface SampleSecProcessService extends IService<SampleSecProcess> {}

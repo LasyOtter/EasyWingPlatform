@@ -6,9 +6,8 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.system.entity.HelpDoc;
 import com.easywing.platform.scm.system.mapper.HelpDocMapper;
 import com.easywing.platform.scm.system.service.HelpDocService;
-import org.springframework.stereotype.Service;
-
 import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
 
 /**
  * 帮助文档 服务实现
@@ -51,7 +50,8 @@ public class HelpDocServiceImpl extends ServiceImpl<HelpDocMapper, HelpDoc> impl
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "帮助文档不存在: " + id);
         }
         // 用 SQL 自增，避免并发下读-改-写丢计数
-        lambdaUpdate().eq(HelpDoc::getId, id)
+        lambdaUpdate()
+                .eq(HelpDoc::getId, id)
                 .setSql("PageView = IFNULL(PageView, 0) + 1")
                 .update();
     }

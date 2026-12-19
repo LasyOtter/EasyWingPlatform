@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.Size;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SizeService extends IService<Size> {
-}
+public interface SizeService extends IService<Size> {}

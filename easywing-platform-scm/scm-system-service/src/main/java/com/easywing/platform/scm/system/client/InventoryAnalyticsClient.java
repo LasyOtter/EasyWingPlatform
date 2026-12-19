@@ -12,7 +12,11 @@ import org.springframework.web.bind.annotation.GetMapping;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "inventoryAnalyticsClient", name = "scm-inventory-service", url = "${scm.services.inventory-url}", fallbackFactory = InventoryAnalyticsClientFallbackFactory.class)
+@FeignClient(
+        contextId = "inventoryAnalyticsClient",
+        name = "scm-inventory-service",
+        url = "${scm.services.inventory-url}",
+        fallbackFactory = InventoryAnalyticsClientFallbackFactory.class)
 public interface InventoryAnalyticsClient {
 
     @GetMapping("/api/v1/analytics/inventory/overview")

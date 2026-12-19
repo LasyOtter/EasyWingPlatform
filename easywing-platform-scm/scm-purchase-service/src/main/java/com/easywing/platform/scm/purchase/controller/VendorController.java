@@ -8,6 +8,7 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.purchase.entity.Vendor;
+import com.easywing.platform.scm.purchase.mapper.VendorMapper;
 import com.easywing.platform.scm.purchase.service.VendorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,12 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class VendorController {
 
     private final VendorService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final VendorMapper vendorMapper;
 
-    public VendorController(VendorService service,
-                            org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public VendorController(VendorService service, VendorMapper vendorMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.vendorMapper = vendorMapper;
     }
 
     @GetMapping
@@ -143,9 +143,8 @@ public class VendorController {
             vdTypeName = switch (pageType.trim().toUpperCase()) {
                 case "SCS" -> "生产商";
                 case "YCL" -> "原材料商";
-                // 原系统对非法 PageType 直接抛「参数异常」
-                default -> throw new BizException(ErrorCode.MISSING_PARAMETER, "参数异常");
-            };
+                    // 原系统对非法 PageType 直接抛「参数异常」
+                default -> throw new BizException(ErrorCode.MISSING_PARAMETER, "参数异常");};
         }
         return Result.ok(service.pageByPageType(vdTypeName, keyword, page, size));
     }
@@ -156,8 +155,7 @@ public class VendorController {
     @GetMapping("/options")
     @Operation(summary = "供应商下拉选项（可按类型名称过滤）")
     public Result<java.util.List<java.util.Map<String, Object>>> options(
-            @RequestParam(required = false) String vdTypeName,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String vdTypeName, @RequestParam(required = false) String keyword) {
         return Result.ok(service.listOptions(vdTypeName, keyword));
     }
 
@@ -171,20 +169,8 @@ public class VendorController {
     @Operation(summary = "生产商产能清单（月均万天 / 日均件数 / 上浮比例）")
     public Result<java.util.List<java.util.Map<String, Object>>> productionCapacities(
             @RequestParam(required = false) String keyword) {
-        String sql = """
-                SELECT Id AS id, VdShortName AS vdShortName, VdName AS vdName,
-                       MthCapacityAvg AS mthCapacityAvg,
-                       DayCapacityAvg AS dayCapacityAvg,
-                       DayCapacityAvgUpRatio AS dayCapacityAvgUpRatio
-                FROM VD_Vendor
-                WHERE VdType = '%s'
-                """.formatted(VENDOR_TYPE_PRODUCER);
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            sql += " AND (VdShortName LIKE ? OR VdName LIKE ?)";
-            String like = "%" + keyword + "%";
-            return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY VdShortName", like, like));
-        }
-        return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY VdShortName"));
+        return Result.ok(vendorMapper.selectProductionCapacities(
+                VENDOR_TYPE_PRODUCER, org.springframework.util.StringUtils.hasText(keyword) ? keyword : null));
     }
 
     /**
@@ -202,8 +188,8 @@ public class VendorController {
     private static final String VENDOR_TYPE_PRODUCER = "0385151D-92B3-46FD-A67E-B1A5F3114928";
 
     /** 质检代码专用：原系统禁用的特殊代号（逗号分隔，含尾部逗号用于边界匹配） */
-    private static final java.util.Set<String> QC_CODE_RESERVED = java.util.Set.of(
-            "201", "202", "203", "204", "205", "206", "207", "208", "209", "210");
+    private static final java.util.Set<String> QC_CODE_RESERVED =
+            java.util.Set.of("201", "202", "203", "204", "205", "206", "207", "208", "209", "210");
 
     /**
      * 生产商质检代码清单（原 {@code PDC/VdQcCode/_Data}）。
@@ -212,17 +198,8 @@ public class VendorController {
     @Operation(summary = "生产商质检代码清单")
     public Result<java.util.List<java.util.Map<String, Object>>> qcCodes(
             @RequestParam(required = false) String keyword) {
-        String sql = """
-                SELECT Id AS id, VdShortName AS vdShortName, QcNo AS qcNo, QcCode AS qcCode
-                FROM VD_Vendor
-                WHERE VdType = '%s'
-                """.formatted(VENDOR_TYPE_PRODUCER);
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            sql += " AND (VdShortName LIKE ? OR QcCode LIKE ?)";
-            String like = "%" + keyword + "%";
-            return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY VdShortName", like, like));
-        }
-        return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY VdShortName"));
+        return Result.ok(vendorMapper.selectQcCodes(
+                VENDOR_TYPE_PRODUCER, org.springframework.util.StringUtils.hasText(keyword) ? keyword : null));
     }
 
     /**
@@ -252,33 +229,28 @@ public class VendorController {
     @Operation(summary = "供应商常用信息列表（省份/城市名回填）")
     public Result<java.util.List<java.util.Map<String, Object>>> merchandiserInfo(
             @RequestParam(required = false) String keyword) {
-        String sql = """
-                SELECT vd.Id AS id, vd.VdCode AS vdCode, vd.VdShortName AS vdShortName, vd.VdCategory AS vdCategory,
-                       vd.IsEnabled AS isEnabled, vd.Salesman AS salesman, vd.Position AS position,
-                       vd.MobilePhone AS mobilePhone, vd.Phone AS phone, vd.Buyer AS buyer,
-                       vd.Merchandiser AS merchandiser, vd.QC AS qc, vd.Developer AS developer,
-                       vd.ProvinceId AS provinceId, r1.region_name AS provinceName,
-                       vd.CityId AS cityId, r2.region_name AS cityName,
-                       vd.Addr AS addr, vd.BeginYueJieDate AS beginYueJieDate, vd.BeginKaiPiaoDate AS beginKaiPiaoDate,
-                       vd.MtrVdLevel AS mtrVdLevel, vd.IngredientPhCheckBy AS ingredientPhCheckBy
-                  FROM VD_Vendor vd
-                  LEFT JOIN BASE_Region r1 ON r1.Id = vd.ProvinceId
-                  LEFT JOIN BASE_Region r2 ON r2.Id = vd.CityId
-                """;
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            return Result.ok(jdbcTemplate.queryForList(
-                    sql + " WHERE vd.VdShortName LIKE ? OR vd.VdCode LIKE ? ORDER BY vd.VdShortName",
-                    "%" + keyword.trim() + "%", "%" + keyword.trim() + "%"));
-        }
-        return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY vd.VdShortName"));
+        return Result.ok(vendorMapper.selectMerchandiserInfo(
+                org.springframework.util.StringUtils.hasText(keyword) ? keyword.trim() : null));
     }
 
     /** 供应商常用信息修改请求体（原 VdMerchandiser._Edit 可编辑字段） */
-    public record MerchandiserInfoRequest(Boolean isEnabled, String salesman, String position, String mobilePhone,
-                                          String phone, String buyer, String merchandiser, String developer, String qc,
-                                          String ingredientPhCheckBy, Integer provinceId, String cityName, String addr,
-                                          java.time.LocalDateTime beginYueJieDate, java.time.LocalDateTime beginKaiPiaoDate,
-                                          String mtrVdLevel) {}
+    public record MerchandiserInfoRequest(
+            Boolean isEnabled,
+            String salesman,
+            String position,
+            String mobilePhone,
+            String phone,
+            String buyer,
+            String merchandiser,
+            String developer,
+            String qc,
+            String ingredientPhCheckBy,
+            Integer provinceId,
+            String cityName,
+            String addr,
+            java.time.LocalDateTime beginYueJieDate,
+            java.time.LocalDateTime beginKaiPiaoDate,
+            String mtrVdLevel) {}
 
     /**
      * 修改供应商常用信息（原 {@code PDC/VdMerchandiser/_Edit}）。
@@ -292,8 +264,7 @@ public class VendorController {
     @Operation(summary = "修改供应商常用信息（城市名校验 + 等级 A 规则）")
     public Result<java.util.Map<String, Object>> updateMerchandiserInfo(
             @PathVariable String id, @RequestBody MerchandiserInfoRequest req) {
-        java.util.List<java.util.Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT Id, MtrVdLevel FROM VD_Vendor WHERE Id = ?", id);
+        java.util.List<java.util.Map<String, Object>> rows = vendorMapper.selectMtrVdLevelById(id);
         if (rows.isEmpty()) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据！");
         }
@@ -302,11 +273,11 @@ public class VendorController {
         Integer cityId = null;
         if (org.springframework.util.StringUtils.hasText(req.cityName()) && req.provinceId() != null) {
             // 原 BLL.BASE.Region.GetIDByName(name, pid)：按「省份ID + 城市名」定位
-            java.util.List<java.util.Map<String, Object>> city = jdbcTemplate.queryForList(
-                    "SELECT Id FROM BASE_Region WHERE region_name = ? AND parent_id = ?",
-                    req.cityName().trim(), String.valueOf(req.provinceId()));
+            java.util.List<java.util.Map<String, Object>> city =
+                    vendorMapper.selectRegionIdByNameAndParent(req.cityName().trim(), String.valueOf(req.provinceId()));
             if (city.isEmpty()) {
-                throw new BizException(ErrorCode.INVALID_PARAMETER,
+                throw new BizException(
+                        ErrorCode.INVALID_PARAMETER,
                         String.format("城市【%s】不合法！", req.cityName().trim()));
             }
             Object cid = caseInsensitiveGet(city.get(0), "Id");
@@ -324,17 +295,24 @@ public class VendorController {
             newLevel = req.mtrVdLevel();
         }
 
-        jdbcTemplate.update("""
-                UPDATE VD_Vendor SET
-                       IsEnabled = ?, Salesman = ?, Position = ?, MobilePhone = ?, Phone = ?, Buyer = ?,
-                       Merchandiser = ?, Developer = ?, QC = ?, IngredientPhCheckBy = ?,
-                       ProvinceId = ?, CityId = ?, Addr = ?, BeginYueJieDate = ?, BeginKaiPiaoDate = ?,
-                       MtrVdLevel = ?, ModifyDate = NOW()
-                 WHERE Id = ?
-                """, req.isEnabled(), req.salesman(), req.position(), req.mobilePhone(), req.phone(), req.buyer(),
-                req.merchandiser(), req.developer(), req.qc(), req.ingredientPhCheckBy(),
-                req.provinceId(), cityId, req.addr(), req.beginYueJieDate(), req.beginKaiPiaoDate(),
-                newLevel, id);
+        vendorMapper.updateMerchandiserInfo(
+                id,
+                req.isEnabled(),
+                req.salesman(),
+                req.position(),
+                req.mobilePhone(),
+                req.phone(),
+                req.buyer(),
+                req.merchandiser(),
+                req.developer(),
+                req.qc(),
+                req.ingredientPhCheckBy(),
+                req.provinceId(),
+                cityId,
+                req.addr(),
+                req.beginYueJieDate(),
+                req.beginKaiPiaoDate(),
+                newLevel);
 
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("id", id);
@@ -359,37 +337,9 @@ public class VendorController {
     @Operation(summary = "面辅料商采购限额(月)清单")
     public Result<java.util.List<java.util.Map<String, Object>>> monthlyPoLimits(
             @RequestParam(required = false) String keyword) {
-        Integer enabled = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM SYS_Config WHERE ParaCode = 'VD_MTRVD_REVIEW_STATUS' AND ParaValue4 = '1'",
-                Integer.class);
-        boolean limitEnabled = enabled != null && enabled > 0;
-        String defLimitSql = limitEnabled
-                ? "(SELECT CAST(ParaValue5 AS DECIMAL(18,2)) FROM SYS_Config WHERE ParaCode = 'VD_MTRVD_REVIEW_STATUS' LIMIT 1)"
-                : "NULL";
-        String sql = """
-                SELECT vd.Id AS id, vd.VdShortName AS vdShortName,
-                       vd.MthCapacityAvgOfMtrPoAmt AS mthCapacityAvgOfMtrPoAmt,
-                       vd.MthCapacityAvgOfMtrPoAmtRemark AS mthCapacityAvgOfMtrPoAmtRemark,
-                       vd.MthCapacityAvgOfMtrPoAmtUpRatio AS mthCapacityAvgOfMtrPoAmtUpRatio,
-                       vd.MtrVdLevel AS mtrVdLevel,
-                       vs.MtrPoAmtTotalCurM AS mtrPoAmtTotalCurM,
-                       %s AS mthCapacityAvgOfMtrPoAmtDef,
-                       CASE WHEN %s
-                                 AND COALESCE(vd.MthCapacityAvgOfMtrPoAmt, %s) IS NOT NULL
-                                 AND COALESCE(vs.MtrPoAmtTotalCurM, 0) >= COALESCE(vd.MthCapacityAvgOfMtrPoAmt, %s)
-                                     + COALESCE(vd.MthCapacityAvgOfMtrPoAmt, 0) * COALESCE(vd.MthCapacityAvgOfMtrPoAmtUpRatio, 0) / 100
-                            THEN '是' ELSE '否' END AS isMthCapacityOverText
-                  FROM VD_Vendor vd
-                  LEFT JOIN VD_VendorSum vs ON vs.VdId = vd.Id
-                 WHERE vd.VdType IN ('B5CF4ADA-DDD9-43C0-91AB-0C8BEE6B1348',
-                                     '3CDEB0F3-498E-4BDA-AEA0-2B055688F6FD',
-                                     'E52B10F2-232E-41CD-8A30-C49E6F5F0941')
-                """.formatted(defLimitSql, limitEnabled ? "1" : "0", defLimitSql, defLimitSql);
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            sql += " AND vd.VdShortName LIKE ?";
-            return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY vd.VdShortName", "%" + keyword + "%"));
-        }
-        return Result.ok(jdbcTemplate.queryForList(sql + " ORDER BY vd.VdShortName"));
+        boolean limitEnabled = vendorMapper.countMonthlyPoLimitEnabled() > 0;
+        return Result.ok(vendorMapper.selectMonthlyPoLimits(
+                limitEnabled, org.springframework.util.StringUtils.hasText(keyword) ? keyword : null));
     }
 
     /**
@@ -407,8 +357,12 @@ public class VendorController {
             }
             if (ids.size() > 1) {
                 for (String id : ids) {
-                    service.updateMonthlyPoLimit(id, req.mthCapacityAvgOfMtrPoAmt(),
-                            req.mthCapacityAvgOfMtrPoAmtUpRatio(), req.mthCapacityAvgOfMtrPoAmtRemark(), true);
+                    service.updateMonthlyPoLimit(
+                            id,
+                            req.mthCapacityAvgOfMtrPoAmt(),
+                            req.mthCapacityAvgOfMtrPoAmtUpRatio(),
+                            req.mthCapacityAvgOfMtrPoAmtRemark(),
+                            true);
                 }
                 return Result.ok();
             }
@@ -416,14 +370,22 @@ public class VendorController {
         if (!org.springframework.util.StringUtils.hasText(req.id())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "供应商ID不能为空");
         }
-        service.updateMonthlyPoLimit(req.id(), req.mthCapacityAvgOfMtrPoAmt(),
-                req.mthCapacityAvgOfMtrPoAmtUpRatio(), req.mthCapacityAvgOfMtrPoAmtRemark(), false);
+        service.updateMonthlyPoLimit(
+                req.id(),
+                req.mthCapacityAvgOfMtrPoAmt(),
+                req.mthCapacityAvgOfMtrPoAmtUpRatio(),
+                req.mthCapacityAvgOfMtrPoAmtRemark(),
+                false);
         return Result.ok();
     }
 
     /** 采购限额更新请求体（ids 为逗号分隔批量ID，单个时用 id） */
-    record MonthlyPoLimitRequest(String id, String ids, Integer mthCapacityAvgOfMtrPoAmt,
-                                 Double mthCapacityAvgOfMtrPoAmtUpRatio, String mthCapacityAvgOfMtrPoAmtRemark) {}
+    record MonthlyPoLimitRequest(
+            String id,
+            String ids,
+            Integer mthCapacityAvgOfMtrPoAmt,
+            Double mthCapacityAvgOfMtrPoAmtUpRatio,
+            String mthCapacityAvgOfMtrPoAmtRemark) {}
 
     /** 产能更新请求体 */
     record CapacityRequest(Integer mthCapacityAvg, Integer dayCapacityAvg, Double dayCapacityAvgUpRatio) {}

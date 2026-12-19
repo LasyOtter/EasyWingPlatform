@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemSkcUnderLine 实体
  * <p>
@@ -55,6 +54,4 @@ public class ItemSkcUnderLine extends ScmBaseEntity {
      */
     @TableField("ItemSkc")
     private String itemSkc;
-
 }
-

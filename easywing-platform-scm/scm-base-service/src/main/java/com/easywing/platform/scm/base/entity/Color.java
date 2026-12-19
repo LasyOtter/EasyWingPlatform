@@ -3,10 +3,9 @@ package com.easywing.platform.scm.base.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * 颜色字典 实体
@@ -98,6 +97,4 @@ public class Color extends ScmBaseEntity {
      */
     @TableField("PoModifyDate")
     private LocalDateTime poModifyDate;
-
 }
-

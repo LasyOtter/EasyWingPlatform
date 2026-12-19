@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.purchase.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.constant.HttpHeaders;
@@ -12,18 +14,14 @@ import com.easywing.platform.scm.purchase.entity.ApplyMaterielLine;
 import com.easywing.platform.scm.purchase.mapper.ApplyMaterielHeaderMapper;
 import com.easywing.platform.scm.purchase.service.ApplyMaterielHeaderService;
 import com.easywing.platform.scm.purchase.service.ApplyMaterielLineService;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * 采购申请/询价 服务实现
@@ -52,8 +50,7 @@ public class ApplyMaterielHeaderServiceImpl extends ServiceImpl<ApplyMaterielHea
     private final ApplyMaterielLineService lineService;
     private final SystemWorkflowClient workflowClient;
 
-    public ApplyMaterielHeaderServiceImpl(ApplyMaterielLineService lineService,
-                                          SystemWorkflowClient workflowClient) {
+    public ApplyMaterielHeaderServiceImpl(ApplyMaterielLineService lineService, SystemWorkflowClient workflowClient) {
         this.lineService = lineService;
         this.workflowClient = workflowClient;
     }
@@ -98,8 +95,8 @@ public class ApplyMaterielHeaderServiceImpl extends ServiceImpl<ApplyMaterielHea
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "仅草稿或已驳回的申请单可删除");
         }
         // 级联删除明细
-        lineService.remove(new LambdaQueryWrapper<ApplyMaterielLine>()
-                .eq(ApplyMaterielLine::getHeadId, old.getHeadId()));
+        lineService.remove(
+                new LambdaQueryWrapper<ApplyMaterielLine>().eq(ApplyMaterielLine::getHeadId, old.getHeadId()));
         return super.removeById(id);
     }
 
@@ -137,8 +134,7 @@ public class ApplyMaterielHeaderServiceImpl extends ServiceImpl<ApplyMaterielHea
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅草稿或已驳回的申请单可提交");
         }
         // 提交校验：至少一条明细、数量>0、需求日期不早于当前日期
-        var lines = lineService.list(new LambdaQueryWrapper<ApplyMaterielLine>()
-                .eq(ApplyMaterielLine::getHeadId, id));
+        var lines = lineService.list(new LambdaQueryWrapper<ApplyMaterielLine>().eq(ApplyMaterielLine::getHeadId, id));
         if (lines.isEmpty()) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "申请单至少包含一条明细方可提交");
         }
@@ -267,8 +263,7 @@ public class ApplyMaterielHeaderServiceImpl extends ServiceImpl<ApplyMaterielHea
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅草稿询价单可发出");
         }
         // 未选择供应商或未登记报价前不可进入比价环节，发出时要求已有明细
-        if (lineService.count(new LambdaQueryWrapper<ApplyMaterielLine>()
-                .eq(ApplyMaterielLine::getHeadId, id)) == 0) {
+        if (lineService.count(new LambdaQueryWrapper<ApplyMaterielLine>().eq(ApplyMaterielLine::getHeadId, id)) == 0) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "询价单至少包含一条询价明细方可发出");
         }
         e.setAtt4(INQUIRING);

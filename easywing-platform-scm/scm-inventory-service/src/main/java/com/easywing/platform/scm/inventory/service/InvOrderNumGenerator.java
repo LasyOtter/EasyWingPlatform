@@ -2,13 +2,14 @@ package com.easywing.platform.scm.inventory.service;
 
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-
+import com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /**
  * 库存域单号生成器（移植原 {@code BLL.BASE.OrderNum.GetNewOrderNum}）。
@@ -23,10 +24,10 @@ public class InvOrderNumGenerator {
     /** 物料出库（原 OrderNumCatagory.物料出库 = "K"） */
     public static final String CAT_TAKE_MTR_OUT = "K";
 
-    private final JdbcTemplate jdbcTemplate;
+    private final InventoryLookupMapper lookupMapper;
 
-    public InvOrderNumGenerator(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public InvOrderNumGenerator(InventoryLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     @org.springframework.transaction.annotation.Transactional(
@@ -38,31 +39,27 @@ public class InvOrderNumGenerator {
         }
         LocalDate today = LocalDate.now();
         int year = today.getYear();
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT Id, CurIndex FROM BASE_OrderNum
-                WHERE Catagory = ? AND OrderYear = ?
-                ORDER BY CurIndex DESC LIMIT 1
-                FOR UPDATE
-                """, catagory, year);
+        List<Map<String, Object>> rows = lookupMapper.selectOrderNumForUpdate(catagory, year);
 
         long index;
         if (rows.isEmpty()) {
             index = 1;
-            jdbcTemplate.update("""
-                    INSERT INTO BASE_OrderNum (Id, Catagory, OrderYear, OrderMonth, OrderDay, CurIndex, CreateDate)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, java.util.UUID.randomUUID().toString(), catagory, year,
-                    today.getMonthValue(), today.getDayOfMonth(), index, java.time.LocalDateTime.now());
+            lookupMapper.insertOrderNum(
+                    UUID.randomUUID().toString(),
+                    catagory,
+                    year,
+                    today.getMonthValue(),
+                    today.getDayOfMonth(),
+                    index,
+                    LocalDateTime.now());
         } else {
             Map<String, Object> r = rows.get(0);
-            long cur = r.get("CurIndex") instanceof Number n ? n.longValue() : 0L;
+            Object rawCur = r.containsKey("CurIndex") ? r.get("CurIndex") : r.get("curindex");
+            long cur = rawCur instanceof Number n ? n.longValue() : 0L;
+            Object rawId = r.containsKey("Id") ? r.get("Id") : r.get("id");
             index = cur + 1;
-            jdbcTemplate.update("""
-                    UPDATE BASE_OrderNum
-                    SET CurIndex = ?, OrderMonth = ?, OrderDay = ?, ModifyDate = ?
-                    WHERE Id = ?
-                    """, index, today.getMonthValue(), today.getDayOfMonth(),
-                    java.time.LocalDateTime.now(), r.get("Id"));
+            lookupMapper.updateOrderNum(
+                    index, today.getMonthValue(), today.getDayOfMonth(), LocalDateTime.now(), String.valueOf(rawId));
         }
         return catagory + String.format("%02d", year % 100) + String.format("%05d", index);
     }

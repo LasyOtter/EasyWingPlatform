@@ -8,6 +8,7 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.item.entity.ItemBomHeader;
+import com.easywing.platform.scm.item.mapper.ItemLookupMapper;
 import com.easywing.platform.scm.item.service.ItemBomHeaderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,12 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ItemBomHeaderController {
 
     private final ItemBomHeaderService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ItemLookupMapper lookupMapper;
 
-    public ItemBomHeaderController(ItemBomHeaderService service,
-                                   org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public ItemBomHeaderController(ItemBomHeaderService service, ItemLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
@@ -69,32 +69,8 @@ public class ItemBomHeaderController {
         if (head == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "大货BOM不存在: " + id);
         }
-        java.util.List<java.util.Map<String, Object>> lines = jdbcTemplate.queryForList("""
-                SELECT il.LineId AS lineId, il.MtrCatagory AS mtrCatagory, il.UsePart AS usePart,
-                       il.BevUseNum AS bevUseNum, il.ItemUseNum AS itemUseNum, il.NewUseNum AS newUseNum,
-                       il.Wastage AS wastage,
-                       mtr.MtrCode AS itemCode, mtr.MtrName AS itemName, mtr.MtrUnit AS mtrUnit,
-                       mc.ItemName AS colorName, mv.VdColorCode AS vdColorCode,
-                       v.VdShortName AS vdShortName,
-                       p.ItemPrice AS itemPrice, p.TaxPoint AS taxPoint
-                  FROM DS_ItemBomLine il
-                  LEFT JOIN MTR_MaterielCode mc ON mc.Id = il.MtrCodeId
-                  LEFT JOIN MTR_Materiel mtr ON mtr.Id = mc.MtrId
-                  LEFT JOIN MTR_VdMateriel mv ON mv.Id = il.VdMtrId
-                  LEFT JOIN VD_Vendor v ON v.Id = mv.VdId
-                  LEFT JOIN CST_VdMtrPrice p ON p.VdMtrId = il.VdMtrId
-                       AND p.PriceStatus = 1
-                       AND DATE(NOW()) BETWEEN DATE(p.StartDate) AND DATE(p.EndDate)
-                 WHERE il.HeadId = ?
-                 ORDER BY il.MtrCatagory, il.UsePart
-                """, id);
-        java.util.Map<String, Object> skc = jdbcTemplate.queryForMap("""
-                SELECT skc.ItemSkc AS itemSkc, skc.ItemName AS itemName, skc.ItemSpu AS itemSpu,
-                       col.Name AS colorNames, skc.SizeGroup AS sizeGroup
-                  FROM DS_ItemSkc skc
-                  LEFT JOIN BASE_Color col ON col.Id = skc.ColorId
-                 WHERE skc.Id = ?
-                """, head.getItemSkcId());
+        java.util.List<java.util.Map<String, Object>> lines = lookupMapper.selectBomPrintLines(id);
+        java.util.Map<String, Object> skc = lookupMapper.selectBomPrintSkc(head.getItemSkcId());
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("head", head);
         out.put("skc", skc);

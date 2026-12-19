@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.purchase.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * 物料采购订单 实体
@@ -48,6 +47,4 @@ public class MaterielHeader extends ScmAuditBase {
      */
     @TableField("OrderStatus")
     private String orderStatus;
-
 }
-

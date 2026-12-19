@@ -5,9 +5,6 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.base.entity.Week;
 import com.easywing.platform.scm.base.mapper.WeekMapper;
 import com.easywing.platform.scm.base.service.WeekCalendarService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,6 +12,8 @@ import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 日历周表生成 服务实现
@@ -81,7 +80,8 @@ public class WeekCalendarServiceImpl implements WeekCalendarService {
                 weekBegin = cursor;
                 dayNum = 1;
             }
-            boolean lastDayOfMonth = cursor.getDayOfMonth() == YearMonth.from(cursor).lengthOfMonth();
+            boolean lastDayOfMonth =
+                    cursor.getDayOfMonth() == YearMonth.from(cursor).lengthOfMonth();
             // 周日或月末：结束当前周
             if (cursor.getDayOfWeek() == DayOfWeek.SUNDAY || lastDayOfMonth) {
                 Week w = new Week();

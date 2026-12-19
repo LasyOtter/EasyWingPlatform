@@ -8,13 +8,12 @@ import com.easywing.platform.scm.purchase.client.SystemWorkflowClient;
 import com.easywing.platform.scm.purchase.entity.ProductHeader;
 import com.easywing.platform.scm.purchase.mapper.ProductHeaderMapper;
 import com.easywing.platform.scm.purchase.service.ProductHeaderService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 采购订单 服务实现
@@ -106,8 +105,7 @@ public class ProductHeaderServiceImpl extends ServiceImpl<ProductHeaderMapper, P
             start.put("user", u);
             Result<Object> r1 = workflowClient.createInstance(start);
             if (r1 == null || !r1.isSuccess()) {
-                log.debug("[ProductHeader] 启动审批实例未成功（可能无该流程定义），直接写审批记录: {}",
-                        r1 == null ? "无响应" : r1.getMessage());
+                log.debug("[ProductHeader] 启动审批实例未成功（可能无该流程定义），直接写审批记录: {}", r1 == null ? "无响应" : r1.getMessage());
             }
             // 2) 推进至终态，写入本次意见
             Map<String, Object> body = new HashMap<>();
@@ -116,7 +114,10 @@ public class ProductHeaderServiceImpl extends ServiceImpl<ProductHeaderMapper, P
             body.put("user", u);
             Result<Object> r2 = workflowClient.approveBsn(headId, body);
             if (r2 == null || !r2.isSuccess()) {
-                log.warn("[ProductHeader] 审批记录写入失败 headId={} pass={}: {}", headId, pass,
+                log.warn(
+                        "[ProductHeader] 审批记录写入失败 headId={} pass={}: {}",
+                        headId,
+                        pass,
                         r2 == null ? "无响应" : r2.getMessage());
             }
         } catch (Exception ex) {

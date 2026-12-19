@@ -18,7 +18,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class TakeDeliveryServiceImpl extends ServiceImpl<TakeDeliveryMapper, TakeDelivery> implements TakeDeliveryService {
+public class TakeDeliveryServiceImpl extends ServiceImpl<TakeDeliveryMapper, TakeDelivery>
+        implements TakeDeliveryService {
 
     @Override
     public boolean save(TakeDelivery entity) {

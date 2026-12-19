@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.MtrChangeHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrChangeHeaderService extends IService<MtrChangeHeader> {
-}
+public interface MtrChangeHeaderService extends IService<MtrChangeHeader> {}

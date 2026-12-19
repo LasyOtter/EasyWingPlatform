@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.TakeMtrHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TakeMtrHeaderService extends IService<TakeMtrHeader> {
-}
+public interface TakeMtrHeaderService extends IService<TakeMtrHeader> {}

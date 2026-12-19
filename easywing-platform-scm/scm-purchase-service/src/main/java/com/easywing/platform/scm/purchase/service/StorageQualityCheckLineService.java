@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.StorageQualityCheckLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StorageQualityCheckLineService extends IService<StorageQualityCheckLine> {
-}
+public interface StorageQualityCheckLineService extends IService<StorageQualityCheckLine> {}

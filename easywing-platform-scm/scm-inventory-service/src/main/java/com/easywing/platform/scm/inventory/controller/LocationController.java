@@ -5,6 +5,7 @@ import com.easywing.platform.scm.inventory.entity.Warehouse;
 import com.easywing.platform.scm.inventory.service.WarehouseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,8 +13,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 库位管理 控制器（Task 57）
@@ -48,8 +47,8 @@ public class LocationController {
 
     @PutMapping("/{locationId}")
     @Operation(summary = "更新库位")
-    public Result<Warehouse> update(@PathVariable String id,
-            @PathVariable String locationId, @RequestBody Warehouse location) {
+    public Result<Warehouse> update(
+            @PathVariable String id, @PathVariable String locationId, @RequestBody Warehouse location) {
         return Result.ok(warehouseService.updateLocation(locationId, location));
     }
 

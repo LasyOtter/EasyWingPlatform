@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ItemPoVd;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemPoVdService extends IService<ItemPoVd> {
-}
+public interface ItemPoVdService extends IService<ItemPoVd> {}

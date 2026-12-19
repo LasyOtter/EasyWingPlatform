@@ -2,15 +2,16 @@ package com.easywing.platform.scm.design.service;
 
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.easywing.platform.scm.design.mapper.OrderNumMapper;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 单号生成器（移植自原 `BLL.BASE.OrderNum.GetNewOrderNum`）
@@ -31,10 +32,10 @@ public class OrderNumGenerator {
     /** 单号类别 → 前缀字母（与原系统 Catagory 取值一致） */
     public static final String CAT_SAMPLE_ORDER = "S";
 
-    private final JdbcTemplate jdbcTemplate;
+    private final OrderNumMapper orderNumMapper;
 
-    public OrderNumGenerator(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public OrderNumGenerator(OrderNumMapper orderNumMapper) {
+        this.orderNumMapper = orderNumMapper;
     }
 
     /**
@@ -52,34 +53,45 @@ public class OrderNumGenerator {
         int year = today.getYear();
 
         // 行锁读取当年该类别的计数器
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT Id, CurIndex FROM BASE_OrderNum
-                WHERE Catagory = ? AND OrderYear = ?
-                ORDER BY CurIndex DESC LIMIT 1
-                FOR UPDATE
-                """, catagory, year);
+        List<Map<String, Object>> rows = orderNumMapper.selectForUpdate(catagory, year);
+        LocalDateTime now = LocalDateTime.now();
 
         long index;
         if (rows.isEmpty()) {
             index = 1;
-            jdbcTemplate.update("""
-                    INSERT INTO BASE_OrderNum (Id, Catagory, OrderYear, OrderMonth, OrderDay, CurIndex, CreateDate)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """, java.util.UUID.randomUUID().toString(), catagory, year,
-                    today.getMonthValue(), today.getDayOfMonth(), index, java.time.LocalDateTime.now());
+            orderNumMapper.insertCounter(
+                    UUID.randomUUID().toString(),
+                    catagory,
+                    year,
+                    today.getMonthValue(),
+                    today.getDayOfMonth(),
+                    index,
+                    now);
         } else {
             Map<String, Object> r = rows.get(0);
-            long cur = r.get("CurIndex") instanceof Number n ? n.longValue() : 0L;
+            long cur = valueOf(r, "curIndex") instanceof Number n ? n.longValue() : 0L;
             index = cur + 1;
-            jdbcTemplate.update("""
-                    UPDATE BASE_OrderNum
-                    SET CurIndex = ?, OrderMonth = ?, OrderDay = ?, ModifyDate = ?
-                    WHERE Id = ?
-                    """, index, today.getMonthValue(), today.getDayOfMonth(),
-                    java.time.LocalDateTime.now(), r.get("Id"));
+            Object id = valueOf(r, "id");
+            orderNumMapper.updateCounter(String.valueOf(id), index, today.getMonthValue(), today.getDayOfMonth(), now);
         }
         // 年份取后两位 + 5 位左补零序号
         return catagory + String.format("%02d", year % 100) + String.format("%05d", index);
+    }
+
+    /** 大小写无关读取 Map 值（兼容驱动对列别名大小写的差异） */
+    private static Object valueOf(Map<String, Object> row, String key) {
+        if (row == null) {
+            return null;
+        }
+        if (row.containsKey(key)) {
+            return row.get(key);
+        }
+        for (Map.Entry<String, Object> en : row.entrySet()) {
+            if (key.equalsIgnoreCase(en.getKey())) {
+                return en.getValue();
+            }
+        }
+        return null;
     }
 
     /**
@@ -88,8 +100,7 @@ public class OrderNumGenerator {
     public static String prefixOf(String catagoryName) {
         return switch (catagoryName) {
             case "样衣工单" -> CAT_SAMPLE_ORDER;
-            default -> throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "未知的单号类别: " + catagoryName);
+            default -> throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "未知的单号类别: " + catagoryName);
         };
     }
 }

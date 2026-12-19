@@ -3,6 +3,7 @@ package com.easywing.platform.scm.common.handler;
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.easywing.platform.core.constant.HttpHeaders;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.reflection.MetaObject;
 import org.springframework.security.core.Authentication;
@@ -12,8 +13,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
-import java.time.LocalDateTime;
 
 /**
  * SCM 审计字段自动填充处理器

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.PrepareTechData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PrepareTechDataService extends IService<PrepareTechData> {
-}
+public interface PrepareTechDataService extends IService<PrepareTechData> {}

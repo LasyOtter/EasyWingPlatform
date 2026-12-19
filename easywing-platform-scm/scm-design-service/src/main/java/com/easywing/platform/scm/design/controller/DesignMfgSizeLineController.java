@@ -39,8 +39,8 @@ public class DesignMfgSizeLineController {
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<DesignMfgSizeLine>> list(PageQuery query,
-                                                      @org.springframework.web.bind.annotation.RequestParam(required = false) String headId) {
+    public Result<PageResult<DesignMfgSizeLine>> list(
+            PageQuery query, @org.springframework.web.bind.annotation.RequestParam(required = false) String headId) {
         LambdaQueryWrapper<DesignMfgSizeLine> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(org.springframework.util.StringUtils.hasText(headId), DesignMfgSizeLine::getHeadId, headId);
         wrapper.orderByAsc(DesignMfgSizeLine::getRankNo).orderByDesc(DesignMfgSizeLine::getCreateDate);

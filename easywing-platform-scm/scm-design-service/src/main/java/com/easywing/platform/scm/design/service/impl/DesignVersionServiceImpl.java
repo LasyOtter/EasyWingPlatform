@@ -7,10 +7,9 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.design.entity.DesignVersion;
 import com.easywing.platform.scm.design.mapper.DesignVersionMapper;
 import com.easywing.platform.scm.design.service.DesignVersionService;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
 
 /**
  * 设计版本 服务实现
@@ -21,8 +20,7 @@ import java.util.List;
  * @since 1.0.0
  */
 @Service
-public class DesignVersionServiceImpl
-        extends ServiceImpl<DesignVersionMapper, DesignVersion>
+public class DesignVersionServiceImpl extends ServiceImpl<DesignVersionMapper, DesignVersion>
         implements DesignVersionService {
 
     @Override

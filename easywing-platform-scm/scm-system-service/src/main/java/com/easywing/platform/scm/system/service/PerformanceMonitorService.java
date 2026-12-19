@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.PerformanceMonitor;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PerformanceMonitorService extends IService<PerformanceMonitor> {
-}
+public interface PerformanceMonitorService extends IService<PerformanceMonitor> {}

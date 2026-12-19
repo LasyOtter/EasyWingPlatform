@@ -3,15 +3,14 @@ package com.easywing.platform.scm.production.service;
 import com.easywing.platform.core.constant.HttpHeaders;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.production.mapper.ProductionLookupMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
-import java.util.List;
 
 /**
  * 供应商数据范围解析器（移植自原 {@code Util/PetaPocoExt.Where_Vd}）
@@ -42,20 +41,22 @@ public class VdScopeResolver {
     private static final String SUPER_ADMIN = "ROLE_SUPER_ADMIN";
     private static final String SUPER = "ROLE_SUPER";
 
-    private final JdbcTemplate jdbcTemplate;
+    private final ProductionLookupMapper lookupMapper;
     /** 统一后的用户表（平台 sys_user），可配置以适配不同环境 */
     private final String userTable;
 
-    public VdScopeResolver(JdbcTemplate jdbcTemplate,
-                           @Value("${scm.user.table:maku_boot.sys_user}") String userTable) {
-        this.jdbcTemplate = jdbcTemplate;
+    public VdScopeResolver(
+            ProductionLookupMapper lookupMapper, @Value("${scm.user.table:maku_boot.sys_user}") String userTable) {
+        if (!userTable.matches("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$")) {
+            throw new IllegalArgumentException("非法用户表名: " + userTable);
+        }
+        this.lookupMapper = lookupMapper;
         this.userTable = userTable;
     }
 
     /** 当前登录用户 Id（取自网关注入的 X-User-Id） */
     private String currentUserId() {
-        ServletRequestAttributes attrs =
-                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (attrs == null) {
             return null;
         }
@@ -64,8 +65,8 @@ public class VdScopeResolver {
     }
 
     private boolean isSuper() {
-        var auth = org.springframework.security.core.context.SecurityContextHolder
-                .getContext().getAuthentication();
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication();
         if (auth == null || auth.getAuthorities() == null) {
             return false;
         }
@@ -87,9 +88,7 @@ public class VdScopeResolver {
             // 裸跑联调（无网关 header）不限制，与原系统「非供应商用户不过滤」一致
             return null;
         }
-        List<String> vdIds = jdbcTemplate.queryForList(
-                "SELECT scm_vd_id FROM " + userTable + " WHERE id = ? AND (deleted = 0 OR deleted IS NULL)",
-                String.class, userId);
+        List<String> vdIds = lookupMapper.selectUserVdId(userTable, userId);
         if (vdIds.isEmpty()) {
             return null;
         }
@@ -108,8 +107,7 @@ public class VdScopeResolver {
     public String requireVdId() {
         String vdId = currentVdId();
         if (!StringUtils.hasText(vdId)) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "当前账号未绑定供应商，无法访问供应商门户");
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "当前账号未绑定供应商，无法访问供应商门户");
         }
         return vdId;
     }
@@ -125,8 +123,7 @@ public class VdScopeResolver {
             return; // 超管/内部用户不限
         }
         if (!vdId.equals(ownerVdId)) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "无权操作其他供应商的数据");
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "无权操作其他供应商的数据");
         }
     }
 }

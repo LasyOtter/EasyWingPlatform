@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.WashIcon;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface WashIconService extends IService<WashIcon> {
-}
+public interface WashIconService extends IService<WashIcon> {}

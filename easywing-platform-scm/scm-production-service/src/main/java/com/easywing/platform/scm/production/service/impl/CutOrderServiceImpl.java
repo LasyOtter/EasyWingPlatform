@@ -18,9 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class CutOrderServiceImpl
-        extends ServiceImpl<CutOrderMapper, CutOrder>
-        implements CutOrderService {
+public class CutOrderServiceImpl extends ServiceImpl<CutOrderMapper, CutOrder> implements CutOrderService {
 
     @Override
     public boolean save(CutOrder entity) {
@@ -40,28 +38,37 @@ public class CutOrderServiceImpl
     }
 
     private void validateQty(CutOrder e) {
-        if (e.getQtyS()       != null && e.getQtyS()       < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyM()       != null && e.getQtyM()       < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyL()       != null && e.getQtyL()       < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyXL()      != null && e.getQtyXL()      < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyXXL()     != null && e.getQtyXXL()     < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyXXXL()    != null && e.getQtyXXXL()    < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyXXXXL()   != null && e.getQtyXXXXL()   < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyXXXXXL()  != null && e.getQtyXXXXXL()  < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
-        if (e.getQtyFreeSize() != null && e.getQtyFreeSize() < 0) throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyS() != null && e.getQtyS() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyM() != null && e.getQtyM() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyL() != null && e.getQtyL() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyXL() != null && e.getQtyXL() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyXXL() != null && e.getQtyXXL() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyXXXL() != null && e.getQtyXXXL() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyXXXXL() != null && e.getQtyXXXXL() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyXXXXXL() != null && e.getQtyXXXXXL() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
+        if (e.getQtyFreeSize() != null && e.getQtyFreeSize() < 0)
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "裁剪数量不可为负");
     }
 
     private Double sumQty(CutOrder e) {
         double sum = 0;
-        if (e.getQtyS()        != null) sum += e.getQtyS();
-        if (e.getQtyM()        != null) sum += e.getQtyM();
-        if (e.getQtyL()        != null) sum += e.getQtyL();
-        if (e.getQtyXL()       != null) sum += e.getQtyXL();
-        if (e.getQtyXXL()      != null) sum += e.getQtyXXL();
-        if (e.getQtyXXXL()     != null) sum += e.getQtyXXXL();
-        if (e.getQtyXXXXL()    != null) sum += e.getQtyXXXXL();
-        if (e.getQtyXXXXXL()   != null) sum += e.getQtyXXXXXL();
-        if (e.getQtyFreeSize()  != null) sum += e.getQtyFreeSize();
+        if (e.getQtyS() != null) sum += e.getQtyS();
+        if (e.getQtyM() != null) sum += e.getQtyM();
+        if (e.getQtyL() != null) sum += e.getQtyL();
+        if (e.getQtyXL() != null) sum += e.getQtyXL();
+        if (e.getQtyXXL() != null) sum += e.getQtyXXL();
+        if (e.getQtyXXXL() != null) sum += e.getQtyXXXL();
+        if (e.getQtyXXXXL() != null) sum += e.getQtyXXXXL();
+        if (e.getQtyXXXXXL() != null) sum += e.getQtyXXXXXL();
+        if (e.getQtyFreeSize() != null) sum += e.getQtyFreeSize();
         return sum;
     }
 }

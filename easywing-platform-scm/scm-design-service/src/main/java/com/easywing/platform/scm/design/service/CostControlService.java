@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.CostControl;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface CostControlService extends IService<CostControl> {
-}
+public interface CostControlService extends IService<CostControl> {}

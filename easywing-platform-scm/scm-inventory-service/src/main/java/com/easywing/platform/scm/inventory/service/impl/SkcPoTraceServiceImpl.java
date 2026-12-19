@@ -31,6 +31,8 @@ public class SkcPoTraceServiceImpl extends ServiceImpl<SkcPoTraceMapper, SkcPoTr
     }
 
     private void validate(SkcPoTrace e) {
-        if (!StringUtils.hasText(e.getDsId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空"); }
+        if (!StringUtils.hasText(e.getDsId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空");
+        }
     }
 }

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.BaseCapacityPlan;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BaseCapacityPlanService extends IService<BaseCapacityPlan> {
-}
+public interface BaseCapacityPlanService extends IService<BaseCapacityPlan> {}

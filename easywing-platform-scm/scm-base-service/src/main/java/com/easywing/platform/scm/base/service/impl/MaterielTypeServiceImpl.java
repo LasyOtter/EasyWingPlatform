@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class MaterielTypeServiceImpl extends ServiceImpl<MaterielTypeMapper, MaterielType> implements MaterielTypeService {
-}
+public class MaterielTypeServiceImpl extends ServiceImpl<MaterielTypeMapper, MaterielType>
+        implements MaterielTypeService {}

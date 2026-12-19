@@ -31,9 +31,17 @@ public class TakeMtrLineServiceImpl extends ServiceImpl<TakeMtrLineMapper, TakeM
     }
 
     private void validate(TakeMtrLine e) {
-        if (!StringUtils.hasText(e.getHeadId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "headId 不能为空"); }
-        if (!StringUtils.hasText(e.getMtrCodeId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空"); }
-        if (e.getReqQty() != null && e.getReqQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "reqQty 不能为负"); }
-        if (e.getTakeQty() != null && e.getTakeQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "takeQty 不能为负"); }
+        if (!StringUtils.hasText(e.getHeadId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getMtrCodeId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空");
+        }
+        if (e.getReqQty() != null && e.getReqQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "reqQty 不能为负");
+        }
+        if (e.getTakeQty() != null && e.getTakeQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "takeQty 不能为负");
+        }
     }
 }

@@ -1,17 +1,16 @@
 package com.easywing.platform.scm.item.controller;
 
 import com.easywing.platform.scm.common.api.Result;
+import com.easywing.platform.scm.item.mapper.ItemLookupMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.List;
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 商品表单选项 控制器（原系统 `DS/ItemSkc/GetCombobox_DsBomColor`）
@@ -27,10 +26,10 @@ import java.util.Map;
 @Tag(name = "商品表单选项")
 public class ItemSkcOptionController {
 
-    private final JdbcTemplate jdbcTemplate;
+    private final ItemLookupMapper lookupMapper;
 
-    public ItemSkcOptionController(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public ItemSkcOptionController(ItemLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     /**
@@ -44,14 +43,6 @@ public class ItemSkcOptionController {
         if (!StringUtils.hasText(dsId)) {
             return Result.ok(List.of());
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT DISTINCT h.ColorId AS colorId,
-                                CONCAT(c.Name, '(', c.Code, ')') AS colorFullName
-                FROM DS_DevBomHeader h
-                LEFT JOIN BASE_Color c ON c.Id = h.ColorId
-                WHERE h.DsId = ?
-                  AND h.ColorId IS NOT NULL
-                """, dsId);
-        return Result.ok(rows);
+        return Result.ok(lookupMapper.selectBomColors(dsId));
     }
 }

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemPartData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemPartDataService extends IService<ItemPartData> {
-}
+public interface ItemPartDataService extends IService<ItemPartData> {}

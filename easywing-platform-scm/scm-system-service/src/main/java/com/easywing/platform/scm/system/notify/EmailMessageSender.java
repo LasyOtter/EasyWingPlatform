@@ -2,15 +2,14 @@ package com.easywing.platform.scm.system.notify;
 
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /**
  * 邮件（SMTP）投递器（扩展需求 9）
@@ -38,19 +37,21 @@ public class EmailMessageSender implements MessageSender {
 
     /** 默认 SMTP 配置（未在渠道 Att4 / Account / SecretKey 提供时使用） */
     private final String defaultHost;
+
     private final int defaultPort;
     private final boolean defaultSsl;
     private final String defaultFrom;
     private final String defaultUsername;
     private final String defaultPassword;
 
-    public EmailMessageSender(MailTransport transport,
-                              @Value("${scm.mail.host:}") String defaultHost,
-                              @Value("${scm.mail.port:465}") int defaultPort,
-                              @Value("${scm.mail.ssl:true}") boolean defaultSsl,
-                              @Value("${scm.mail.from:}") String defaultFrom,
-                              @Value("${scm.mail.username:}") String defaultUsername,
-                              @Value("${scm.mail.password:}") String defaultPassword) {
+    public EmailMessageSender(
+            MailTransport transport,
+            @Value("${scm.mail.host:}") String defaultHost,
+            @Value("${scm.mail.port:465}") int defaultPort,
+            @Value("${scm.mail.ssl:true}") boolean defaultSsl,
+            @Value("${scm.mail.from:}") String defaultFrom,
+            @Value("${scm.mail.username:}") String defaultUsername,
+            @Value("${scm.mail.password:}") String defaultPassword) {
         this.transport = transport;
         this.defaultHost = defaultHost;
         this.defaultPort = defaultPort;
@@ -99,8 +100,7 @@ public class EmailMessageSender implements MessageSender {
         }
 
         try {
-            transport.send(host, port, username, password, ssl,
-                    from, to, subjectOf(content), content);
+            transport.send(host, port, username, password, ssl, from, to, subjectOf(content), content);
         } catch (MailTransport.MailException e) {
             return SendOutcome.fail(e.getMessage());
         } catch (Exception e) {

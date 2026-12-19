@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ParameterServiceImpl extends ServiceImpl<ParameterMapper, Parameter> implements ParameterService {
-}
+public class ParameterServiceImpl extends ServiceImpl<ParameterMapper, Parameter> implements ParameterService {}

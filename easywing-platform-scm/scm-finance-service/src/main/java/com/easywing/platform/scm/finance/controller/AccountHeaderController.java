@@ -13,10 +13,9 @@ import com.easywing.platform.scm.finance.service.AccountHeaderService;
 import com.easywing.platform.scm.finance.service.AccountLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 应付账款 控制器
@@ -53,8 +52,8 @@ public class AccountHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "应付明细列表")
     public Result<List<AccountLine>> lines(@PathVariable String id) {
-        return Result.ok(lineService.lambdaQuery()
-                .eq(AccountLine::getHeadId, id).list());
+        return Result.ok(
+                lineService.lambdaQuery().eq(AccountLine::getHeadId, id).list());
     }
 
     @PostMapping
@@ -68,8 +67,7 @@ public class AccountHeaderController {
     @PutMapping("/{id}")
     @Operation(summary = "更新")
     public Result<AccountHeader> update(@PathVariable String id, @RequestBody AccountHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "应付账款不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "应付账款不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -78,8 +76,7 @@ public class AccountHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "应付账款不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "应付账款不存在: " + id);
         lineService.lambdaUpdate().eq(AccountLine::getHeadId, id).remove();
         service.removeById(id);
         return Result.ok();

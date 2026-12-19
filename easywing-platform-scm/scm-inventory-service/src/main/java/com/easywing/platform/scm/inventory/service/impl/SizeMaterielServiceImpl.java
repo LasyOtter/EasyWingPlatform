@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SizeMaterielServiceImpl extends ServiceImpl<SizeMaterielMapper, SizeMateriel> implements SizeMaterielService {
+public class SizeMaterielServiceImpl extends ServiceImpl<SizeMaterielMapper, SizeMateriel>
+        implements SizeMaterielService {
 
     @Override
     public boolean save(SizeMateriel e) {
@@ -31,7 +32,11 @@ public class SizeMaterielServiceImpl extends ServiceImpl<SizeMaterielMapper, Siz
     }
 
     private void validate(SizeMateriel e) {
-        if (!StringUtils.hasText(e.getName())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "name 不能为空"); }
-        if (!StringUtils.hasText(e.getMtrItem())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrItem 不能为空"); }
+        if (!StringUtils.hasText(e.getName())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "name 不能为空");
+        }
+        if (!StringUtils.hasText(e.getMtrItem())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrItem 不能为空");
+        }
     }
 }

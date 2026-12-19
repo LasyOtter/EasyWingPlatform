@@ -18,9 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class PaymentServiceImpl
-        extends ServiceImpl<PaymentMapper, Payment>
-        implements PaymentService {
+public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment> implements PaymentService {
 
     @Override
     public boolean save(Payment entity) {
@@ -30,10 +28,9 @@ public class PaymentServiceImpl
         if (entity.getPayAmt() == null || entity.getPayAmt() <= 0) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "付款金额(PayAmt)必须大于0");
         }
-        boolean dup = lambdaQuery()
-                .eq(Payment::getPaymentNo, entity.getPaymentNo()).exists();
-        if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                "付款单号已存在: " + entity.getPaymentNo());
+        boolean dup =
+                lambdaQuery().eq(Payment::getPaymentNo, entity.getPaymentNo()).exists();
+        if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "付款单号已存在: " + entity.getPaymentNo());
         return super.save(entity);
     }
 
@@ -45,9 +42,9 @@ public class PaymentServiceImpl
         if (StringUtils.hasText(entity.getPaymentNo())) {
             boolean dup = lambdaQuery()
                     .eq(Payment::getPaymentNo, entity.getPaymentNo())
-                    .ne(Payment::getId, entity.getId()).exists();
-            if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "付款单号已存在: " + entity.getPaymentNo());
+                    .ne(Payment::getId, entity.getId())
+                    .exists();
+            if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "付款单号已存在: " + entity.getPaymentNo());
         }
         return super.updateById(entity);
     }

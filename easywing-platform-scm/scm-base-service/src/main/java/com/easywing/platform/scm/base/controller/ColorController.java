@@ -4,13 +4,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.base.entity.Color;
+import com.easywing.platform.scm.base.mapper.ColorMapper;
+import com.easywing.platform.scm.base.service.ColorService;
 import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
-import com.easywing.platform.scm.base.entity.Color;
-import com.easywing.platform.scm.base.service.ColorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,12 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ColorController {
 
     private final ColorService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ColorMapper colorMapper;
 
-    public ColorController(ColorService service,
-                           org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public ColorController(ColorService service, ColorMapper colorMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.colorMapper = colorMapper;
     }
 
     @GetMapping
@@ -100,29 +101,7 @@ public class ColorController {
     @Operation(summary = "颜色分类列表（仅启用颜色，空分类显示为「空」）")
     public Result<java.util.List<java.util.Map<String, Object>>> poCategories(
             @RequestParam(required = false) String keyword) {
-        String sql = """
-                SELECT c.Id AS id,
-                       CONCAT(IFNULL(c.Code,''), IFNULL(c.Name,'')) AS nameCode,
-                       c.Name AS name,
-                       c.Code AS code,
-                       c.IsEnabled AS isEnabled,
-                       c.PoColorCategory AS poColorCategory,
-                       c.PoRemark AS poRemark,
-                       c.PoCreateBy AS poCreateBy,
-                       c.PoCreateDate AS poCreateDate,
-                       c.PoModifyBy AS poModifyBy,
-                       c.PoModifyDate AS poModifyDate
-                FROM BASE_Color c
-                WHERE c.IsEnabled = 1
-                """;
-        java.util.List<java.util.Map<String, Object>> rows;
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            String like = "%" + keyword + "%";
-            rows = jdbcTemplate.queryForList(sql + " AND (c.Name LIKE ? OR c.Code LIKE ?) ORDER BY c.RankNo",
-                    like, like);
-        } else {
-            rows = jdbcTemplate.queryForList(sql + " ORDER BY c.RankNo");
-        }
+        List<java.util.Map<String, Object>> rows = colorMapper.selectPoCategories(keyword);
         // 原系统的 IsPoColorCategory 计算列：空值显示「空」
         for (java.util.Map<String, Object> r : rows) {
             Object v = r.get("poColorCategory");

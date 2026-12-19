@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class AccountManualLogServiceImpl extends ServiceImpl<AccountManualLogMapper, AccountManualLog> implements AccountManualLogService {
-}
+public class AccountManualLogServiceImpl extends ServiceImpl<AccountManualLogMapper, AccountManualLog>
+        implements AccountManualLogService {}

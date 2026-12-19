@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.PrePayLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PrePayLineService extends IService<PrePayLine> {
-}
+public interface PrePayLineService extends IService<PrePayLine> {}

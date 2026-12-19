@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.PreCostAccountHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PreCostAccountHeaderService extends IService<PreCostAccountHeader> {
-}
+public interface PreCostAccountHeaderService extends IService<PreCostAccountHeader> {}

@@ -13,9 +13,8 @@ import com.easywing.platform.scm.production.service.StorageOrderHeaderService;
 import com.easywing.platform.scm.production.service.StorageOrderLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 入库单 控制器
@@ -31,8 +30,7 @@ public class StorageOrderHeaderController {
     private final StorageOrderHeaderService service;
     private final StorageOrderLineService lineService;
 
-    public StorageOrderHeaderController(StorageOrderHeaderService service,
-                                        StorageOrderLineService lineService) {
+    public StorageOrderHeaderController(StorageOrderHeaderService service, StorageOrderLineService lineService) {
         this.service = service;
         this.lineService = lineService;
     }
@@ -57,9 +55,8 @@ public class StorageOrderHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "入库明细列表")
     public Result<List<StorageOrderLine>> lines(@PathVariable String id) {
-        List<StorageOrderLine> lines = lineService.lambdaQuery()
-                .eq(StorageOrderLine::getHeadId, id)
-                .list();
+        List<StorageOrderLine> lines =
+                lineService.lambdaQuery().eq(StorageOrderLine::getHeadId, id).list();
         return Result.ok(lines);
     }
 
@@ -73,10 +70,8 @@ public class StorageOrderHeaderController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<StorageOrderHeader> update(@PathVariable String id,
-                                              @RequestBody StorageOrderHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "入库单不存在: " + id);
+    public Result<StorageOrderHeader> update(@PathVariable String id, @RequestBody StorageOrderHeader entity) {
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "入库单不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -85,8 +80,7 @@ public class StorageOrderHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "入库单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "入库单不存在: " + id);
         // 级联删除明细
         lineService.lambdaUpdate().eq(StorageOrderLine::getHeadId, id).remove();
         service.removeById(id);

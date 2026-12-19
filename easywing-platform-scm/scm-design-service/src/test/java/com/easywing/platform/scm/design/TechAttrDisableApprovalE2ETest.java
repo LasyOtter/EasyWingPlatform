@@ -1,10 +1,21 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.design.client.SystemWorkflowClient;
 import com.easywing.platform.scm.design.entity.TechAttr;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.TechAttrService;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,17 +24,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyMap;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * 工艺属性停用审批 端到端测试
@@ -42,8 +42,9 @@ class TechAttrDisableApprovalE2ETest {
 
     @Autowired
     private TechAttrService service;
+
     @Autowired
-    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private DesignFixtureMapper fixture;
 
     @MockBean
     private SystemWorkflowClient workflowClient;
@@ -63,14 +64,13 @@ class TechAttrDisableApprovalE2ETest {
     @AfterEach
     void clean() {
         service.lambdaUpdate().likeRight(TechAttr::getDsId, P).remove();
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
+        fixture.deleteDesignByIdLike(P + "%");
     }
 
     private TechAttr newAttr(boolean enabled) {
         // 技术属性要求设计款号真实存在（原 DesignTeahAttrController._Add 规则）
         String dsId = uid();
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode, OrgId, OrganizationId) VALUES (?, ?, 7, 9)",
-                dsId, "DC-" + dsId.substring(3, 11));
+        fixture.insertDesignWithOrg(dsId, "DC-" + dsId.substring(3, 11), 7, 9);
         TechAttr a = new TechAttr();
         a.setDsId(dsId);
         a.setTechGPerMeter(1.5);
@@ -108,8 +108,7 @@ class TechAttrDisableApprovalE2ETest {
     void opinionRequired() {
         TechAttr a = newAttr(true);
 
-        BizException e = assertThrows(BizException.class,
-                () -> service.setEnabled(a.getId(), false, "  ", "zhangsan"));
+        BizException e = assertThrows(BizException.class, () -> service.setEnabled(a.getId(), false, "  ", "zhangsan"));
         assertTrue(e.getMessage().contains("停用说明"));
         assertEquals(true, service.getById(a.getId()).getIsEnabled(), "校验失败不应停用");
     }
@@ -119,8 +118,7 @@ class TechAttrDisableApprovalE2ETest {
     void alreadyDisabled() {
         TechAttr a = newAttr(false);
 
-        BizException e = assertThrows(BizException.class,
-                () -> service.setEnabled(a.getId(), false, "重复", "zhangsan"));
+        BizException e = assertThrows(BizException.class, () -> service.setEnabled(a.getId(), false, "重复", "zhangsan"));
         assertTrue(e.getMessage().contains("已是停用状态"));
     }
 
@@ -154,11 +152,9 @@ class TechAttrDisableApprovalE2ETest {
     @DisplayName("审批服务不可用时拒绝停用申请（不静默放行）")
     void failWhenWorkflowDown() {
         TechAttr a = newAttr(true);
-        when(workflowClient.createInstance(anyMap()))
-                .thenReturn(Result.fail(503, "系统服务降级"));
+        when(workflowClient.createInstance(anyMap())).thenReturn(Result.fail(503, "系统服务降级"));
 
-        BizException e = assertThrows(BizException.class,
-                () -> service.setEnabled(a.getId(), false, "申请", "zhangsan"));
+        BizException e = assertThrows(BizException.class, () -> service.setEnabled(a.getId(), false, "申请", "zhangsan"));
         assertTrue(e.getMessage().contains("启动停用审批失败"));
         assertEquals(true, service.getById(a.getId()).getIsEnabled());
     }
@@ -166,8 +162,7 @@ class TechAttrDisableApprovalE2ETest {
     @Test
     @DisplayName("工艺属性不存在时报 404 语义错误")
     void notFound() {
-        BizException e = assertThrows(BizException.class,
-                () -> service.setEnabled(uid(), false, "x", "y"));
+        BizException e = assertThrows(BizException.class, () -> service.setEnabled(uid(), false, "x", "y"));
         assertTrue(e.getMessage().contains("工艺属性不存在"));
     }
 

@@ -13,10 +13,9 @@ import com.easywing.platform.scm.production.service.DelayApplyHeaderService;
 import com.easywing.platform.scm.production.service.DelayApplyLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 延期申请单 控制器
@@ -53,8 +52,8 @@ public class DelayApplyHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "延期明细列表")
     public Result<List<DelayApplyLine>> lines(@PathVariable String id) {
-        return Result.ok(lineService.lambdaQuery()
-                .eq(DelayApplyLine::getHeadId, id).list());
+        return Result.ok(
+                lineService.lambdaQuery().eq(DelayApplyLine::getHeadId, id).list());
     }
 
     @PostMapping
@@ -67,10 +66,8 @@ public class DelayApplyHeaderController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<DelayApplyHeader> update(@PathVariable String id,
-                                            @RequestBody DelayApplyHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "延期申请单不存在: " + id);
+    public Result<DelayApplyHeader> update(@PathVariable String id, @RequestBody DelayApplyHeader entity) {
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "延期申请单不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -79,8 +76,7 @@ public class DelayApplyHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "延期申请单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "延期申请单不存在: " + id);
         lineService.lambdaUpdate().eq(DelayApplyLine::getHeadId, id).remove();
         service.removeById(id);
         return Result.ok();

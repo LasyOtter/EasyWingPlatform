@@ -13,12 +13,11 @@ import com.easywing.platform.scm.system.mapper.PermissionMapper;
 import com.easywing.platform.scm.system.mapper.RoleMapper;
 import com.easywing.platform.scm.system.mapper.RolePermissionMapper;
 import com.easywing.platform.scm.system.service.AuthInfoService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 认证信息服务实现
@@ -38,11 +37,12 @@ public class AuthInfoServiceImpl implements AuthInfoService {
     private final RolePermissionMapper rolePermissionMapper;
     private final PermissionMapper permissionMapper;
 
-    public AuthInfoServiceImpl(MemberMapper memberMapper,
-                               MemberRoleMapper memberRoleMapper,
-                               RoleMapper roleMapper,
-                               RolePermissionMapper rolePermissionMapper,
-                               PermissionMapper permissionMapper) {
+    public AuthInfoServiceImpl(
+            MemberMapper memberMapper,
+            MemberRoleMapper memberRoleMapper,
+            RoleMapper roleMapper,
+            RolePermissionMapper rolePermissionMapper,
+            PermissionMapper permissionMapper) {
         this.memberMapper = memberMapper;
         this.memberRoleMapper = memberRoleMapper;
         this.roleMapper = roleMapper;
@@ -55,8 +55,7 @@ public class AuthInfoServiceImpl implements AuthInfoService {
         if (!StringUtils.hasText(username)) {
             return null;
         }
-        Member member = memberMapper.selectOne(
-                new LambdaQueryWrapper<Member>().eq(Member::getUserName, username));
+        Member member = memberMapper.selectOne(new LambdaQueryWrapper<Member>().eq(Member::getUserName, username));
         if (member == null || !StringUtils.hasText(member.getPassword())) {
             return null;
         }
@@ -80,8 +79,8 @@ public class AuthInfoServiceImpl implements AuthInfoService {
                     .toList();
 
             // 权限码：RolePermission → Permission.Code（去重）
-            List<Integer> permissionIds = rolePermissionMapper.selectList(
-                            new LambdaQueryWrapper<RolePermission>().in(RolePermission::getRoleId, roleIds))
+            List<Integer> permissionIds = rolePermissionMapper
+                    .selectList(new LambdaQueryWrapper<RolePermission>().in(RolePermission::getRoleId, roleIds))
                     .stream()
                     .map(RolePermission::getPermissionId)
                     .filter(Objects::nonNull)

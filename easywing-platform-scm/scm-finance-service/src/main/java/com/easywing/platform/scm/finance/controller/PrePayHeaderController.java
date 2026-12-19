@@ -9,14 +9,14 @@ import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.finance.entity.PrePayHeader;
 import com.easywing.platform.scm.finance.entity.PrePayLine;
+import com.easywing.platform.scm.finance.mapper.PrePayLineMapper;
 import com.easywing.platform.scm.finance.service.PrePayHeaderService;
 import com.easywing.platform.scm.finance.service.PrePayLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 预付款 控制器
@@ -32,7 +32,7 @@ public class PrePayHeaderController {
 
     private final PrePayHeaderService service;
     private final PrePayLineService lineService;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final PrePayLineMapper prePayLineMapper;
 
     @GetMapping
     @Operation(summary = "列表（分页）")
@@ -54,8 +54,7 @@ public class PrePayHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "预付款明细列表")
     public Result<List<PrePayLine>> lines(@PathVariable String id) {
-        return Result.ok(lineService.lambdaQuery()
-                .eq(PrePayLine::getHeadId, id).list());
+        return Result.ok(lineService.lambdaQuery().eq(PrePayLine::getHeadId, id).list());
     }
 
     /**
@@ -67,14 +66,7 @@ public class PrePayHeaderController {
     public Result<java.util.Map<String, Object>> printData(@PathVariable String id) {
         PrePayHeader head = service.getById(id);
         if (head == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预付款单不存在: " + id);
-        List<java.util.Map<String, Object>> lines = jdbcTemplate.queryForList("""
-                SELECT l.OrderNum AS orderNum, l.PreStyle AS preStyle, l.SkcCode AS skcCode,
-                       l.PrePayPer AS prePayPer, l.PrePayAmt AS prePayAmt,
-                       l.IsHandSettle AS isHandSettle, l.Remark AS remark
-                  FROM FNC_PrePayLine l
-                 WHERE l.HeadId = ?
-                 ORDER BY l.OrderNum
-                """, id);
+        List<java.util.Map<String, Object>> lines = prePayLineMapper.selectPrintLines(id);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("head", head);
         out.put("lines", lines);
@@ -98,8 +90,7 @@ public class PrePayHeaderController {
     @PutMapping("/{id}")
     @Operation(summary = "更新")
     public Result<PrePayHeader> update(@PathVariable String id, @RequestBody PrePayHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预付款单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预付款单不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -108,8 +99,7 @@ public class PrePayHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预付款单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预付款单不存在: " + id);
         lineService.lambdaUpdate().eq(PrePayLine::getHeadId, id).remove();
         service.removeById(id);
         return Result.ok();

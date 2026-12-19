@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class VdMaterielCrossServiceImpl extends ServiceImpl<VdMaterielCrossMapper, VdMaterielCross> implements VdMaterielCrossService {
+public class VdMaterielCrossServiceImpl extends ServiceImpl<VdMaterielCrossMapper, VdMaterielCross>
+        implements VdMaterielCrossService {
 
     @Override
     public boolean save(VdMaterielCross e) {
@@ -31,8 +32,18 @@ public class VdMaterielCrossServiceImpl extends ServiceImpl<VdMaterielCrossMappe
     }
 
     private void validate(VdMaterielCross e) {
-        if (!StringUtils.hasText(e.getMtrCodeId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空"); }
-        if (!StringUtils.hasText(e.getVdMtrId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdMtrId 不能为空"); }
-        if (lambdaQuery().eq(VdMaterielCross::getMtrCodeId, e.getMtrCodeId()).eq(VdMaterielCross::getVdMtrId, e.getVdMtrId()).ne(e.getId() != null, VdMaterielCross::getId, e.getId()).exists()) { throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "mtrCodeId+vdMtrId 组合已存在"); }
+        if (!StringUtils.hasText(e.getMtrCodeId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getVdMtrId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdMtrId 不能为空");
+        }
+        if (lambdaQuery()
+                .eq(VdMaterielCross::getMtrCodeId, e.getMtrCodeId())
+                .eq(VdMaterielCross::getVdMtrId, e.getVdMtrId())
+                .ne(e.getId() != null, VdMaterielCross::getId, e.getId())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "mtrCodeId+vdMtrId 组合已存在");
+        }
     }
 }

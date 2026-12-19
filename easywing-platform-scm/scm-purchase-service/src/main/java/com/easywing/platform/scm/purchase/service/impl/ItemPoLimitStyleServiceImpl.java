@@ -17,8 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemPoLimitStyleServiceImpl
-        extends ServiceImpl<ItemPoLimitStyleMapper, ItemPoLimitStyle>
+public class ItemPoLimitStyleServiceImpl extends ServiceImpl<ItemPoLimitStyleMapper, ItemPoLimitStyle>
         implements ItemPoLimitStyleService {
 
     @Override

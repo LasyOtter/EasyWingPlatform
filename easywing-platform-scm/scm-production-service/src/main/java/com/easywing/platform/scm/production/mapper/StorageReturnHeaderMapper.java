@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface StorageReturnHeaderMapper extends BaseMapper<StorageReturnHeader> {
-}
+public interface StorageReturnHeaderMapper extends BaseMapper<StorageReturnHeader> {}

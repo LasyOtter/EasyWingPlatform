@@ -13,9 +13,7 @@ import org.springframework.util.StringUtils;
  * FOB 服务实现
  */
 @Service
-public class FOBServiceImpl
-        extends ServiceImpl<FOBMapper, FOB>
-        implements FOBService {
+public class FOBServiceImpl extends ServiceImpl<FOBMapper, FOB> implements FOBService {
 
     @Override
     public boolean save(FOB entity) {

@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class WashServiceImpl extends ServiceImpl<WashMapper, Wash> implements WashService {
-}
+public class WashServiceImpl extends ServiceImpl<WashMapper, Wash> implements WashService {}

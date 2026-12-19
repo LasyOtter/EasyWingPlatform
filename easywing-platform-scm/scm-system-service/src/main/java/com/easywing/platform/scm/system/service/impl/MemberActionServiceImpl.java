@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class MemberActionServiceImpl extends ServiceImpl<MemberActionMapper, MemberAction> implements MemberActionService {
-}
+public class MemberActionServiceImpl extends ServiceImpl<MemberActionMapper, MemberAction>
+        implements MemberActionService {}

@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class QualityStandardServiceImpl extends ServiceImpl<QualityStandardMapper, QualityStandard> implements QualityStandardService {
-}
+public class QualityStandardServiceImpl extends ServiceImpl<QualityStandardMapper, QualityStandard>
+        implements QualityStandardService {}

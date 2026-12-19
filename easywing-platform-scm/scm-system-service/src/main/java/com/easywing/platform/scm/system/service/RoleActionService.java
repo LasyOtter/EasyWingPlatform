@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.RoleAction;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface RoleActionService extends IService<RoleAction> {
-}
+public interface RoleActionService extends IService<RoleAction> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.MarkupApplyLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MarkupApplyLineService extends IService<MarkupApplyLine> {
-}
+public interface MarkupApplyLineService extends IService<MarkupApplyLine> {}

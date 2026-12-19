@@ -8,9 +8,14 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.design.entity.DesignMfgSizeHeader;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.service.DesignMfgSizeHeaderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -32,20 +38,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class DesignMfgSizeHeaderController {
 
     private final DesignMfgSizeHeaderService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignLookupMapper lookupMapper;
 
-    public DesignMfgSizeHeaderController(DesignMfgSizeHeaderService service,
-                                         org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public DesignMfgSizeHeaderController(DesignMfgSizeHeaderService service, DesignLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<DesignMfgSizeHeader>> list(PageQuery query,
-                                                        @org.springframework.web.bind.annotation.RequestParam(required = false) String dsId) {
+    public Result<PageResult<DesignMfgSizeHeader>> list(PageQuery query, @RequestParam(required = false) String dsId) {
         LambdaQueryWrapper<DesignMfgSizeHeader> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(org.springframework.util.StringUtils.hasText(dsId), DesignMfgSizeHeader::getDsId, dsId);
+        wrapper.eq(StringUtils.hasText(dsId), DesignMfgSizeHeader::getDsId, dsId);
         wrapper.orderByDesc(DesignMfgSizeHeader::getCreateDate);
         Page<DesignMfgSizeHeader> page = service.page(query.toPage(), wrapper);
         return Result.ok(PageResult.of(page));
@@ -92,17 +96,8 @@ public class DesignMfgSizeHeaderController {
 
     @GetMapping("/{id}/lines")
     @Operation(summary = "尺寸明细")
-    public Result<java.util.List<java.util.Map<String, Object>>> lines(@PathVariable String id) {
-        return Result.ok(jdbcTemplate.queryForList("""
-                SELECT LineId AS lineId, MeasurePart AS measurePart, MeasureMethod AS measureMethod,
-                       XS_Value AS xsValue, S_Value AS sValue, M_Value AS mValue, L_Value AS lValue,
-                       XL_Value AS xlValue, XXL_Value AS xxlValue, XXXL_Value AS xxxlValue,
-                       XXXXL_Value AS xxxxlValue, XXXXXL_Value AS xxxxxlValue,
-                       F_Value AS fValue, ErrorValue AS errorValue,
-                       StepValue AS stepValue, StepValue2 AS stepValue2,
-                       RankNo AS rankNo, Remark AS remark, CreateFrom AS createFrom
-                FROM DS_DesignMfgSizeLine WHERE HeadId = ? ORDER BY RankNo
-                """, id));
+    public Result<List<Map<String, Object>>> lines(@PathVariable String id) {
+        return Result.ok(lookupMapper.selectSizeLines(id));
     }
 
     /**
@@ -111,10 +106,10 @@ public class DesignMfgSizeHeaderController {
      */
     @PostMapping("/{id}/copy-from-template")
     @Operation(summary = "按品类尺寸模板复制尺寸明细（覆盖式）")
-    public Result<java.util.Map<String, Object>> copyFromTemplate(
+    public Result<Map<String, Object>> copyFromTemplate(
             @PathVariable String id, @RequestBody CopyTemplateRequest request) {
         int copied = service.copyFromTemplate(id, request.tplHeadId());
-        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        Map<String, Object> out = new LinkedHashMap<>();
         out.put("headId", id);
         out.put("copiedLines", copied);
         return Result.ok(out);

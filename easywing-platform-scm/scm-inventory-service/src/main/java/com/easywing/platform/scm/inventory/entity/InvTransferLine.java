@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.inventory.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * InvTransferLine 实体
@@ -42,6 +41,4 @@ public class InvTransferLine extends ScmAuditBase {
      */
     @TableField("TransferQty")
     private Double transferQty;
-
 }
-

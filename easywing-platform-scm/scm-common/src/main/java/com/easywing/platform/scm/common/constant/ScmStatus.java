@@ -10,8 +10,7 @@ package com.easywing.platform.scm.common.constant;
  */
 public final class ScmStatus {
 
-    private ScmStatus() {
-    }
+    private ScmStatus() {}
 
     /** 草稿 */
     public static final String DRAFT = "DRAFT";

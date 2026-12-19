@@ -19,8 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SampleTailorServiceImpl
-        extends ServiceImpl<SampleTailorMapper, SampleTailor>
+public class SampleTailorServiceImpl extends ServiceImpl<SampleTailorMapper, SampleTailor>
         implements SampleTailorService {
 
     @Override

@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.system.notify;
 
+import java.time.Duration;
+import java.util.Map;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
-
-import java.time.Duration;
-import java.util.Map;
 
 /**
  * 基于 Spring RestClient 的 Webhook 投递实现
@@ -32,7 +31,8 @@ public class RestClientWebhookPoster implements WebhookPoster {
     @Override
     public String postJson(String url, String jsonBody) {
         try {
-            return restClient.post()
+            return restClient
+                    .post()
                     .uri(url)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(jsonBody)
@@ -51,7 +51,8 @@ public class RestClientWebhookPoster implements WebhookPoster {
             org.springframework.util.MultiValueMap<String, String> body =
                     new org.springframework.util.LinkedMultiValueMap<>();
             form.forEach((k, v) -> body.add(k, v == null ? "" : v));
-            return restClient.post()
+            return restClient
+                    .post()
                     .uri(url)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(body)

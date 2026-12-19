@@ -9,12 +9,11 @@ import com.easywing.platform.scm.base.entity.StyleType;
 import com.easywing.platform.scm.base.mapper.StyleTypeMapper;
 import com.easywing.platform.scm.base.service.StyleTypeService;
 import com.easywing.platform.scm.common.api.Result;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 款式类型 服务实现
@@ -75,11 +74,11 @@ public class StyleTypeServiceImpl extends ServiceImpl<StyleTypeMapper, StyleType
         if (!enabled) {
             // 停用校验：存在关联设计档案禁止停用（DS_Design.StyleType1 跨服务 Feign）
             if (hasReferencedDesign(id)) {
-                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                        "款式类型下仍有关联设计档案，禁止停用: " + exist.getName());
+                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "款式类型下仍有关联设计档案，禁止停用: " + exist.getName());
             }
         }
-        lambdaUpdate().eq(StyleType::getId, id)
+        lambdaUpdate()
+                .eq(StyleType::getId, id)
                 .set(StyleType::getIsEnabled, enabled)
                 .update();
     }
@@ -88,7 +87,9 @@ public class StyleTypeServiceImpl extends ServiceImpl<StyleTypeMapper, StyleType
     private boolean hasReferencedDesign(String styleTypeId) {
         try {
             Result<Object> remote = designClient.listByStyleType(styleTypeId, 1, 1);
-            if (remote != null && remote.isSuccess() && remote.getData() instanceof Map<?, ?> data
+            if (remote != null
+                    && remote.isSuccess()
+                    && remote.getData() instanceof Map<?, ?> data
                     && data.get("total") instanceof Number total) {
                 return total.longValue() > 0;
             }

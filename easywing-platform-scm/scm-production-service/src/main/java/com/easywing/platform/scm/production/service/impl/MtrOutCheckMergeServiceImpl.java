@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * MtrOutCheckMerge 服务实现
  */
 @Service
-public class MtrOutCheckMergeServiceImpl
-        extends ServiceImpl<MtrOutCheckMergeMapper, MtrOutCheckMerge>
+public class MtrOutCheckMergeServiceImpl extends ServiceImpl<MtrOutCheckMergeMapper, MtrOutCheckMerge>
         implements MtrOutCheckMergeService {
 
     @Override

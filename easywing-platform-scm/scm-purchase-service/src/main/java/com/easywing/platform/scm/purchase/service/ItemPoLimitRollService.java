@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ItemPoLimitRoll;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemPoLimitRollService extends IService<ItemPoLimitRoll> {
-}
+public interface ItemPoLimitRollService extends IService<ItemPoLimitRoll> {}

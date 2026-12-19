@@ -39,8 +39,8 @@ public class SampleLoanController {
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<SampleLoan>> list(PageQuery query,
-                                       @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleId) {
+    public Result<PageResult<SampleLoan>> list(
+            PageQuery query, @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleId) {
         LambdaQueryWrapper<SampleLoan> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(org.springframework.util.StringUtils.hasText(sampleId), SampleLoan::getSampleId, sampleId);
         wrapper.orderByDesc(SampleLoan::getCreateDate);

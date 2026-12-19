@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 客户管理 实体
  * <p>
@@ -73,6 +72,4 @@ public class Customer extends ScmBaseEntity {
      */
     @TableField("OrgId")
     private Integer orgId;
-
 }
-

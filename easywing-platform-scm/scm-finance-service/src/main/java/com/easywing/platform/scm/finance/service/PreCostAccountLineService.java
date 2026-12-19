@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.PreCostAccountLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PreCostAccountLineService extends IService<PreCostAccountLine> {
-}
+public interface PreCostAccountLineService extends IService<PreCostAccountLine> {}

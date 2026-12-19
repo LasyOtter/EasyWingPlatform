@@ -1,32 +1,31 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.inventory.entity.Inventory;
 import com.easywing.platform.scm.inventory.entity.MtrInfoView;
 import com.easywing.platform.scm.inventory.entity.Transaction;
 import com.easywing.platform.scm.inventory.entity.Warehouse;
+import com.easywing.platform.scm.inventory.mapper.InventoryTestFixtureMapper;
 import com.easywing.platform.scm.inventory.mapper.MtrInfoViewMapper;
 import com.easywing.platform.scm.inventory.service.InventoryService;
 import com.easywing.platform.scm.inventory.service.PdaService;
 import com.easywing.platform.scm.inventory.service.TransactionService;
 import com.easywing.platform.scm.inventory.service.WarehouseService;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * PDA 离线重传幂等 端到端测试
@@ -44,16 +43,21 @@ class PdaOfflineResendE2ETest {
 
     @Autowired
     private PdaService pdaService;
+
     @Autowired
     private WarehouseService warehouseService;
+
     @Autowired
     private InventoryService inventoryService;
+
     @Autowired
     private TransactionService transactionService;
+
     @Autowired
     private MtrInfoViewMapper mtrInfoViewMapper;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private InventoryTestFixtureMapper fixture;
 
     private String warehouseId;
     private String locationId;
@@ -104,17 +108,22 @@ class PdaOfflineResendE2ETest {
     void clean() {
         warehouseService.lambdaUpdate().likeRight(Warehouse::getId, P).remove();
         inventoryService.lambdaUpdate().likeRight(Inventory::getMtrCodeId, P).remove();
-        transactionService.lambdaUpdate().likeRight(Transaction::getMtrCodeId, P).remove();
+        transactionService
+                .lambdaUpdate()
+                .likeRight(Transaction::getMtrCodeId, P)
+                .remove();
         mtrInfoViewMapper.delete(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MtrInfoView>()
                 .likeRight(MtrInfoView::getMtrCodeId, P));
-        jdbc.update("DELETE FROM MTR_PdaSubmitLog WHERE Id LIKE ?", P + "%");
+        fixture.deletePdaSubmitLogsByPrefix(P);
     }
 
     private double stockOf(String location) {
-        return inventoryService.lambdaQuery()
+        return inventoryService
+                .lambdaQuery()
                 .eq(Inventory::getMtrCodeId, mtrCodeId)
                 .eq(Inventory::getWarehouseLocationId, location)
-                .list().stream()
+                .list()
+                .stream()
                 .mapToDouble(i -> i.getQuantity() == null ? 0d : i.getQuantity())
                 .sum();
     }
@@ -124,19 +133,20 @@ class PdaOfflineResendE2ETest {
     void inboundResendOnlyOnce() {
         String reqId = uid();
 
-        Map<String, Object> first = pdaService.submitOnce(reqId, "INBOUND", mtrCodeId, 10d,
-                locationId, "LOT1", null, "pda-user");
+        Map<String, Object> first =
+                pdaService.submitOnce(reqId, "INBOUND", mtrCodeId, 10d, locationId, "LOT1", null, "pda-user");
         assertEquals(false, first.get("duplicated"), "首次提交不应标记重复");
 
-        Map<String, Object> second = pdaService.submitOnce(reqId, "INBOUND", mtrCodeId, 10d,
-                locationId, "LOT1", null, "pda-user");
-        Map<String, Object> third = pdaService.submitOnce(reqId, "INBOUND", mtrCodeId, 10d,
-                locationId, "LOT1", null, "pda-user");
+        Map<String, Object> second =
+                pdaService.submitOnce(reqId, "INBOUND", mtrCodeId, 10d, locationId, "LOT1", null, "pda-user");
+        Map<String, Object> third =
+                pdaService.submitOnce(reqId, "INBOUND", mtrCodeId, 10d, locationId, "LOT1", null, "pda-user");
         assertEquals(true, second.get("duplicated"), "第二次应识别为重复");
         assertEquals(true, third.get("duplicated"), "第三次应识别为重复");
 
         assertEquals(10d, stockOf(locationId), 0.001, "库存只应增加一次 10");
-        Long txCount = transactionService.lambdaQuery()
+        Long txCount = transactionService
+                .lambdaQuery()
                 .likeRight(Transaction::getMtrCodeId, P)
                 .count();
         assertEquals(1L, txCount, "只应产生一条流水");
@@ -151,7 +161,8 @@ class PdaOfflineResendE2ETest {
 
         String outReq = uid();
         pdaService.submitOnce(outReq, "OUTBOUND", mtrCodeId, 5d, locationId, "LOT2", null, "u");
-        Map<String, Object> dup = pdaService.submitOnce(outReq, "OUTBOUND", mtrCodeId, 5d, locationId, "LOT2", null, "u");
+        Map<String, Object> dup =
+                pdaService.submitOnce(outReq, "OUTBOUND", mtrCodeId, 5d, locationId, "LOT2", null, "u");
 
         assertEquals(true, dup.get("duplicated"));
         assertEquals(15d, stockOf(locationId), 0.001, "库存只应扣一次 5，剩余 15");
@@ -168,7 +179,8 @@ class PdaOfflineResendE2ETest {
     @Test
     @DisplayName("requestId 缺失 → 拒绝")
     void requestIdRequired() {
-        BizException ex = assertThrows(BizException.class,
+        BizException ex = assertThrows(
+                BizException.class,
                 () -> pdaService.submitOnce(null, "INBOUND", mtrCodeId, 1d, locationId, null, null, "u"));
         assertTrue(ex.getMessage().contains("requestId"), ex.getMessage());
     }
@@ -199,7 +211,7 @@ class PdaOfflineResendE2ETest {
         bad.put("requestId", uid());
         bad.put("type", "OUTBOUND");
         bad.put("mtrCodeId", mtrCodeId);
-        bad.put("qty", -1);          // 非法数量
+        bad.put("qty", -1); // 非法数量
         bad.put("warehouseLocationId", locationId);
 
         Map<String, Object> r = pdaService.submitBatch(List.of(a, b, bad));

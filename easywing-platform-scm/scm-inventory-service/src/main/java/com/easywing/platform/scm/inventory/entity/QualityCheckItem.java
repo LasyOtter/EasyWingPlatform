@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * QualityCheckItem 实体
  * <p>
@@ -67,6 +66,4 @@ public class QualityCheckItem extends ScmBaseEntity {
      */
     @TableField("CheckStandard")
     private String checkStandard;
-
 }
-

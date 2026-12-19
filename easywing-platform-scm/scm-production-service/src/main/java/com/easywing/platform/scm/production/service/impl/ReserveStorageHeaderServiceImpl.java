@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ReserveStorageHeaderServiceImpl
-        extends ServiceImpl<ReserveStorageHeaderMapper, ReserveStorageHeader>
+public class ReserveStorageHeaderServiceImpl extends ServiceImpl<ReserveStorageHeaderMapper, ReserveStorageHeader>
         implements ReserveStorageHeaderService {
 
     @Override
@@ -31,8 +30,7 @@ public class ReserveStorageHeaderServiceImpl
                 .eq(ReserveStorageHeader::getOrderNum, entity.getOrderNum())
                 .exists();
         if (exists) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "预留入库单号已存在: " + entity.getOrderNum());
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "预留入库单号已存在: " + entity.getOrderNum());
         }
         return super.save(entity);
     }
@@ -45,8 +43,7 @@ public class ReserveStorageHeaderServiceImpl
                     .ne(ReserveStorageHeader::getHeadId, entity.getHeadId())
                     .exists();
             if (exists) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        "预留入库单号已存在: " + entity.getOrderNum());
+                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "预留入库单号已存在: " + entity.getOrderNum());
             }
         }
         return super.updateById(entity);

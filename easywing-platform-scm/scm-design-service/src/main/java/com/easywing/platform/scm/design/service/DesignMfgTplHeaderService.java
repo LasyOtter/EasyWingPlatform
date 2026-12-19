@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.DesignMfgTplHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DesignMfgTplHeaderService extends IService<DesignMfgTplHeader> {
-}
+public interface DesignMfgTplHeaderService extends IService<DesignMfgTplHeader> {}

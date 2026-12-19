@@ -18,14 +18,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BomMtrOutCheckServiceImpl
-        extends ServiceImpl<BomMtrOutCheckMapper, BomMtrOutCheck>
+public class BomMtrOutCheckServiceImpl extends ServiceImpl<BomMtrOutCheckMapper, BomMtrOutCheck>
         implements BomMtrOutCheckService {
 
     @Override
     public boolean save(BomMtrOutCheck entity) {
-        if (!StringUtils.hasText(entity.getDsId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
+        if (!StringUtils.hasText(entity.getDsId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
         if (!StringUtils.hasText(entity.getMtrCodeId()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId必填");
         return super.save(entity);

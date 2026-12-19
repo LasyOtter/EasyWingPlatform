@@ -66,7 +66,8 @@ public class StorageQualityCheckLineController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<StorageQualityCheckLine> update(@PathVariable String id, @RequestBody StorageQualityCheckLine entity) {
+    public Result<StorageQualityCheckLine> update(
+            @PathVariable String id, @RequestBody StorageQualityCheckLine entity) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "StorageQualityCheckLine不存在: " + id);
         }

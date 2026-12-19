@@ -5,11 +5,11 @@ import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.production.entity.OrderAllot;
 import com.easywing.platform.scm.production.mapper.OrderAllotMapper;
+import com.easywing.platform.scm.production.mapper.ProductionLookupMapper;
 import com.easywing.platform.scm.production.service.OrderAllotService;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.time.LocalDateTime;
 
 /**
  * 供应商订单分配 服务实现
@@ -22,10 +22,10 @@ import java.time.LocalDateTime;
 @Service
 public class OrderAllotServiceImpl extends ServiceImpl<OrderAllotMapper, OrderAllot> implements OrderAllotService {
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ProductionLookupMapper lookupMapper;
 
-    public OrderAllotServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public OrderAllotServiceImpl(ProductionLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     @Override
@@ -38,17 +38,14 @@ public class OrderAllotServiceImpl extends ServiceImpl<OrderAllotMapper, OrderAl
         }
         // 原 OrderAllot._Add：制单号必须存在，且已完成（OrderStatus=2/3）不可再分配
         // 用 queryForList 取值，避免 queryForObject 无结果时抛 EmptyResultDataAccessException
-        java.util.List<Integer> statuses = jdbcTemplate.queryForList(
-                "SELECT OrderStatus FROM PO_ProductHeader WHERE OrderNum = ? ORDER BY CreateDate DESC LIMIT 1",
-                Integer.class, entity.getOrderNum());
+        java.util.List<Integer> statuses = lookupMapper.selectLatestOrderStatus(entity.getOrderNum());
         Integer status = statuses.isEmpty() ? null : statuses.get(0);
         if (status == null) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    String.format("找不到制单号【%s】！", entity.getOrderNum()));
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, String.format("找不到制单号【%s】！", entity.getOrderNum()));
         }
         if (status != null && status != 1) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    String.format("制单号【%s】已完成，无法操作！", entity.getOrderNum()));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, String.format("制单号【%s】已完成，无法操作！", entity.getOrderNum()));
         }
         return super.save(entity);
     }
@@ -63,8 +60,7 @@ public class OrderAllotServiceImpl extends ServiceImpl<OrderAllotMapper, OrderAl
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "已确认，无须重复操作");
         }
         // 原系统：分配单未终审不可确认（IsAuditEnd 语义）
-        Integer audit = jdbcTemplate.queryForObject(
-                "SELECT AuditStatus FROM PDC_OrderAllot WHERE Id = ?", Integer.class, id);
+        Integer audit = lookupMapper.selectOrderAllotAuditStatus(id);
         if (audit == null || audit != 3) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "当前审核状态无法操作");
         }
@@ -104,8 +100,7 @@ public class OrderAllotServiceImpl extends ServiceImpl<OrderAllotMapper, OrderAl
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "未确认，无须取消");
         }
         // 原系统：仅制单处于「生产中」(OrderStatus=1) 才允许取消
-        Integer st = jdbcTemplate.queryForObject(
-                "SELECT OrderStatus FROM PO_ProductHeader WHERE OrderNum = ?", Integer.class, e.getOrderNum());
+        Integer st = lookupMapper.selectOrderStatus(e.getOrderNum());
         if (st == null || st != 1) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "当前订单状态无法取消");
         }
@@ -113,7 +108,8 @@ public class OrderAllotServiceImpl extends ServiceImpl<OrderAllotMapper, OrderAl
         e.setVdConfirmUser(null);
         e.setVdConfirmDate(null);
         // 用 LambdaUpdate 显式置 null（updateById 会跳过 null 字段）
-        lambdaUpdate().eq(OrderAllot::getId, id)
+        lambdaUpdate()
+                .eq(OrderAllot::getId, id)
                 .set(OrderAllot::getIsVdConfirm, Boolean.FALSE)
                 .set(OrderAllot::getVdConfirmUser, null)
                 .set(OrderAllot::getVdConfirmDate, null)

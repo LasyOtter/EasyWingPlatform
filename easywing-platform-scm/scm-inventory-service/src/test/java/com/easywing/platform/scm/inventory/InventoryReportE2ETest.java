@@ -1,5 +1,11 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.inventory.entity.Inventory;
@@ -9,24 +15,17 @@ import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.TransactionMapper;
 import com.easywing.platform.scm.inventory.mapper.WarehouseMapper;
 import com.easywing.platform.scm.inventory.service.ReportService;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 库存报表 端到端测试（Task 67）
@@ -44,10 +43,13 @@ class InventoryReportE2ETest {
 
     @Autowired
     private ReportService reportService;
+
     @Autowired
     private WarehouseMapper warehouseMapper;
+
     @Autowired
     private InventoryMapper inventoryMapper;
+
     @Autowired
     private TransactionMapper transactionMapper;
 
@@ -170,8 +172,12 @@ class InventoryReportE2ETest {
         Map<String, Object> byDay = reportService.summary(start, end, null, null, "day");
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> days = (List<Map<String, Object>>) byDay.get("records");
-        double in = days.stream().mapToDouble(d -> ((Number) d.get("inQty")).doubleValue()).sum();
-        double out = days.stream().mapToDouble(d -> ((Number) d.get("outQty")).doubleValue()).sum();
+        double in = days.stream()
+                .mapToDouble(d -> ((Number) d.get("inQty")).doubleValue())
+                .sum();
+        double out = days.stream()
+                .mapToDouble(d -> ((Number) d.get("outQty")).doubleValue())
+                .sum();
         assertEquals(70d, in, "按天入库合计应等于期间入库");
         assertEquals(30d, out);
         // 滚动勾稽：末行期末 = 总净变动
@@ -217,10 +223,8 @@ class InventoryReportE2ETest {
     @DisplayName("期间校验必填与顺序，非法维度拒绝")
     void validations() {
         assertThrows(BizException.class, () -> reportService.summary(null, end, null, null, "mtr"));
-        assertThrows(BizException.class,
-                () -> reportService.summary(end, start, null, null, "mtr"));
-        assertThrows(BizException.class,
-                () -> reportService.dimension(start, end, "color", null));
+        assertThrows(BizException.class, () -> reportService.summary(end, start, null, null, "mtr"));
+        assertThrows(BizException.class, () -> reportService.dimension(start, end, "color", null));
     }
 
     @Test
@@ -237,7 +241,9 @@ class InventoryReportE2ETest {
     }
 
     private Map<String, Object> find(List<Map<String, Object>> rows, String key) {
-        return rows.stream().filter(r -> key.equals(r.get("key"))).findFirst()
+        return rows.stream()
+                .filter(r -> key.equals(r.get("key")))
+                .findFirst()
                 .orElseThrow(() -> new AssertionError("未找到维度行: " + key));
     }
 }

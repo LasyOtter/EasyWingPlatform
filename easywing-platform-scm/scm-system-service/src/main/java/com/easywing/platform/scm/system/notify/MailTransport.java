@@ -26,8 +26,16 @@ public interface MailTransport {
      * @param content  正文
      * @throws MailException 发送失败
      */
-    void send(String host, int port, String username, String password, boolean ssl,
-              String from, List<String> to, String subject, String content);
+    void send(
+            String host,
+            int port,
+            String username,
+            String password,
+            boolean ssl,
+            String from,
+            List<String> to,
+            String subject,
+            String content);
 
     /** 发送失败 */
     class MailException extends RuntimeException {

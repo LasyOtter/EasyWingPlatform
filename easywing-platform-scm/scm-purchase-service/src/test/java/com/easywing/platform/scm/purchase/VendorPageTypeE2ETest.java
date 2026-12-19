@@ -1,23 +1,19 @@
 package com.easywing.platform.scm.purchase;
 
-import com.easywing.platform.core.exception.BizException;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.easywing.platform.scm.purchase.mapper.PurchaseTestFixtureMapper;
 import com.easywing.platform.scm.purchase.service.VendorService;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 供应商档案三视图 端到端测试（移植自原 {@code FNC/VDController}）
@@ -39,8 +35,9 @@ class VendorPageTypeE2ETest {
 
     @Autowired
     private VendorService service;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private PurchaseTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -49,27 +46,21 @@ class VendorPageTypeE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM VD_Vendor WHERE VdCodeOld LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_ComDataHeader WHERE Code LIKE ?", P + "%");
+        fixture.deleteVendorByVdCodePrefix(P + "%");
+        fixture.deleteComDataHeaderByCodePrefix(P + "%");
     }
 
     /** 造一个供应商类型明细行（HeadCode 非空 = 明细），返回 Code 作为 VdType */
     private String vdType(String name, String attVal1) {
         String code = uid();
-        jdbc.update("""
-                INSERT INTO BASE_ComDataHeader (HeadId, Name, Code, HeadCode, AttVal1, IsEnabled)
-                VALUES (?, ?, ?, ?, ?, 1)
-                """, uid(), name, code, "H" + code, attVal1);
+        fixture.insertComDataHeader(uid(), name, code, "H" + code, attVal1);
         return code;
     }
 
     /** 造一个供应商 */
     private String vendor(String vdCode, String shortName, String vdType) {
         String id = uid();
-        jdbc.update("""
-                INSERT INTO VD_Vendor (Id, VdCodeOld, VdName, VdShortName, VdType, IsEnabled)
-                VALUES (?, ?, ?, ?, ?, 1)
-                """, id, vdCode, shortName + "全称", shortName, vdType);
+        fixture.insertVendorForPageType(id, vdCode, shortName, vdType);
         return id;
     }
 
@@ -148,12 +139,11 @@ class VendorPageTypeE2ETest {
         String t1 = vdType("生产商", "," + P + "生产商,");
         vendor(P + "V10", P + "癸厂", t1);
         String disabledId = vendor(P + "V11", P + "停止厂", t1);
-        jdbc.update("UPDATE VD_Vendor SET IsEnabled = 0 WHERE Id = ?", disabledId);
+        fixture.disableVendor(disabledId);
 
         List<Map<String, Object>> opts = service.listOptions("生产商", "厂");
         assertEquals(1, opts.size(), "停用的不应出现在下拉里");
-        assertTrue(String.valueOf(opts.get(0).get("vdInfo")).contains(P + "癸厂"),
-                "vdInfo 应为 编码_简称 格式");
+        assertTrue(String.valueOf(opts.get(0).get("vdInfo")).contains(P + "癸厂"), "vdInfo 应为 编码_简称 格式");
     }
 
     @Test

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.TransitSynToOms;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TransitSynToOmsService extends IService<TransitSynToOms> {
-}
+public interface TransitSynToOmsService extends IService<TransitSynToOms> {}

@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemSecTech 实体
  * <p>
@@ -31,6 +30,4 @@ public class ItemSecTech extends ScmBaseEntity {
      */
     @TableField("Complexity")
     private String complexity;
-
 }
-

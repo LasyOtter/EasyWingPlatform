@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.MenuVisitLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MenuVisitLogService extends IService<MenuVisitLog> {
-}
+public interface MenuVisitLogService extends IService<MenuVisitLog> {}

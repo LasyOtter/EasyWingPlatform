@@ -5,13 +5,13 @@ import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.production.entity.DelayApplyHeader;
 import com.easywing.platform.scm.production.mapper.DelayApplyHeaderMapper;
+import com.easywing.platform.scm.production.mapper.ProductionLookupMapper;
 import com.easywing.platform.scm.production.service.DelayApplyHeaderService;
 import com.easywing.platform.scm.production.service.OrderNumGenerator;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 延期申请单 / 货期提前申请 服务实现
@@ -33,8 +33,7 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class DelayApplyHeaderServiceImpl
-        extends ServiceImpl<DelayApplyHeaderMapper, DelayApplyHeader>
+public class DelayApplyHeaderServiceImpl extends ServiceImpl<DelayApplyHeaderMapper, DelayApplyHeader>
         implements DelayApplyHeaderService {
 
     /** 申请类别：延期申请 */
@@ -46,12 +45,11 @@ public class DelayApplyHeaderServiceImpl
     private static final int ORDER_STATUS_DONE = 2;
 
     private final OrderNumGenerator orderNumGenerator;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ProductionLookupMapper lookupMapper;
 
-    public DelayApplyHeaderServiceImpl(OrderNumGenerator orderNumGenerator,
-                                       org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public DelayApplyHeaderServiceImpl(OrderNumGenerator orderNumGenerator, ProductionLookupMapper lookupMapper) {
         this.orderNumGenerator = orderNumGenerator;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     // ==================== 校验 ====================
@@ -65,19 +63,15 @@ public class DelayApplyHeaderServiceImpl
             return;
         }
         String no = relOrderNum.trim();
-        Integer allot = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM PDC_OrderAllot WHERE OrderNum = ?", Integer.class, no);
-        if (allot == null || allot == 0) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "当前制单号不存在，请您确认后再填写！");
+        if (lookupMapper.countAllotByOrderNum(no) == 0) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "当前制单号不存在，请您确认后再填写！");
         }
-        List<Map<String, Object>> head = jdbcTemplate.queryForList(
-                "SELECT OrderStatus FROM PO_ProductHeader WHERE OrderNum = ?", no);
+        List<Map<String, Object>> head = lookupMapper.selectOrderStatusRows(no);
         if (!head.isEmpty()) {
             Object st = valueOf(head.get(0), "OrderStatus");
             if (st instanceof Number n && n.intValue() == ORDER_STATUS_DONE) {
-                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                        String.format("您好，制单号为【%s】已是完成状态，不能再做延期申请操作！", no));
+                throw new BizException(
+                        ErrorCode.BUSINESS_RULE_VIOLATION, String.format("您好，制单号为【%s】已是完成状态，不能再做延期申请操作！", no));
             }
         }
     }
@@ -110,9 +104,10 @@ public class DelayApplyHeaderServiceImpl
         // 单号：原系统自动生成；显式传入时做唯一校验
         if (!StringUtils.hasText(entity.getOrderNum())) {
             entity.setOrderNum(orderNumGenerator.next(OrderNumGenerator.CAT_DELAY_APPLY));
-        } else if (lambdaQuery().eq(DelayApplyHeader::getOrderNum, entity.getOrderNum()).exists()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "延期单号已存在: " + entity.getOrderNum());
+        } else if (lambdaQuery()
+                .eq(DelayApplyHeader::getOrderNum, entity.getOrderNum())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "延期单号已存在: " + entity.getOrderNum());
         }
         if (StringUtils.hasText(entity.getRelOrderNum())) {
             entity.setRelOrderNum(entity.getRelOrderNum().trim());
@@ -130,9 +125,9 @@ public class DelayApplyHeaderServiceImpl
         if (StringUtils.hasText(entity.getOrderNum())) {
             boolean dup = lambdaQuery()
                     .eq(DelayApplyHeader::getOrderNum, entity.getOrderNum())
-                    .ne(DelayApplyHeader::getHeadId, entity.getHeadId()).exists();
-            if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "延期单号已存在: " + entity.getOrderNum());
+                    .ne(DelayApplyHeader::getHeadId, entity.getHeadId())
+                    .exists();
+            if (dup) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "延期单号已存在: " + entity.getOrderNum());
         }
         return super.updateById(entity);
     }
@@ -148,9 +143,6 @@ public class DelayApplyHeaderServiceImpl
         if (!StringUtils.hasText(poProductLineId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "采购行(PoProductLineId)必填");
         }
-        Integer n = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM PDC_DelayApplyLine WHERE PoProductLineId = ?",
-                Integer.class, poProductLineId);
-        return n != null && n > 0;
+        return lookupMapper.countDelayApplyLines(poProductLineId) > 0;
     }
 }

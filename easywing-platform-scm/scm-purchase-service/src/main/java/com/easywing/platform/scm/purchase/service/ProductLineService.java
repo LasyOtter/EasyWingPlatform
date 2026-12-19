@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ProductLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ProductLineService extends IService<ProductLine> {
-}
+public interface ProductLineService extends IService<ProductLine> {}

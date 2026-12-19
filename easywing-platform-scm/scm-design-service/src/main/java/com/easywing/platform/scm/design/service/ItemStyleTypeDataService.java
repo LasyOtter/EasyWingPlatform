@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemStyleTypeData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemStyleTypeDataService extends IService<ItemStyleTypeData> {
-}
+public interface ItemStyleTypeDataService extends IService<ItemStyleTypeData> {}

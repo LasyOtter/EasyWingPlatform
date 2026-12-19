@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.ComContent;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ComContentService extends IService<ComContent> {
-}
+public interface ComContentService extends IService<ComContent> {}

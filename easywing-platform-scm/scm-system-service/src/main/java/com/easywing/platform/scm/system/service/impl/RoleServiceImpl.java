@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements RoleService {
-}
+public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements RoleService {}

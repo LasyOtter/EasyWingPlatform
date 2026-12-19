@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * 事故单明细 服务实现
  */
 @Service
-public class AccidentOrderLineServiceImpl
-        extends ServiceImpl<AccidentOrderLineMapper, AccidentOrderLine>
+public class AccidentOrderLineServiceImpl extends ServiceImpl<AccidentOrderLineMapper, AccidentOrderLine>
         implements AccidentOrderLineService {
 
     @Override

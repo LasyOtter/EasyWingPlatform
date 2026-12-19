@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmIntIdEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * Config 实体
  * <p>
@@ -91,6 +90,4 @@ public class Config extends ScmIntIdEntity {
      */
     @TableField("RankNo")
     private Integer rankNo;
-
 }
-

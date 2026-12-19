@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.VendorSum;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface VendorSumService extends IService<VendorSum> {
-}
+public interface VendorSumService extends IService<VendorSum> {}

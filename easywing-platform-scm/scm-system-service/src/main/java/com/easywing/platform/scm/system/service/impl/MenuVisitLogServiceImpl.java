@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class MenuVisitLogServiceImpl extends ServiceImpl<MenuVisitLogMapper, MenuVisitLog> implements MenuVisitLogService {
-}
+public class MenuVisitLogServiceImpl extends ServiceImpl<MenuVisitLogMapper, MenuVisitLog>
+        implements MenuVisitLogService {}

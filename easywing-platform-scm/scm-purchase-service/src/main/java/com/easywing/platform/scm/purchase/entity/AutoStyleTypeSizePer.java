@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * AutoStyleTypeSizePer 实体
  * <p>
@@ -103,6 +102,4 @@ public class AutoStyleTypeSizePer extends ScmBaseEntity {
      */
     @TableField("Per_FreeSize")
     private Double perFreeSize;
-
 }
-

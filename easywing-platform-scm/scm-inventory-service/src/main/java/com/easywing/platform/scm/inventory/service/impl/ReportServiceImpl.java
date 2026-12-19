@@ -10,9 +10,6 @@ import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.TransactionMapper;
 import com.easywing.platform.scm.inventory.mapper.WarehouseMapper;
 import com.easywing.platform.scm.inventory.service.ReportService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -24,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 库存报表 服务实现（Task 67）
@@ -42,23 +41,23 @@ public class ReportServiceImpl implements ReportService {
 
     /** 流水类型分流：PDA/普通入库、出库、盘点仅统计不入账 */
     private static final List<String> IN_TYPES = List.of("IN", "RECEIVE", "PDA_INBOUND", "TRANSFER_IN", "RETURN_IN");
+
     private static final List<String> OUT_TYPES = List.of("OUT", "ISSUE", "PDA_OUTBOUND", "TRANSFER_OUT", "RETURN_OUT");
 
     private final TransactionMapper transactionMapper;
     private final InventoryMapper inventoryMapper;
     private final WarehouseMapper warehouseMapper;
 
-    public ReportServiceImpl(TransactionMapper transactionMapper,
-                             InventoryMapper inventoryMapper,
-                             WarehouseMapper warehouseMapper) {
+    public ReportServiceImpl(
+            TransactionMapper transactionMapper, InventoryMapper inventoryMapper, WarehouseMapper warehouseMapper) {
         this.transactionMapper = transactionMapper;
         this.inventoryMapper = inventoryMapper;
         this.warehouseMapper = warehouseMapper;
     }
 
     @Override
-    public Map<String, Object> summary(LocalDate start, LocalDate end, String warehouseId,
-                                       String mtrCodeId, String groupBy) {
+    public Map<String, Object> summary(
+            LocalDate start, LocalDate end, String warehouseId, String mtrCodeId, String groupBy) {
         DateRange range = validateRange(start, end);
 
         // 期间内流水
@@ -105,8 +104,8 @@ public class ReportServiceImpl implements ReportService {
             }
         }
 
-        List<Map<String, Object>> records = rows.values().stream()
-                .map(Row::toMap).toList();
+        List<Map<String, Object>> records =
+                rows.values().stream().map(Row::toMap).toList();
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("reportType", "summary");
@@ -119,8 +118,12 @@ public class ReportServiceImpl implements ReportService {
     }
 
     /** 按仓库维度汇总：期间入库/出库按流水 SourceLineId(=库位) 归仓 */
-    private Map<String, Object> groupByWarehouse(DateRange range, String warehouseId, String mtrCodeId,
-                                                 Map<String, Double> inPeriod, Map<String, Double> outPeriod) {
+    private Map<String, Object> groupByWarehouse(
+            DateRange range,
+            String warehouseId,
+            String mtrCodeId,
+            Map<String, Double> inPeriod,
+            Map<String, Double> outPeriod) {
         Map<String, String> locationToWarehouse = locationToWarehouse();
         Map<String, Row> rows = new LinkedHashMap<>();
         for (Transaction t : transactions(range, mtrCodeId)) {
@@ -152,7 +155,8 @@ public class ReportServiceImpl implements ReportService {
         }
         rows.values().forEach(r -> r.begin = round(r.end - r.in + r.out));
 
-        List<Map<String, Object>> records = rows.values().stream().map(Row::toMap).toList();
+        List<Map<String, Object>> records =
+                rows.values().stream().map(Row::toMap).toList();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("reportType", "summary");
         out.put("period", Map.of("start", range.start.toString(), "end", range.end.toString()));
@@ -164,16 +168,16 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public Map<String, Object> detail(LocalDate start, LocalDate end, String warehouseId,
-                                      String mtrCodeId, Integer page, Integer size) {
+    public Map<String, Object> detail(
+            LocalDate start, LocalDate end, String warehouseId, String mtrCodeId, Integer page, Integer size) {
         DateRange range = validateRange(start, end);
         int p = page == null || page < 1 ? 1 : page;
         int s = size == null || size < 1 ? 50 : Math.min(size, 500);
 
         List<Transaction> all = transactions(range, mtrCodeId).stream()
                 .filter(t -> !StringUtils.hasText(warehouseId) || inWarehouse(t, warehouseId))
-                .sorted(Comparator.comparing(Transaction::getCreateDate,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .sorted(Comparator.comparing(
+                        Transaction::getCreateDate, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
 
         int from = Math.min((p - 1) * s, all.size());
@@ -185,8 +189,7 @@ public class ReportServiceImpl implements ReportService {
             m.put("transactionType", t.getTransactionType());
             m.put("mtrCodeId", t.getMtrCodeId());
             m.put("qty", t.getTransactionQty());
-            m.put("direction", isIn(t.getTransactionType()) ? "入"
-                    : isOut(t.getTransactionType()) ? "出" : "其他");
+            m.put("direction", isIn(t.getTransactionType()) ? "入" : isOut(t.getTransactionType()) ? "出" : "其他");
             m.put("sourceHeadId", t.getSourceHeadId());
             m.put("sourceLineId", t.getSourceLineId());
             m.put("lotNumber", t.getAtt4());
@@ -205,24 +208,22 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public List<Map<String, Object>> dimension(LocalDate start, LocalDate end, String dimension,
-                                               String warehouseId) {
+    public List<Map<String, Object>> dimension(LocalDate start, LocalDate end, String dimension, String warehouseId) {
         DateRange range = validateRange(start, end);
         String dim = StringUtils.hasText(dimension) ? dimension.trim().toLowerCase() : "mtr";
         if (!List.of("mtr", "warehouse", "day", "month").contains(dim)) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
-                    "不支持的统计维度: " + dimension + "（可选 mtr/warehouse/day/month）");
+            throw new BizException(
+                    ErrorCode.MISSING_PARAMETER, "不支持的统计维度: " + dimension + "（可选 mtr/warehouse/day/month）");
         }
-        Map<String, Object> r = summary(start, end, warehouseId, null,
-                "mtr".equals(dim) ? "mtr" : dim);
+        Map<String, Object> r = summary(start, end, warehouseId, null, "mtr".equals(dim) ? "mtr" : dim);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> records = (List<Map<String, Object>>) r.get("records");
         return records;
     }
 
     @Override
-    public String exportCsv(String reportType, LocalDate start, LocalDate end, String warehouseId,
-                            String mtrCodeId, String groupBy) {
+    public String exportCsv(
+            String reportType, LocalDate start, LocalDate end, String warehouseId, String mtrCodeId, String groupBy) {
         String type = StringUtils.hasText(reportType) ? reportType.trim().toLowerCase() : "summary";
         StringBuilder sb = new StringBuilder();
         // UTF-8 BOM，Excel 直接打开不乱码
@@ -234,11 +235,16 @@ public class ReportServiceImpl implements ReportService {
                 List<Map<String, Object>> rows = (List<Map<String, Object>>)
                         summary(start, end, warehouseId, mtrCodeId, groupBy).get("records");
                 for (Map<String, Object> r : rows) {
-                    sb.append(csv(r.get("key"))).append(',')
-                            .append(r.get("beginQty")).append(',')
-                            .append(r.get("inQty")).append(',')
-                            .append(r.get("outQty")).append(',')
-                            .append(r.get("endQty")).append('\n');
+                    sb.append(csv(r.get("key")))
+                            .append(',')
+                            .append(r.get("beginQty"))
+                            .append(',')
+                            .append(r.get("inQty"))
+                            .append(',')
+                            .append(r.get("outQty"))
+                            .append(',')
+                            .append(r.get("endQty"))
+                            .append('\n');
                 }
             }
             case "detail" -> {
@@ -247,26 +253,40 @@ public class ReportServiceImpl implements ReportService {
                 List<Map<String, Object>> rows = (List<Map<String, Object>>)
                         detail(start, end, warehouseId, mtrCodeId, 1, 500).get("records");
                 for (Map<String, Object> r : rows) {
-                    sb.append(csv(r.get("id"))).append(',')
-                            .append(csv(r.get("transactionType"))).append(',')
-                            .append(csv(r.get("mtrCodeId"))).append(',')
-                            .append(r.get("qty")).append(',')
-                            .append(csv(r.get("direction"))).append(',')
-                            .append(csv(r.get("sourceHeadId"))).append(',')
-                            .append(csv(r.get("sourceLineId"))).append(',')
-                            .append(csv(r.get("lotNumber"))).append(',')
-                            .append(csv(r.get("createDate"))).append('\n');
+                    sb.append(csv(r.get("id")))
+                            .append(',')
+                            .append(csv(r.get("transactionType")))
+                            .append(',')
+                            .append(csv(r.get("mtrCodeId")))
+                            .append(',')
+                            .append(r.get("qty"))
+                            .append(',')
+                            .append(csv(r.get("direction")))
+                            .append(',')
+                            .append(csv(r.get("sourceHeadId")))
+                            .append(',')
+                            .append(csv(r.get("sourceLineId")))
+                            .append(',')
+                            .append(csv(r.get("lotNumber")))
+                            .append(',')
+                            .append(csv(r.get("createDate")))
+                            .append('\n');
                 }
             }
             default -> {
                 String dim = StringUtils.hasText(groupBy) ? groupBy : "mtr";
                 sb.append("维度,期初,入库,出库,期末\n");
                 for (Map<String, Object> r : dimension(start, end, dim, warehouseId)) {
-                    sb.append(csv(r.get("key"))).append(',')
-                            .append(r.get("beginQty")).append(',')
-                            .append(r.get("inQty")).append(',')
-                            .append(r.get("outQty")).append(',')
-                            .append(r.get("endQty")).append('\n');
+                    sb.append(csv(r.get("key")))
+                            .append(',')
+                            .append(r.get("beginQty"))
+                            .append(',')
+                            .append(r.get("inQty"))
+                            .append(',')
+                            .append(r.get("outQty"))
+                            .append(',')
+                            .append(r.get("endQty"))
+                            .append('\n');
                 }
             }
         }
@@ -308,9 +328,12 @@ public class ReportServiceImpl implements ReportService {
         LambdaQueryWrapper<Inventory> w = new LambdaQueryWrapper<>();
         w.eq(StringUtils.hasText(mtrCodeId), Inventory::getMtrCodeId, mtrCodeId);
         if (StringUtils.hasText(warehouseId)) {
-            List<String> locIds = warehouseMapper.selectList(
-                            new LambdaQueryWrapper<Warehouse>().eq(Warehouse::getParentId, warehouseId))
-                    .stream().map(Warehouse::getId).toList();
+            List<String> locIds =
+                    warehouseMapper
+                            .selectList(new LambdaQueryWrapper<Warehouse>().eq(Warehouse::getParentId, warehouseId))
+                            .stream()
+                            .map(Warehouse::getId)
+                            .toList();
             if (locIds.isEmpty()) {
                 return List.of();
             }
@@ -358,7 +381,9 @@ public class ReportServiceImpl implements ReportService {
     private void buildTimeRows(Map<String, Row> rows, List<Transaction> period, String dim) {
         for (Transaction t : period) {
             if (t.getCreateDate() == null) continue;
-            String key = "month".equals(dim) ? t.getCreateDate().format(MONTH) : t.getCreateDate().format(DAY);
+            String key = "month".equals(dim)
+                    ? t.getCreateDate().format(MONTH)
+                    : t.getCreateDate().format(DAY);
             Row r = rows.computeIfAbsent(key, k -> new Row(k, null, 0, 0, 0, 0));
             double qty = t.getTransactionQty() == null ? 0 : t.getTransactionQty();
             if (isIn(t.getTransactionType())) {
@@ -419,12 +444,10 @@ public class ReportServiceImpl implements ReportService {
     private String csv(Object v) {
         if (v == null) return "";
         String s = String.valueOf(v);
-        return s.contains(",") || s.contains("\"") || s.contains("\n")
-                ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
+        return s.contains(",") || s.contains("\"") || s.contains("\n") ? "\"" + s.replace("\"", "\"\"") + "\"" : s;
     }
 
-    private record DateRange(LocalDate start, LocalDate end) {
-    }
+    private record DateRange(LocalDate start, LocalDate end) {}
 
     /** 汇总行 */
     private static final class Row {

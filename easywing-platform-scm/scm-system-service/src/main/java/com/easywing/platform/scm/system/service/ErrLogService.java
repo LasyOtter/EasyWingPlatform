@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.ErrLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ErrLogService extends IService<ErrLog> {
-}
+public interface ErrLogService extends IService<ErrLog> {}

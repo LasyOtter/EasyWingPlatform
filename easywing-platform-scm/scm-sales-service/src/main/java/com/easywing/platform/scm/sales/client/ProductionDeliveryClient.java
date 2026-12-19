@@ -13,7 +13,11 @@ import org.springframework.web.bind.annotation.PathVariable;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "productionDeliveryClient", name = "scm-production-service", url = "${scm.services.production-url}", fallbackFactory = ProductionDeliveryClientFallbackFactory.class)
+@FeignClient(
+        contextId = "productionDeliveryClient",
+        name = "scm-production-service",
+        url = "${scm.services.production-url}",
+        fallbackFactory = ProductionDeliveryClientFallbackFactory.class)
 public interface ProductionDeliveryClient {
 
     @GetMapping("/api/v1/deliveries/{id}")

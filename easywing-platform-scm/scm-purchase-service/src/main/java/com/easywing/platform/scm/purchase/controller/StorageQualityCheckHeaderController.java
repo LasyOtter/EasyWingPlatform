@@ -68,7 +68,8 @@ public class StorageQualityCheckHeaderController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<StorageQualityCheckHeader> update(@PathVariable String id, @RequestBody StorageQualityCheckHeader entity) {
+    public Result<StorageQualityCheckHeader> update(
+            @PathVariable String id, @RequestBody StorageQualityCheckHeader entity) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "采购质检单不存在: " + id);
         }

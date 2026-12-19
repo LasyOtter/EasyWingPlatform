@@ -13,6 +13,8 @@ import com.easywing.platform.scm.system.mapper.ReportScheduleMapper;
 import com.easywing.platform.scm.system.service.ReportCenterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +25,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 报表模板中心 控制器（扩展需求 8）
@@ -52,9 +51,10 @@ public class ReportCenterController {
 
     @GetMapping("/templates")
     @Operation(summary = "模板列表（分页，可按状态/类型筛选）")
-    public Result<PageResult<ReportTemplate>> templates(PageQuery query,
-                                                        @RequestParam(required = false) String status,
-                                                        @RequestParam(required = false) String reportType) {
+    public Result<PageResult<ReportTemplate>> templates(
+            PageQuery query,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String reportType) {
         LambdaQueryWrapper<ReportTemplate> w = new LambdaQueryWrapper<>();
         w.eq(StringUtils.hasText(status), ReportTemplate::getStatus, status)
                 .eq(StringUtils.hasText(reportType), ReportTemplate::getReportType, reportType)
@@ -118,9 +118,10 @@ public class ReportCenterController {
 
     @GetMapping("/schedules")
     @Operation(summary = "定时任务列表（分页）")
-    public Result<PageResult<ReportSchedule>> schedules(PageQuery query,
-                                                        @RequestParam(required = false) String templateId,
-                                                        @RequestParam(required = false) String status) {
+    public Result<PageResult<ReportSchedule>> schedules(
+            PageQuery query,
+            @RequestParam(required = false) String templateId,
+            @RequestParam(required = false) String status) {
         LambdaQueryWrapper<ReportSchedule> w = new LambdaQueryWrapper<>();
         w.eq(StringUtils.hasText(templateId), ReportSchedule::getTemplateId, templateId)
                 .eq(StringUtils.hasText(status), ReportSchedule::getStatus, status)

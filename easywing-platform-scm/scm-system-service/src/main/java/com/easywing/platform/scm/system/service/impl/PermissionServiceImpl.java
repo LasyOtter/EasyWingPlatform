@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class PermissionServiceImpl extends ServiceImpl<PermissionMapper, Permission> implements PermissionService {
-}
+public class PermissionServiceImpl extends ServiceImpl<PermissionMapper, Permission> implements PermissionService {}

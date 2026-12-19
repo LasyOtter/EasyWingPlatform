@@ -18,14 +18,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BandDataServiceImpl
-        extends ServiceImpl<BandDataMapper, BandData>
-        implements BandDataService {
+public class BandDataServiceImpl extends ServiceImpl<BandDataMapper, BandData> implements BandDataService {
 
     @Override
     public boolean save(BandData entity) {
-        if (!StringUtils.hasText(entity.getDsBand()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsBand必填");
+        if (!StringUtils.hasText(entity.getDsBand())) throw new BizException(ErrorCode.MISSING_PARAMETER, "dsBand必填");
         if (!StringUtils.hasText(entity.getItemBand()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "itemBand必填");
         return super.save(entity);

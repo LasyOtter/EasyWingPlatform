@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ItemMaterielHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemMaterielHeaderService extends IService<ItemMaterielHeader> {
-}
+public interface ItemMaterielHeaderService extends IService<ItemMaterielHeader> {}

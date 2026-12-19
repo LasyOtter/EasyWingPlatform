@@ -18,9 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SampleLoanServiceImpl
-        extends ServiceImpl<SampleLoanMapper, SampleLoan>
-        implements SampleLoanService {
+public class SampleLoanServiceImpl extends ServiceImpl<SampleLoanMapper, SampleLoan> implements SampleLoanService {
 
     @Override
     public boolean save(SampleLoan entity) {

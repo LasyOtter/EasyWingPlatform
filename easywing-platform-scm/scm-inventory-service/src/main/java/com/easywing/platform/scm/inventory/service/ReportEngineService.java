@@ -26,8 +26,8 @@ public interface ReportEngineService {
      * @param sortOrder asc / desc
      * @return {@code records/total/page/size/summary/columns}
      */
-    Map<String, Object> query(String defCode, Map<String, Object> params,
-                              int page, int size, String sortField, String sortOrder);
+    Map<String, Object> query(
+            String defCode, Map<String, Object> params, int page, int size, String sortField, String sortOrder);
 
     /**
      * 导出报表为 CSV（UTF-8 BOM，Excel 可直接打开）。

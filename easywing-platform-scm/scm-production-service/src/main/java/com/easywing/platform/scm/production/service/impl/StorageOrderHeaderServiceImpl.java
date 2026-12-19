@@ -1,6 +1,5 @@
 package com.easywing.platform.scm.production.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
@@ -19,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class StorageOrderHeaderServiceImpl
-        extends ServiceImpl<StorageOrderHeaderMapper, StorageOrderHeader>
+public class StorageOrderHeaderServiceImpl extends ServiceImpl<StorageOrderHeaderMapper, StorageOrderHeader>
         implements StorageOrderHeaderService {
 
     @Override
@@ -35,8 +33,7 @@ public class StorageOrderHeaderServiceImpl
                 .eq(StorageOrderHeader::getOrderNum, entity.getOrderNum())
                 .exists();
         if (exists) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "入库单号已存在: " + entity.getOrderNum());
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "入库单号已存在: " + entity.getOrderNum());
         }
         return super.save(entity);
     }
@@ -49,8 +46,7 @@ public class StorageOrderHeaderServiceImpl
                     .ne(StorageOrderHeader::getHeadId, entity.getHeadId())
                     .exists();
             if (exists) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        "入库单号已存在: " + entity.getOrderNum());
+                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "入库单号已存在: " + entity.getOrderNum());
             }
         }
         return super.updateById(entity);

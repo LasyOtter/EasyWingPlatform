@@ -57,8 +57,12 @@ public interface VendorService extends IService<Vendor> {
      * <p>原规则：限额不可为负（原文案误写为“上浮比例（%）能不低于0”，按限额口径修正）；
      * 批量编辑且备注为空时保留原备注，避免覆盖不同供应商的备注。
      */
-    void updateMonthlyPoLimit(String id, Integer mthCapacityAvgOfMtrPoAmt,
-                              Double mthCapacityAvgOfMtrPoAmtUpRatio, String remark, boolean batchEdit);
+    void updateMonthlyPoLimit(
+            String id,
+            Integer mthCapacityAvgOfMtrPoAmt,
+            Double mthCapacityAvgOfMtrPoAmtUpRatio,
+            String remark,
+            boolean batchEdit);
 
     /** 资质状态（缺省字段列表） */
     record QualificationStatus(String status, java.util.List<String> missingFields) {

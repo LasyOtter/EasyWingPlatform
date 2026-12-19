@@ -9,11 +9,10 @@ import com.easywing.platform.scm.design.entity.ItemProcTplLine;
 import com.easywing.platform.scm.design.mapper.ItemProcDataMapper;
 import com.easywing.platform.scm.design.mapper.ItemProcTplLineMapper;
 import com.easywing.platform.scm.design.service.ItemProcDataService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 工序档案 服务实现（原 {@code EXT/ItemProcData}）
@@ -30,8 +29,7 @@ import java.util.List;
  * @since 1.0.0
  */
 @Service
-public class ItemProcDataServiceImpl
-        extends ServiceImpl<ItemProcDataMapper, ItemProcData>
+public class ItemProcDataServiceImpl extends ServiceImpl<ItemProcDataMapper, ItemProcData>
         implements ItemProcDataService {
 
     private final ItemProcTplLineMapper procTplLineMapper;
@@ -63,8 +61,8 @@ public class ItemProcDataServiceImpl
         if (count(new LambdaQueryWrapper<ItemProcData>().eq(ItemProcData::getAtt5, id)) > 0) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "存在下级工序，禁止删除");
         }
-        Long tplRef = procTplLineMapper.selectCount(new LambdaQueryWrapper<ItemProcTplLine>()
-                .eq(ItemProcTplLine::getProcDataId, id.toString()));
+        Long tplRef = procTplLineMapper.selectCount(
+                new LambdaQueryWrapper<ItemProcTplLine>().eq(ItemProcTplLine::getProcDataId, id.toString()));
         if (tplRef != null && tplRef > 0) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "工序已被工序模板引用，禁止删除");
         }
@@ -73,8 +71,7 @@ public class ItemProcDataServiceImpl
 
     @Override
     public List<ItemProcData> tree() {
-        return list(new LambdaQueryWrapper<ItemProcData>()
-                .orderByAsc(ItemProcData::getCreateDate));
+        return list(new LambdaQueryWrapper<ItemProcData>().orderByAsc(ItemProcData::getCreateDate));
     }
 
     /** 原 _Add/_Edit 校验：编码唯一 + 描述唯一 + 名称必填 + 工时非负 */
@@ -91,7 +88,8 @@ public class ItemProcDataServiceImpl
                     .ne(selfId != null, ItemProcData::getId, selfId)
                     .exists();
             if (dup) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
                         String.format("工序编码【%s】已存在，请检查数据", e.getProcCode().trim()));
             }
         }
@@ -101,7 +99,8 @@ public class ItemProcDataServiceImpl
                     .ne(selfId != null, ItemProcData::getId, selfId)
                     .exists();
             if (dup) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
                         String.format("工序描述【%s】已存在，请检查数据", e.getProcDesc().trim()));
             }
         }

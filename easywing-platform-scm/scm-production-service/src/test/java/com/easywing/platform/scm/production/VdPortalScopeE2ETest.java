@@ -1,27 +1,26 @@
 package com.easywing.platform.scm.production;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.production.controller.VdPortalController;
+import com.easywing.platform.scm.production.mapper.VdPortalTestFixtureMapper;
 import com.easywing.platform.scm.production.service.VdScopeResolver;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 供应商协同门户 数据隔离 端到端测试
@@ -44,10 +43,12 @@ class VdPortalScopeE2ETest {
 
     @Autowired
     private VdPortalController portal;
+
     @Autowired
     private VdScopeResolver scope;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private VdPortalTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -57,33 +58,32 @@ class VdPortalScopeE2ETest {
     @AfterEach
     void clean() {
         clearIdentity();
-        jdbc.update("DELETE FROM DS_SampleCut WHERE SampleOrderId IN (SELECT Id FROM DS_SampleOrder WHERE Id LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM MTR_OddMtrInLine WHERE HeadId IN (SELECT HeadId FROM MTR_OddMtrInHeader WHERE VdId LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM MTR_OddMtrInHeader WHERE VdId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_Exception WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_ApplyStorageDate WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_ApplyPoCloseDate WHERE PoProductHeadId IN (SELECT HeadId FROM PO_ProductHeader WHERE OrderNum LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM VD_InvoiceInfo WHERE VdId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM VD_MtrVdReview WHERE VdId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_SamplePaper WHERE SampleOrderId IN (SELECT Id FROM DS_SampleOrder WHERE Id LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_SampleSecProcess WHERE SampleOrderId IN (SELECT Id FROM DS_SampleOrder WHERE Id LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_SampleTailor WHERE SampleOrderId IN (SELECT Id FROM DS_SampleOrder WHERE Id LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_SampleOrder WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM MTR_TakeMtrHeader WHERE VdId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_StorageOrderLine WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_StorageOrderHeader WHERE OrderNum LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_MarkupApplyHeader WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_DelayApplyHeader WHERE RelOrderNum LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_ReserveStorageHeader WHERE RelOrderNum LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_StorageOrderLine WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM MTR_Warehouse WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_OrderAllot WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductLine WHERE LineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM VD_Vendor WHERE Id LIKE ?", P + "%");
+        fixture.deleteSampleCutsByPrefix(P);
+        fixture.deleteOddMtrInLinesByPrefix(P);
+        fixture.deleteOddMtrInHeadersByPrefix(P);
+        fixture.deleteExceptionsByPrefix(P);
+        fixture.deleteApplyStorageDatesByPrefix(P);
+        fixture.deleteApplyPoCloseDatesByPrefix(P);
+        fixture.deleteInvoiceInfosByPrefix(P);
+        fixture.deleteMtrVdReviewsByPrefix(P);
+        fixture.deleteSamplePapersByPrefix(P);
+        fixture.deleteSampleSecProcessesByPrefix(P);
+        fixture.deleteSampleTailorsByPrefix(P);
+        fixture.deleteSampleOrdersByPrefix(P);
+        fixture.deleteDesignsByPrefix(P);
+        fixture.deleteTakeMtrHeadersByPrefix(P);
+        fixture.deleteStorageOrderLinesByPrefix(P);
+        fixture.deleteStorageOrderHeadersByPrefix(P);
+        fixture.deleteMarkupApplyHeadersByPrefix(P);
+        fixture.deleteDelayApplyHeadersByPrefix(P);
+        fixture.deleteReserveStorageHeadersByPrefix(P);
+        fixture.deleteWarehousesByPrefix(P);
+        fixture.deleteOrderAllotsByPrefix(P);
+        fixture.deletePoLinesByPrefix(P);
+        fixture.deletePoHeadersByPrefix(P);
+        fixture.deleteVendorsByPrefix(P);
         // 用户主数据已统一到平台 sys_user（方案 A），测试造数同步改表
-        jdbc.update("DELETE FROM maku_boot.sys_user WHERE username LIKE ?", P + "%");
+        fixture.deleteUsersByPrefix(P);
     }
 
     /** 模拟网关注入的用户身份 */
@@ -101,33 +101,22 @@ class VdPortalScopeE2ETest {
 
     private String vendor(String shortName) {
         String id = uid();
-        jdbc.update("INSERT INTO VD_Vendor (Id, VdShortName, IsEnabled) VALUES (?, ?, 1)", id, shortName);
+        fixture.insertVendor(id, shortName);
         return id;
     }
 
     /** 平台 sys_user 主键为 bigint，供应商绑定在 scm_vd_id（方案 A） */
     private String member(String userName, String vdId) {
-        jdbc.update("""
-                INSERT INTO maku_boot.sys_user (username, password, real_name, status, deleted, scm_vd_id)
-                VALUES (?, 'x', ?, 1, 0, ?)
-                """, userName, userName, vdId);
-        Long id = jdbc.queryForObject(
-                "SELECT id FROM maku_boot.sys_user WHERE username = ?", Long.class, userName);
-        return String.valueOf(id);
+        fixture.insertUser(userName, vdId);
+        return String.valueOf(fixture.selectUserIdByUserName(userName));
     }
 
     /** 造采购单 + 分配单，返回 allotId */
     private String order(String vdId, String orderNum, int orderStatus, boolean confirmed) {
         String headId = uid();
-        jdbc.update("""
-                INSERT INTO PO_ProductHeader (HeadId, OrderNum, OrderStatus, AuditStatus, PoQtyTotal, CreateDate)
-                VALUES (?, ?, ?, 3, 100, NOW())
-                """, headId, orderNum, orderStatus);
+        fixture.insertPoHeader(headId, orderNum, orderStatus);
         String allotId = uid();
-        jdbc.update("""
-                INSERT INTO PDC_OrderAllot (Id, OrderNum, VdId, IsVdConfirm, AuditStatus)
-                VALUES (?, ?, ?, ?, 3)
-                """, allotId, orderNum, vdId, confirmed ? 1 : 0);
+        fixture.insertOrderAllot(allotId, orderNum, vdId, confirmed ? 1 : 0);
         return allotId;
     }
 
@@ -223,8 +212,7 @@ class VdPortalScopeE2ETest {
         assertNotNull(r.get("vdConfirmDate"));
 
         // 首次确认标记被冻结
-        Map<String, Object> row = jdbc.queryForMap(
-                "SELECT IsVdConfirmFirst, VdConfirmDateFirst FROM PDC_OrderAllot WHERE Id = ?", allot);
+        Map<String, Object> row = fixture.selectOrderAllotConfirmFirst(allot);
         assertEquals(Boolean.TRUE, Boolean.valueOf(String.valueOf(row.get("IsVdConfirmFirst"))));
     }
 
@@ -252,8 +240,7 @@ class VdPortalScopeE2ETest {
         assertEquals(Boolean.FALSE, r.get("isVdConfirm"));
         assertNotNull(r.get("isVdConfirm"));
 
-        Map<String, Object> row = jdbc.queryForMap(
-                "SELECT VdConfirmUser, VdConfirmDate FROM PDC_OrderAllot WHERE Id = ?", allot);
+        Map<String, Object> row = fixture.selectOrderAllotConfirmUser(allot);
         assertEquals(null, row.get("VdConfirmUser"), "取消后确认人应清空");
     }
 
@@ -292,8 +279,7 @@ class VdPortalScopeE2ETest {
 
     private String warehouse(String name, boolean enabled) {
         String id = uid();
-        jdbc.update("INSERT INTO MTR_Warehouse (Id, WarehouseName, IsEnabled) VALUES (?, ?, ?)",
-                id, name, enabled ? 1 : 0);
+        fixture.insertWarehouse(id, name, enabled ? 1 : 0);
         return id;
     }
 
@@ -306,8 +292,8 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userR1", vd);
         setIdentity(user);
 
-        Map<String, Object> r = portal.createReserveStorage(
-                Map.of("relOrderNum", P + "PO-RS1", "warehouseId", wh)).getData();
+        Map<String, Object> r = portal.createReserveStorage(Map.of("relOrderNum", P + "PO-RS1", "warehouseId", wh))
+                .getData();
         assertNotNull(r.get("headId"));
         String orderNum = String.valueOf(r.get("orderNum"));
         assertTrue(orderNum.startsWith("C"), "预约单号应为 C 前缀（原枚举 成衣预约=C），实际: " + orderNum);
@@ -323,8 +309,9 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userR2", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class, () -> portal.createReserveStorage(
-                Map.of("relOrderNum", P + "PO-RS2", "warehouseId", wh)));
+        BizException ex = assertThrows(
+                BizException.class,
+                () -> portal.createReserveStorage(Map.of("relOrderNum", P + "PO-RS2", "warehouseId", wh)));
         assertTrue(ex.getMessage().contains("订单已完成"), ex.getMessage());
     }
 
@@ -337,8 +324,9 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userR3", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class, () -> portal.createReserveStorage(
-                Map.of("relOrderNum", P + "PO-RS3", "warehouseId", wh)));
+        BizException ex = assertThrows(
+                BizException.class,
+                () -> portal.createReserveStorage(Map.of("relOrderNum", P + "PO-RS3", "warehouseId", wh)));
         assertTrue(ex.getMessage().contains("已禁用"), ex.getMessage());
     }
 
@@ -352,8 +340,9 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userR4", vdA);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class, () -> portal.createReserveStorage(
-                Map.of("relOrderNum", P + "PO-RS4", "warehouseId", wh)));
+        BizException ex = assertThrows(
+                BizException.class,
+                () -> portal.createReserveStorage(Map.of("relOrderNum", P + "PO-RS4", "warehouseId", wh)));
         assertTrue(ex.getMessage().contains("找不到该订单"), ex.getMessage());
     }
 
@@ -368,11 +357,11 @@ class VdPortalScopeE2ETest {
         setIdentity(user);
 
         Map<String, Object> r = portal.createDelayApply(
-                Map.of("relOrderNum", P + "PO-D1", "dutyDept", "生产部", "dutyUser", "张三")).getData();
+                        Map.of("relOrderNum", P + "PO-D1", "dutyDept", "生产部", "dutyUser", "张三"))
+                .getData();
         assertNotNull(r.get("headId"));
 
-        Map<String, Object> row = jdbc.queryForMap(
-                "SELECT AuditStatus, Category FROM PDC_DelayApplyHeader WHERE HeadId = ?", r.get("headId"));
+        Map<String, Object> row = fixture.selectDelayApplyHeader(String.valueOf(r.get("headId")));
         assertEquals(0, ((Number) row.get("AuditStatus")).intValue());
         assertEquals("延期申请", row.get("Category"));
     }
@@ -385,8 +374,8 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userD2", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class,
-                () -> portal.createDelayApply(Map.of("relOrderNum", P + "PO-D2")));
+        BizException ex =
+                assertThrows(BizException.class, () -> portal.createDelayApply(Map.of("relOrderNum", P + "PO-D2")));
         assertTrue(ex.getMessage().contains("已是完成状态"), ex.getMessage());
     }
 
@@ -415,10 +404,9 @@ class VdPortalScopeE2ETest {
     // ==================== 加价申请 ====================
 
     private String productLine(String orderNum) {
-        String headId = jdbc.queryForObject(
-                "SELECT HeadId FROM PO_ProductHeader WHERE OrderNum = ?", String.class, orderNum);
+        String headId = fixture.selectPoHeadIdByOrderNum(orderNum);
         String lineId = uid();
-        jdbc.update("INSERT INTO PO_ProductLine (LineId, HeadId) VALUES (?, ?)", lineId, headId);
+        fixture.insertPoLine(lineId, headId);
         return lineId;
     }
 
@@ -431,8 +419,8 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userM1", vd);
         setIdentity(user);
 
-        Map<String, Object> r = portal.createMarkupApply(
-                Map.of("poProductLineId", lineId)).getData();
+        Map<String, Object> r =
+                portal.createMarkupApply(Map.of("poProductLineId", lineId)).getData();
         assertNotNull(r.get("headId"));
     }
 
@@ -442,13 +430,12 @@ class VdPortalScopeE2ETest {
         String vd = vendor(P + "入库厂");
         order(vd, P + "PO-M2", 1, true);
         String lineId = productLine(P + "PO-M2");
-        jdbc.update("INSERT INTO PDC_StorageOrderLine (LineId, HeadId, PoProductLineId) VALUES (?, ?, ?)",
-                uid(), uid(), lineId);
+        fixture.insertStorageOrderLineOnly(uid(), uid(), lineId);
         String user = member(P + "userM2", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class,
-                () -> portal.createMarkupApply(Map.of("poProductLineId", lineId)));
+        BizException ex =
+                assertThrows(BizException.class, () -> portal.createMarkupApply(Map.of("poProductLineId", lineId)));
         assertTrue(ex.getMessage().contains("已有第一次入库记录"), ex.getMessage());
     }
 
@@ -462,8 +449,8 @@ class VdPortalScopeE2ETest {
         setIdentity(user);
 
         portal.createMarkupApply(Map.of("poProductLineId", lineId));
-        BizException ex = assertThrows(BizException.class,
-                () -> portal.createMarkupApply(Map.of("poProductLineId", lineId)));
+        BizException ex =
+                assertThrows(BizException.class, () -> portal.createMarkupApply(Map.of("poProductLineId", lineId)));
         assertTrue(ex.getMessage().contains("不可重复添加"), ex.getMessage());
     }
 
@@ -476,12 +463,11 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userT1", vd);
         setIdentity(user);
 
-        Map<String, Object> r = portal.createTakeMtr(
-                Map.of("takeCatagory", "正常领料")).getData();
+        Map<String, Object> r =
+                portal.createTakeMtr(Map.of("takeCatagory", "正常领料")).getData();
         assertEquals(vd, r.get("vdId"), "应强制写入当前供应商");
 
-        String savedVd = jdbc.queryForObject(
-                "SELECT VdId FROM MTR_TakeMtrHeader WHERE HeadId = ?", String.class, r.get("headId"));
+        String savedVd = fixture.selectTakeMtrHeaderVdId(String.valueOf(r.get("headId")));
         assertEquals(vd, savedVd);
     }
 
@@ -492,8 +478,7 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userT2", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class, () -> portal.createTakeMtr(
-                Map.of("itemSpu", "不存在的款号XYZ")));
+        BizException ex = assertThrows(BizException.class, () -> portal.createTakeMtr(Map.of("itemSpu", "不存在的款号XYZ")));
         assertTrue(ex.getMessage().contains("款号不存在"), ex.getMessage());
     }
 
@@ -540,16 +525,15 @@ class VdPortalScopeE2ETest {
         String lineA = productLine(P + "PO-RP-A");
         productLine(P + "PO-RP-B");
         String headA = uid();
-        jdbc.update("INSERT INTO PDC_StorageOrderHeader (HeadId, OrderNum) VALUES (?, ?)", headA, P + "STO-A");
-        jdbc.update("INSERT INTO PDC_StorageOrderLine (LineId, HeadId, PoProductLineId, Qty_Total) VALUES (?, ?, ?, 10)",
-                uid(), headA, lineA);
+        fixture.insertStorageOrderHeader(headA, P + "STO-A");
+        fixture.insertStorageOrderLine(uid(), headA, lineA, 10);
 
         String userA = member(P + "userRP2", vdA);
         setIdentity(userA);
 
         // 故意传别人的 vdId，后端必须忽略
-        Map<String, Object> r = portal.reportData("VD_STORAGE_ORDER",
-                Map.of("vdId", vdB), 1, 50).getData();
+        Map<String, Object> r = portal.reportData("VD_STORAGE_ORDER", Map.of("vdId", vdB), 1, 50)
+                .getData();
         List<Map<String, Object>> records = (List<Map<String, Object>>) r.get("records");
         assertEquals(1, records.size(), "只应返回自己 1 条入库明细，伪造 vdId 无效");
         assertEquals(P + "PO-RP-A", records.get(0).get("poOrderNum"));
@@ -562,8 +546,8 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userRP3", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class,
-                () -> portal.reportData("SOME_INTERNAL_REPORT", Map.of(), 1, 20));
+        BizException ex =
+                assertThrows(BizException.class, () -> portal.reportData("SOME_INTERNAL_REPORT", Map.of(), 1, 20));
         assertTrue(ex.getMessage().contains("门户报表不存在"), ex.getMessage());
     }
 
@@ -581,8 +565,8 @@ class VdPortalScopeE2ETest {
         setIdentity(userA);
         Map<String, Object> r = portal.reportData("VD_PDC_SCH", Map.of(), 1, 50).getData();
         List<Map<String, Object>> records = (List<Map<String, Object>>) r.get("records");
-        assertTrue(records.stream().allMatch(m -> String.valueOf(m.get("orderNum")).equals(P + "PO-SCH-A")),
-                "只应看到自己的制单号");
+        assertTrue(
+                records.stream().allMatch(m -> String.valueOf(m.get("orderNum")).equals(P + "PO-SCH-A")), "只应看到自己的制单号");
     }
 
     @Test
@@ -596,12 +580,10 @@ class VdPortalScopeE2ETest {
         // 造一条数据保证导出有内容（空结果集不会写表头）
         String lineId = productLine(P + "PO-EXP");
         String headId = uid();
-        jdbc.update("INSERT INTO PDC_StorageOrderHeader (HeadId, OrderNum) VALUES (?, ?)", headId, P + "STO-EXP");
-        jdbc.update("INSERT INTO PDC_StorageOrderLine (LineId, HeadId, PoProductLineId, Qty_Total) VALUES (?, ?, ?, 5)",
-                uid(), headId, lineId);
+        fixture.insertStorageOrderHeader(headId, P + "STO-EXP");
+        fixture.insertStorageOrderLine(uid(), headId, lineId, 5);
 
-        java.util.List<String> defs = jdbc.queryForList(
-                "SELECT DefCode FROM Rpt_Definition WHERE DefCode = 'VD_STORAGE_ORDER'", String.class);
+        java.util.List<String> defs = fixture.selectRptDefinitionCodes("VD_STORAGE_ORDER");
         assertEquals(1, defs.size(), "报表定义应存在");
 
         byte[] csv = portal.reportExport("VD_STORAGE_ORDER", Map.of()).getBody();
@@ -617,16 +599,14 @@ class VdPortalScopeE2ETest {
     private String sampleOrder(String vdId, String orderNum) {
         String sampleOrderId = uid();
         String dsId = uid();
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode) VALUES (?, ?)", dsId, "DC" + orderNum);
-        jdbc.update("INSERT INTO DS_SampleOrder (Id, OrderNum, DsId, Status, DevelopType, DevelopVdId) VALUES (?, ?, ?, '进行中', '外部开发', ?)",
-                sampleOrderId, orderNum, dsId, vdId);
+        fixture.insertDesign(dsId, "DC" + orderNum);
+        fixture.insertSampleOrder(sampleOrderId, orderNum, dsId, vdId);
         return sampleOrderId;
     }
 
     private String processor(String shortName, String category) {
         String id = uid();
-        jdbc.update("INSERT INTO VD_Vendor (Id, VdShortName, VdCategory, IsEnabled) VALUES (?, ?, ?, 1)",
-                id, shortName, category);
+        fixture.insertVendorWithCategory(id, shortName, category);
         return id;
     }
 
@@ -654,20 +634,21 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userS2", vd);
         setIdentity(user);
 
-        Map<String, Object> created = portal.createSampleTask("paper",
-                Map.of("sampleOrderId", so, "paperNum", 2)).getData();
+        Map<String, Object> created = portal.createSampleTask("paper", Map.of("sampleOrderId", so, "paperNum", 2))
+                .getData();
         String id = String.valueOf(created.get("samplePaperId"));
         assertNotNull(id);
 
-        BizException dup = assertThrows(BizException.class, () -> portal.createSampleTask("paper",
-                Map.of("sampleOrderId", so)));
+        BizException dup =
+                assertThrows(BizException.class, () -> portal.createSampleTask("paper", Map.of("sampleOrderId", so)));
         assertTrue(dup.getMessage().contains("请先刷新页面"), dup.getMessage());
 
         Map<String, Object> done = portal.completeSampleTask("paper", id).getData();
         assertEquals(1, ((Number) done.get("comleteStatus")).intValue());
 
-        BizException edit = assertThrows(BizException.class, () -> portal.updateSampleTask("paper", id,
-                Map.of("sampleOrderId", so, "paperNum", 3)));
+        BizException edit = assertThrows(
+                BizException.class,
+                () -> portal.updateSampleTask("paper", id, Map.of("sampleOrderId", so, "paperNum", 3)));
         assertTrue(edit.getMessage().contains("完成状态，无法编辑"), edit.getMessage());
 
         BizException again = assertThrows(BizException.class, () -> portal.completeSampleTask("paper", id));
@@ -683,15 +664,19 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userS3", vd);
         setIdentity(user);
 
-        Map<String, Object> cut = portal.createSampleTask("cut",
-                Map.of("sampleOrderId", soCut, "cutNum", 5)).getData();
-        Map<String, Object> cutDone = portal.completeSampleTask("cut", String.valueOf(cut.get("sampleCutId"))).getData();
+        Map<String, Object> cut = portal.createSampleTask("cut", Map.of("sampleOrderId", soCut, "cutNum", 5))
+                .getData();
+        Map<String, Object> cutDone = portal.completeSampleTask("cut", String.valueOf(cut.get("sampleCutId")))
+                .getData();
         assertEquals("1", String.valueOf(cutDone.get("comleteStatus")));
         assertNotNull(cutDone.get("completeDate"));
 
-        Map<String, Object> tailor = portal.createSampleTask("tailor",
-                Map.of("sampleOrderId", soTailor, "completeNum", 3)).getData();
-        Map<String, Object> tailorDone = portal.completeSampleTask("tailor", String.valueOf(tailor.get("sampleTailorId"))).getData();
+        Map<String, Object> tailor = portal.createSampleTask(
+                        "tailor", Map.of("sampleOrderId", soTailor, "completeNum", 3))
+                .getData();
+        Map<String, Object> tailorDone = portal.completeSampleTask(
+                        "tailor", String.valueOf(tailor.get("sampleTailorId")))
+                .getData();
         assertEquals(1, ((Number) tailorDone.get("comleteStatus")).intValue());
     }
 
@@ -704,21 +689,19 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userS4", vd);
         setIdentity(user);
 
-        Map<String, Object> created = portal.createSampleTask("sec-process", Map.of(
-                "sampleOrderId", so,
-                "shortName", P + "加工一",
-                "processPrice", 12.5)).getData();
+        Map<String, Object> created = portal.createSampleTask(
+                        "sec-process", Map.of("sampleOrderId", so, "shortName", P + "加工一", "processPrice", 12.5))
+                .getData();
         String id = String.valueOf(created.get("sampleSecProcessId"));
 
-        String savedVd = jdbc.queryForObject("SELECT ProcessVdId FROM DS_SampleSecProcess WHERE Id = ?", String.class, id);
+        String savedVd = fixture.selectSecProcessVendorId(id);
         assertEquals(processor1, savedVd);
 
-        portal.updateSampleTask("sec-process", id, Map.of(
-                "sampleOrderId", so,
-                "shortName", P + "加工一",
-                "processPrice", 13.5,
-                "saveFlag", "1"));
-        Map<String, Object> row = jdbc.queryForMap("SELECT ComleteStatus, CompleteDate, SetCompleteBy FROM DS_SampleSecProcess WHERE Id = ?", id);
+        portal.updateSampleTask(
+                "sec-process",
+                id,
+                Map.of("sampleOrderId", so, "shortName", P + "加工一", "processPrice", 13.5, "saveFlag", "1"));
+        Map<String, Object> row = fixture.selectSecProcessCompleteState(id);
         assertTrue("1".equals(String.valueOf(row.get("ComleteStatus"))));
         assertNotNull(row.get("SetCompleteBy"));
     }
@@ -732,15 +715,15 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userS5", vd);
         setIdentity(user);
 
-        BizException ex = assertThrows(BizException.class, () -> portal.createSampleTask("sec-process", Map.of(
-                "sampleOrderId", so,
-                "shortName", P + "普通供应商")));
+        BizException ex = assertThrows(
+                BizException.class,
+                () -> portal.createSampleTask("sec-process", Map.of("sampleOrderId", so, "shortName", P + "普通供应商")));
         assertTrue(ex.getMessage().contains("请选择供应商分类为“加工商”"), ex.getMessage());
 
         String good = processor(P + "合格加工", "加工商");
-        Map<String, Object> created = portal.createSampleTask("sec-process", Map.of(
-                "sampleOrderId", so,
-                "shortName", P + "合格加工")).getData();
+        Map<String, Object> created = portal.createSampleTask(
+                        "sec-process", Map.of("sampleOrderId", so, "shortName", P + "合格加工"))
+                .getData();
         String id = String.valueOf(created.get("sampleSecProcessId"));
         portal.completeSampleTask("sec-process", id);
 
@@ -757,8 +740,8 @@ class VdPortalScopeE2ETest {
         String userA = member(P + "userS6", vdA);
         setIdentity(userA);
 
-        BizException ex = assertThrows(BizException.class, () -> portal.createSampleTask("paper",
-                Map.of("sampleOrderId", soB)));
+        BizException ex =
+                assertThrows(BizException.class, () -> portal.createSampleTask("paper", Map.of("sampleOrderId", soB)));
         assertTrue(ex.getMessage().contains("无权操作"), ex.getMessage());
     }
 
@@ -776,25 +759,26 @@ class VdPortalScopeE2ETest {
         assertTrue(String.valueOf(created.get("orderNum")).startsWith("W"));
 
         String wh = uid();
-        jdbc.update("INSERT INTO MTR_Warehouse (Id, WarehouseName, IsEnabled) VALUES (?, '余料仓', 1)", wh);
+        fixture.insertOddWarehouse(wh);
         String mtrId = uid();
-        jdbc.update("INSERT INTO MTR_Materiel (Id, MtrCode, MtrName) VALUES (?, 'ODDMTR1', 'ODD-CLOTH')", mtrId);
+        fixture.insertOddMateriel(mtrId);
         String codeId = uid();
-        jdbc.update("INSERT INTO MTR_MaterielCode (Id, MtrId, ItemCode, ItemName) VALUES (?, ?, 'ODDITEM1', 'ODD-CODE')", codeId, mtrId);
+        fixture.insertOddMaterielCode(codeId, mtrId);
 
         portal.createOddMtrInLine(headId, Map.of("mtrCodeId", codeId, "warehouseId", wh, "inQty", 5));
-        BizException dup = assertThrows(BizException.class, () -> portal.createOddMtrInLine(headId,
-                Map.of("mtrCodeId", codeId, "warehouseId", wh, "inQty", 1)));
+        BizException dup = assertThrows(
+                BizException.class,
+                () -> portal.createOddMtrInLine(headId, Map.of("mtrCodeId", codeId, "warehouseId", wh, "inQty", 1)));
         assertTrue(dup.getMessage().contains("不可以重复添加"), dup.getMessage());
 
-        jdbc.update("UPDATE MTR_OddMtrInHeader SET AuditStatus = 1 WHERE HeadId = ?", headId);
-        BizException edit = assertThrows(BizException.class,
-                () -> portal.updateOddMtrIn(headId, Map.of("remark", "x")));
+        fixture.markOddMtrInAudited(headId);
+        BizException edit =
+                assertThrows(BizException.class, () -> portal.updateOddMtrIn(headId, Map.of("remark", "x")));
         assertTrue(edit.getMessage().contains("当前审核状态不能编辑"), edit.getMessage());
 
-        jdbc.update("DELETE FROM MTR_MaterielCode WHERE ItemCode = 'ODDITEM1'");
-        jdbc.update("DELETE FROM MTR_Materiel WHERE MtrCode = 'ODDMTR1'");
-        jdbc.update("DELETE FROM MTR_Warehouse WHERE Id = ?", wh);
+        fixture.deleteOddMaterielCodes();
+        fixture.deleteOddMateriels();
+        fixture.deleteWarehouseById(wh);
     }
 
     @Test
@@ -809,19 +793,21 @@ class VdPortalScopeE2ETest {
         String userA = member(P + "userEX1", vdA);
         setIdentity(userA);
 
-        BizException other = assertThrows(BizException.class, () -> portal.createException(Map.of(
-                "poProductLineId", lineB, "exceptionType", "面料")));
+        BizException other = assertThrows(
+                BizException.class,
+                () -> portal.createException(Map.of("poProductLineId", lineB, "exceptionType", "面料")));
         assertTrue(other.getMessage().contains("找不到该订单") || other.getMessage().contains("无权操作"), other.getMessage());
 
         Map<String, Object> created = portal.createException(Map.of(
-                "poProductLineId", lineA,
-                "exceptionType", "面料",
-                "exceptionDesc", "色差")).getData();
+                        "poProductLineId", lineA,
+                        "exceptionType", "面料",
+                        "exceptionDesc", "色差"))
+                .getData();
         String id = String.valueOf(created.get("id"));
 
-        BizException dup = assertThrows(BizException.class, () -> portal.createException(Map.of(
-                "poProductLineId", lineA,
-                "exceptionType", "面料")));
+        BizException dup = assertThrows(
+                BizException.class,
+                () -> portal.createException(Map.of("poProductLineId", lineA, "exceptionType", "面料")));
         assertTrue(dup.getMessage().contains("不可重复添加"), dup.getMessage());
 
         Map<String, Object> done = portal.completeException(id).getData();
@@ -838,18 +824,19 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userSD1", vd);
         setIdentity(user);
 
-        BizException empty = assertThrows(BizException.class, () -> portal.createApplyStorageDate(Map.of(
-                "poProductLineId", lineId)));
+        BizException empty = assertThrows(
+                BizException.class, () -> portal.createApplyStorageDate(Map.of("poProductLineId", lineId)));
         assertTrue(empty.getMessage().contains("确认合约货期不能为空"), empty.getMessage());
 
-        Map<String, Object> created = portal.createApplyStorageDate(Map.of(
-                "poProductLineId", lineId,
-                "applyStorageDate", "2027-01-01T00:00:00")).getData();
+        Map<String, Object> created = portal.createApplyStorageDate(
+                        Map.of("poProductLineId", lineId, "applyStorageDate", "2027-01-01T00:00:00"))
+                .getData();
         assertNotNull(created.get("id"));
 
-        BizException dup = assertThrows(BizException.class, () -> portal.createApplyStorageDate(Map.of(
-                "poProductLineId", lineId,
-                "applyStorageDate", "2027-02-01T00:00:00")));
+        BizException dup = assertThrows(
+                BizException.class,
+                () -> portal.createApplyStorageDate(
+                        Map.of("poProductLineId", lineId, "applyStorageDate", "2027-02-01T00:00:00")));
         assertTrue(dup.getMessage().contains("已存在重复数据"), dup.getMessage());
     }
 
@@ -861,14 +848,15 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userCL1", vd);
         setIdentity(user);
 
-        Map<String, Object> created = portal.createApplyCloseDate(Map.of(
-                "orderNum", P + "PO-CL1",
-                "applyCloseDate", "2030-01-01T00:00:00")).getData();
+        Map<String, Object> created = portal.createApplyCloseDate(
+                        Map.of("orderNum", P + "PO-CL1", "applyCloseDate", "2030-01-01T00:00:00"))
+                .getData();
         assertNotNull(created.get("id"));
 
-        BizException dup = assertThrows(BizException.class, () -> portal.createApplyCloseDate(Map.of(
-                "orderNum", P + "PO-CL1",
-                "applyCloseDate", "2030-02-01T00:00:00")));
+        BizException dup = assertThrows(
+                BizException.class,
+                () -> portal.createApplyCloseDate(
+                        Map.of("orderNum", P + "PO-CL1", "applyCloseDate", "2030-02-01T00:00:00")));
         assertTrue(dup.getMessage().contains("不能重复新增"), dup.getMessage());
     }
 
@@ -879,10 +867,9 @@ class VdPortalScopeE2ETest {
         String user = member(P + "userINV1", vd);
         setIdentity(user);
 
-        Map<String, Object> saved = portal.saveInvoiceInfo(Map.of(
-                "invoiceTitle", P + "抬头有限公司",
-                "isEnabled", true,
-                "remark", "测试")).getData();
+        Map<String, Object> saved = portal.saveInvoiceInfo(
+                        Map.of("invoiceTitle", P + "抬头有限公司", "isEnabled", true, "remark", "测试"))
+                .getData();
         String id = String.valueOf(saved.get("id"));
 
         List<Map<String, Object>> list = portal.invoiceInfos().getData();
@@ -898,27 +885,30 @@ class VdPortalScopeE2ETest {
     void materialReviewRules() {
         String vd = vendor(P + "评审厂");
         String reviewId = uid();
-        jdbc.update("""
-                INSERT INTO VD_MtrVdReview (Id, VdId, CurRevCycle, CurValidityEnd, AuditStatus)
-                VALUES (?, ?, '年度', '2030-01-01', 3)
-                """, reviewId, vd);
+        fixture.insertMtrVdReview(reviewId, vd);
         String user = member(P + "userRV1", vd);
         setIdentity(user);
 
         BizException empty = assertThrows(BizException.class, () -> portal.updateMaterialReview(reviewId, Map.of()));
         assertTrue(empty.getMessage().contains("请选择【新•审核周期】"), empty.getMessage());
 
-        BizException order = assertThrows(BizException.class, () -> portal.updateMaterialReview(reviewId, Map.of(
-                "newRevCycle", "年度",
-                "newValidityStart", "2030-02-01T00:00:00",
-                "newValidityEnd", "2030-01-01T00:00:00")));
+        BizException order = assertThrows(
+                BizException.class,
+                () -> portal.updateMaterialReview(
+                        reviewId,
+                        Map.of(
+                                "newRevCycle", "年度",
+                                "newValidityStart", "2030-02-01T00:00:00",
+                                "newValidityEnd", "2030-01-01T00:00:00")));
         assertTrue(order.getMessage().contains("不能比"), order.getMessage());
 
-        portal.updateMaterialReview(reviewId, Map.of(
-                "newRevCycle", "半年度",
-                "newValidityStart", "2027-01-01T00:00:00",
-                "newValidityEnd", "2027-07-01T00:00:00"));
-        Integer status = jdbc.queryForObject("SELECT AuditStatus FROM VD_MtrVdReview WHERE Id = ?", Integer.class, reviewId);
+        portal.updateMaterialReview(
+                reviewId,
+                Map.of(
+                        "newRevCycle", "半年度",
+                        "newValidityStart", "2027-01-01T00:00:00",
+                        "newValidityEnd", "2027-07-01T00:00:00"));
+        Integer status = fixture.selectMtrVdReviewAuditStatus(reviewId);
         assertEquals(0, status.intValue(), "已通过后编辑应退回待提交");
     }
 }

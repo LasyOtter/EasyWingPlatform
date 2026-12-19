@@ -1,16 +1,18 @@
 package com.easywing.platform.scm.base.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.base.entity.OPMYearSeasonPlan;
 import com.easywing.platform.scm.base.entity.OPMYearSeasonPlanInc;
 import com.easywing.platform.scm.base.mapper.OPMYearSeasonPlanIncMapper;
+import com.easywing.platform.scm.base.mapper.OPMYearSeasonPlanMapper;
 import com.easywing.platform.scm.base.service.OPMYearSeasonPlanIncService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 商品采购计划增量申请（按季节） 服务实现
@@ -28,14 +30,13 @@ import java.time.LocalDateTime;
  * @since 1.0.0
  */
 @Service
-public class OPMYearSeasonPlanIncServiceImpl
-        extends ServiceImpl<OPMYearSeasonPlanIncMapper, OPMYearSeasonPlanInc>
+public class OPMYearSeasonPlanIncServiceImpl extends ServiceImpl<OPMYearSeasonPlanIncMapper, OPMYearSeasonPlanInc>
         implements OPMYearSeasonPlanIncService {
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final OPMYearSeasonPlanMapper planMapper;
 
-    public OPMYearSeasonPlanIncServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public OPMYearSeasonPlanIncServiceImpl(OPMYearSeasonPlanMapper planMapper) {
+        this.planMapper = planMapper;
     }
 
     /**
@@ -43,11 +44,10 @@ public class OPMYearSeasonPlanIncServiceImpl
      * <p>原按 BrandName + PlanMth 精确匹配，这里保持一致。
      */
     private void validatePlanExists(OPMYearSeasonPlanInc e) {
-        Integer n = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*) FROM BI_OPM_YearSeasonPlan
-                WHERE BrandName = ? AND PlanMth = ?
-                """, Integer.class, e.getBrandName(), e.getPlanMth());
-        if (n == null || n == 0) {
+        if (planMapper.selectCount(new LambdaQueryWrapper<OPMYearSeasonPlan>()
+                        .eq(OPMYearSeasonPlan::getBrandName, e.getBrandName())
+                        .eq(OPMYearSeasonPlan::getPlanMth, e.getPlanMth()))
+                == 0) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到计划数据");
         }
     }
@@ -62,7 +62,8 @@ public class OPMYearSeasonPlanIncServiceImpl
         entity.setPlanMth(entity.getPlanMth().toLocalDate().withDayOfMonth(1).atStartOfDay());
 
         // 3. 不得早于上个月
-        LocalDateTime lastMonthStart = LocalDate.now().minusMonths(1).withDayOfMonth(1).atStartOfDay();
+        LocalDateTime lastMonthStart =
+                LocalDate.now().minusMonths(1).withDayOfMonth(1).atStartOfDay();
         if (entity.getPlanMth().isBefore(lastMonthStart)) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "年月不能小于上个月");
         }
@@ -82,8 +83,10 @@ public class OPMYearSeasonPlanIncServiceImpl
     @Override
     public boolean updateById(OPMYearSeasonPlanInc entity) {
         if (entity.getPlanMth() != null) {
-            entity.setPlanMth(entity.getPlanMth().toLocalDate().withDayOfMonth(1).atStartOfDay());
-            LocalDateTime lastMonthStart = LocalDate.now().minusMonths(1).withDayOfMonth(1).atStartOfDay();
+            entity.setPlanMth(
+                    entity.getPlanMth().toLocalDate().withDayOfMonth(1).atStartOfDay());
+            LocalDateTime lastMonthStart =
+                    LocalDate.now().minusMonths(1).withDayOfMonth(1).atStartOfDay();
             if (entity.getPlanMth().isBefore(lastMonthStart)) {
                 throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "年月不能小于上个月");
             }
@@ -92,11 +95,10 @@ public class OPMYearSeasonPlanIncServiceImpl
         if (old != null) {
             String brand = StringUtils.hasText(entity.getBrandName()) ? entity.getBrandName() : old.getBrandName();
             LocalDateTime mth = entity.getPlanMth() != null ? entity.getPlanMth() : old.getPlanMth();
-            Integer n = jdbcTemplate.queryForObject("""
-                    SELECT COUNT(*) FROM BI_OPM_YearSeasonPlan
-                    WHERE BrandName = ? AND PlanMth = ?
-                    """, Integer.class, brand, mth);
-            if (n == null || n == 0) {
+            if (planMapper.selectCount(new LambdaQueryWrapper<OPMYearSeasonPlan>()
+                            .eq(OPMYearSeasonPlan::getBrandName, brand)
+                            .eq(OPMYearSeasonPlan::getPlanMth, mth))
+                    == 0) {
                 throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到计划数据");
             }
         }

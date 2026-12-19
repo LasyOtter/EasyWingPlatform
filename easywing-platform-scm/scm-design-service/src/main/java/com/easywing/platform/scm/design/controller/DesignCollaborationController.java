@@ -10,6 +10,7 @@ import com.easywing.platform.scm.design.service.DesignService;
 import com.easywing.platform.scm.design.service.DesignTaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 设计协同 控制器（Task 30）
@@ -39,9 +38,10 @@ public class DesignCollaborationController {
     private final DesignCollaborationService collaborationService;
     private final DesignTaskService taskService;
 
-    public DesignCollaborationController(DesignService designService,
-                                         DesignCollaborationService collaborationService,
-                                         DesignTaskService taskService) {
+    public DesignCollaborationController(
+            DesignService designService,
+            DesignCollaborationService collaborationService,
+            DesignTaskService taskService) {
         this.designService = designService;
         this.collaborationService = collaborationService;
         this.taskService = taskService;
@@ -56,8 +56,8 @@ public class DesignCollaborationController {
 
     @PostMapping("/{id}/collaborations")
     @Operation(summary = "发表评论（支持@成员触发站内通知）")
-    public Result<DesignCollaboration> createCollaboration(@PathVariable String id,
-                                                           @RequestBody CollaborationRequest request) {
+    public Result<DesignCollaboration> createCollaboration(
+            @PathVariable String id, @RequestBody CollaborationRequest request) {
         checkDesign(id);
         DesignCollaboration entity = new DesignCollaboration();
         entity.setDsId(id);
@@ -71,18 +71,16 @@ public class DesignCollaborationController {
 
     @PostMapping("/{id}/collaborations/{collabId}/reply")
     @Operation(summary = "回复评论（支持@成员）")
-    public Result<DesignCollaboration> reply(@PathVariable String id,
-                                             @PathVariable String collabId,
-                                             @RequestBody CollaborationRequest request) {
+    public Result<DesignCollaboration> reply(
+            @PathVariable String id, @PathVariable String collabId, @RequestBody CollaborationRequest request) {
         checkDesign(id);
-        return Result.ok(collaborationService.reply(collabId, request.memberCode(),
-                request.memberName(), request.content(), request.mentionUser()));
+        return Result.ok(collaborationService.reply(
+                collabId, request.memberCode(), request.memberName(), request.content(), request.mentionUser()));
     }
 
     @PutMapping("/{id}/collaborations/{collabId}/read")
     @Operation(summary = "标记评论已读")
-    public Result<Void> readCollaboration(@PathVariable String id,
-                                          @PathVariable String collabId) {
+    public Result<Void> readCollaboration(@PathVariable String id, @PathVariable String collabId) {
         checkDesign(id);
         collaborationService.markRead(collabId);
         return Result.ok();
@@ -108,9 +106,8 @@ public class DesignCollaborationController {
 
     @PutMapping("/{id}/tasks/{taskId}/status")
     @Operation(summary = "任务状态流转（PENDING→PROCESSING→COMPLETED）")
-    public Result<Void> updateTaskStatus(@PathVariable String id,
-                                         @PathVariable String taskId,
-                                         @RequestParam String status) {
+    public Result<Void> updateTaskStatus(
+            @PathVariable String id, @PathVariable String taskId, @RequestParam String status) {
         checkDesign(id);
         taskService.updateStatus(taskId, status);
         return Result.ok();
@@ -124,6 +121,5 @@ public class DesignCollaborationController {
     }
 
     /** 评论/回复请求体 */
-    record CollaborationRequest(String memberCode, String memberName,
-                                String content, String mentionUser) {}
+    record CollaborationRequest(String memberCode, String memberName, String content, String mentionUser) {}
 }

@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * BaseCapacityPlan 实体
  * <p>
@@ -79,6 +78,4 @@ public class BaseCapacityPlan extends ScmBaseEntity {
      */
     @TableField("AuditStepNext")
     private String auditStepNext;
-
 }
-

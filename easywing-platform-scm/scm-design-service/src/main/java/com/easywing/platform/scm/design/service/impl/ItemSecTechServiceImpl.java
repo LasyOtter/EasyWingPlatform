@@ -18,9 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemSecTechServiceImpl
-        extends ServiceImpl<ItemSecTechMapper, ItemSecTech>
-        implements ItemSecTechService {
+public class ItemSecTechServiceImpl extends ServiceImpl<ItemSecTechMapper, ItemSecTech> implements ItemSecTechService {
 
     @Override
     public boolean save(ItemSecTech entity) {

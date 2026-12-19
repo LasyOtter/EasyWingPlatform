@@ -1,22 +1,21 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.easywing.platform.scm.inventory.mapper.InventoryTestFixtureMapper;
 import com.easywing.platform.scm.inventory.service.ReportEngineService;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * 第 1 项新增 6 张报表的造数验证
@@ -36,8 +35,9 @@ class RptExtraDefinitionsE2ETest {
 
     @Autowired
     private ReportEngineService engine;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private InventoryTestFixtureMapper fixture;
 
     private String dsId;
     private String skcId;
@@ -57,38 +57,26 @@ class RptExtraDefinitionsE2ETest {
         headId = uid();
         lineId = uid();
 
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode, DesignSeason, OrganizationId, OrgId) VALUES (?,?,?,?,?)",
-                dsId, "D-" + dsId.substring(5, 11), "春", 9, 7);
-        jdbc.update("""
-                INSERT INTO DS_ItemSkc (Id, ItemSkc, ItemName, ItemSpu, StandardPrice, DsId, IsEnabled)
-                VALUES (?,?,?,?,?,?,1)
-                """, skcId, "SKC" + skcId.substring(5, 10), "测试品", "SPU-X", 100.00, dsId);
-        jdbc.update("""
-                INSERT INTO PO_ProductHeader (HeadId, OrderNum, OrderStatus, OrderCategory, AuditStatus,
-                                              OrganizationId, OrgId, DsId, CreateDate)
-                VALUES (?,?,1,'首单',3,9,7,?, NOW())
-                """, headId, "PO" + headId.substring(5, 10), dsId);
-        jdbc.update("""
-                INSERT INTO PO_ProductLine (LineId, HeadId, ItemSkcId, PoStatus, Qty_Total, PoUnitPrice,
-                                            ReqStorageDate, NewReqStorageDate)
-                VALUES (?,?,?,'正常',10,50.00, NOW(), NOW())
-                """, lineId, headId, skcId);
+        fixture.insertDesign(dsId, "D-" + dsId.substring(5, 11), "春", 9, 7);
+        fixture.insertRptSkc(skcId, "SKC" + skcId.substring(5, 10), dsId);
+        fixture.insertPoProductHeader(headId, "PO" + headId.substring(5, 10), dsId);
+        fixture.insertPoProductLine(lineId, headId, skcId);
     }
 
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM PDC_MarkupApplyLine WHERE HeadId IN (SELECT HeadId FROM PDC_MarkupApplyHeader WHERE PoProductLineId LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM PDC_MarkupApplyHeader WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_StorageOrderLine WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_StorageOrderHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_CutOrder WHERE PoProductLineId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductLine WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemSkc WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM FNC_CostAccountHeader WHERE HeadId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PDC_OrderAllot WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM VD_Vendor WHERE Id LIKE ?", P + "%");
+        fixture.deleteMarkupLinesByHeaderLinePrefix(P);
+        fixture.deleteMarkupHeadersByLinePrefix(P);
+        fixture.deleteStorageOrderLinesByPrefix(P);
+        fixture.deleteStorageOrderHeadersByPrefix(P);
+        fixture.deleteCutOrdersByPrefix(P);
+        fixture.deletePoProductLinesByPrefix(P);
+        fixture.deletePoProductHeadersByPrefix(P);
+        fixture.deleteSkcsByPrefix(P);
+        fixture.deleteDesignsByPrefix(P);
+        fixture.deleteCostAccountHeadersByPrefix(P);
+        fixture.deleteOrderAllotsByPrefix(P);
+        fixture.deleteVendorsByPrefix(P);
         // 注意：不要清空 BASE_Week —— 它是全局日历基础数据，
         // 由 WeekCalendarService/启动兜底维护，测试不应破坏真实库。
     }
@@ -107,7 +95,8 @@ class RptExtraDefinitionsE2ETest {
 
         Map<?, ?> row = (Map<?, ?>) rows.stream()
                 .filter(o -> "首单".equals(((Map<?, ?>) o).get("orderCategory")))
-                .findFirst().orElse(null);
+                .findFirst()
+                .orElse(null);
         assertNotNull(row, "应含订单类别=首单的行");
         // 春季 10 件，SKC 1 个
         assertEquals(10, ((Number) row.get("sprQtyTotal")).intValue(), "春季下单量应为 10");
@@ -119,12 +108,8 @@ class RptExtraDefinitionsE2ETest {
     @DisplayName("成品入库汇总(按金额)：入库量×采购单价 得到金额与均价")
     void storageOrderSumAmt() {
         String shId = uid();
-        jdbc.update("INSERT INTO PDC_StorageOrderHeader (HeadId, OrderNum, StorageCategory, CreateDate) VALUES (?,?,'成品',NOW())",
-                shId, "PO" + headId.substring(5, 10));
-        jdbc.update("""
-                INSERT INTO PDC_StorageOrderLine (LineId, HeadId, PoProductLineId, Qty_Total)
-                VALUES (?,?,?,4)
-                """, uid(), shId, lineId);
+        fixture.insertStorageOrderHeader(shId, "PO" + headId.substring(5, 10));
+        fixture.insertStorageOrderLine(uid(), shId, lineId, 4);
 
         Map<String, Object> r = engine.query("PDC_STORAGE_ORDER_SUM_AMT", new HashMap<>(), 1, 10, null, null);
         List<?> rows = (List<?>) r.get("records");
@@ -140,15 +125,12 @@ class RptExtraDefinitionsE2ETest {
     @DisplayName("在途报表(周)：采购10件、入库4件 → 在途 6")
     void transitWeek() {
         String shId = uid();
-        jdbc.update("INSERT INTO PDC_StorageOrderHeader (HeadId, OrderNum, StorageCategory, CreateDate) VALUES (?,?,'成品',NOW())",
-                shId, "PO" + headId.substring(5, 10));
-        jdbc.update("INSERT INTO PDC_StorageOrderLine (LineId, HeadId, PoProductLineId, Qty_Total) VALUES (?,?,?,4)",
-                uid(), shId, lineId);
+        fixture.insertStorageOrderHeader(shId, "PO" + headId.substring(5, 10));
+        fixture.insertStorageOrderLine(uid(), shId, lineId, 4);
         // 要求入库日落在当前年；确保 BASE_Week 覆盖该日期（表可能为空或已被其他测试清空）
         int year = java.time.LocalDate.now().getYear();
-        Integer weekCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM BASE_Week WHERE WeekYear = ?", Integer.class, year);
-        if (weekCount == null || weekCount == 0) {
+        long weekCount = fixture.countBaseWeekByYear(year);
+        if (weekCount == 0) {
             // 与 WeekCalendarServiceImpl 同一规则：每月 1 日起周、周日或月末收周
             int weekIndex = 1, dayNum = 1;
             java.time.LocalDate weekBegin = java.time.LocalDate.of(year, 1, 1);
@@ -167,16 +149,15 @@ class RptExtraDefinitionsE2ETest {
                 boolean lastDay = cursor.getDayOfMonth()
                         == java.time.YearMonth.from(cursor).lengthOfMonth();
                 if (cursor.getDayOfWeek() == java.time.DayOfWeek.SUNDAY || lastDay) {
-                    jdbc.update("""
-                            INSERT INTO BASE_Week (BeginDate, EndDate, WeekIndex, WeekName, WeekName2,
-                                                   WeekMonth, WeekYear, DayNum)
-                            VALUES (?,?,?,?,?,?,?,?)
-                            """,
+                    fixture.insertWeek(
                             weekBegin.atStartOfDay(),
                             cursor.atTime(23, 59, 59),
-                            weekIndex, "第" + weekIndex + "周",
+                            weekIndex,
+                            "第" + weekIndex + "周",
                             cursor.getMonthValue() + "月第" + weekIndex + "周",
-                            weekBegin.getMonthValue(), weekBegin.getYear(), dayNum);
+                            weekBegin.getMonthValue(),
+                            weekBegin.getYear(),
+                            dayNum);
                     weekIndex++;
                     dayNum = 0;
                 }
@@ -200,12 +181,8 @@ class RptExtraDefinitionsE2ETest {
     @DisplayName("加价申请明细：加价金额 = 差价 × 用量，加价总额再乘采购量")
     void markupDetail() {
         String mhId = uid();
-        jdbc.update("INSERT INTO PDC_MarkupApplyHeader (HeadId, PoProductLineId, AuditStatus) VALUES (?,?,3)",
-                mhId, lineId);
-        jdbc.update("""
-                INSERT INTO PDC_MarkupApplyLine (LineId, HeadId, OrderCatagory, OldPrice, NewPrice, UnitQty, MarkupReason)
-                VALUES (?,?,'加工费',50,52,1,'加工费')
-                """, uid(), mhId);
+        fixture.insertMarkupApplyHeader(mhId, lineId);
+        fixture.insertMarkupApplyLine(uid(), mhId, 50, 52, 1);
 
         Map<String, Object> r = engine.query("PDC_MARKUP_DETAIL", new HashMap<>(), 1, 10, null, null);
         List<?> rows = (List<?>) r.get("records");
@@ -220,17 +197,11 @@ class RptExtraDefinitionsE2ETest {
     @DisplayName("加价申请供应商汇总：按供应商×加价归类聚合")
     void markupVdSum() {
         String vdId = uid();
-        jdbc.update("INSERT INTO VD_Vendor (Id, VdShortName, VdName, VdCategory, VdType, IsEnabled) VALUES (?,?,?,?,?,1)",
-                vdId, "供应商" + vdId.substring(5, 9), "测试供应商", "成衣", "生产商");
-        jdbc.update("INSERT INTO PDC_OrderAllot (Id, OrderNum, VdId) VALUES (?,?,?)",
-                uid(), "PO" + headId.substring(5, 10), vdId);
+        fixture.insertVendorFull(vdId, "供应商" + vdId.substring(5, 9), "测试供应商");
+        fixture.insertOrderAllot(uid(), "PO" + headId.substring(5, 10), vdId);
         String mhId = uid();
-        jdbc.update("INSERT INTO PDC_MarkupApplyHeader (HeadId, PoProductLineId, AuditStatus) VALUES (?,?,3)",
-                mhId, lineId);
-        jdbc.update("""
-                INSERT INTO PDC_MarkupApplyLine (LineId, HeadId, OldPrice, NewPrice, UnitQty, MarkupReason)
-                VALUES (?,?,50,53,1,'加工费')
-                """, uid(), mhId);
+        fixture.insertMarkupApplyHeader(mhId, lineId);
+        fixture.insertMarkupApplyLineNoCat(uid(), mhId, 50, 53, 1);
 
         Map<String, Object> r = engine.query("PDC_MARKUP_VD_SUM", new HashMap<>(), 1, 10, null, null);
         List<?> rows = (List<?>) r.get("records");

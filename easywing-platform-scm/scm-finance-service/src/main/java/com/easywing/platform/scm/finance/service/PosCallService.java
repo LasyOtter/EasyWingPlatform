@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.PosCall;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PosCallService extends IService<PosCall> {
-}
+public interface PosCallService extends IService<PosCall> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.OmsCall;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OmsCallService extends IService<OmsCall> {
-}
+public interface OmsCallService extends IService<OmsCall> {}

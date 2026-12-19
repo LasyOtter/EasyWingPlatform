@@ -16,16 +16,15 @@ import com.easywing.platform.scm.inventory.service.InventoryService;
 import com.easywing.platform.scm.inventory.service.PdaService;
 import com.easywing.platform.scm.inventory.service.TransactionService;
 import com.easywing.platform.scm.inventory.service.WarehouseService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * PDA 移动作业 服务实现（Task 70）
@@ -46,11 +45,13 @@ public class PdaServiceImpl implements PdaService {
 
     /** 作业类型 */
     private static final String TYPE_INBOUND = "INBOUND";
+
     private static final String TYPE_OUTBOUND = "OUTBOUND";
     private static final String TYPE_COUNT = "COUNT";
 
     /** 流水类型（与 Task 58 约定一致，正数入库、负数出库） */
     private static final String TX_PDA_INBOUND = "PDA_INBOUND";
+
     private static final String TX_PDA_OUTBOUND = "PDA_OUTBOUND";
     private static final String TX_PDA_COUNT = "PDA_COUNT";
 
@@ -62,45 +63,47 @@ public class PdaServiceImpl implements PdaService {
     private final MtrInfoViewMapper mtrInfoViewMapper;
     private final QtyCheckHeaderMapper qtyCheckHeaderMapper;
     private final QtyCheckLineMapper qtyCheckLineMapper;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
-    public PdaServiceImpl(TransactionService transactionService,
-                          InventoryService inventoryService,
-                          WarehouseService warehouseService,
-                          MtrInfoViewMapper mtrInfoViewMapper,
-                          QtyCheckHeaderMapper qtyCheckHeaderMapper,
-                          QtyCheckLineMapper qtyCheckLineMapper,
-                          org.springframework.jdbc.core.JdbcTemplate jdbcTemplate,
-                          com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
+    public PdaServiceImpl(
+            TransactionService transactionService,
+            InventoryService inventoryService,
+            WarehouseService warehouseService,
+            MtrInfoViewMapper mtrInfoViewMapper,
+            QtyCheckHeaderMapper qtyCheckHeaderMapper,
+            QtyCheckLineMapper qtyCheckLineMapper,
+            com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper,
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
         this.transactionService = transactionService;
         this.inventoryService = inventoryService;
         this.warehouseService = warehouseService;
         this.mtrInfoViewMapper = mtrInfoViewMapper;
         this.qtyCheckHeaderMapper = qtyCheckHeaderMapper;
         this.qtyCheckLineMapper = qtyCheckLineMapper;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
         this.objectMapper = objectMapper;
     }
 
     @Override
     public Map<String, Object> tasks(String warehouseId, Integer limit) {
         Map<String, Object> out = new LinkedHashMap<>();
-        List<Warehouse> locations = StringUtils.hasText(warehouseId)
-                ? warehouseService.listLocations(warehouseId)
-                : List.of();
+        List<Warehouse> locations =
+                StringUtils.hasText(warehouseId) ? warehouseService.listLocations(warehouseId) : List.of();
         List<String> locationIds = locations.stream().map(Warehouse::getId).toList();
 
         List<Inventory> stocks;
         if (!locationIds.isEmpty()) {
-            stocks = inventoryService.lambdaQuery()
+            stocks = inventoryService
+                    .lambdaQuery()
                     .in(Inventory::getWarehouseLocationId, locationIds)
                     .gt(Inventory::getQuantity, 0d)
                     .orderByDesc(Inventory::getModifyDate)
                     .last("LIMIT " + normalizeLimit(limit))
                     .list();
         } else {
-            stocks = inventoryService.lambdaQuery()
+            stocks = inventoryService
+                    .lambdaQuery()
                     .gt(Inventory::getQuantity, 0d)
                     .orderByDesc(Inventory::getModifyDate)
                     .last("LIMIT " + normalizeLimit(limit))
@@ -127,12 +130,15 @@ public class PdaServiceImpl implements PdaService {
 
         // 今日已提交流水（已提交任务）
         LocalDateTime dayStart = LocalDateTime.now().toLocalDate().atStartOfDay();
-        List<Map<String, Object>> submitted = transactionService.lambdaQuery()
+        List<Map<String, Object>> submitted = transactionService
+                .lambdaQuery()
                 .ge(Transaction::getCreateDate, dayStart)
                 .likeRight(Transaction::getTransactionType, "PDA_")
                 .orderByDesc(Transaction::getCreateDate)
                 .last("LIMIT " + normalizeLimit(limit))
-                .list().stream().map(t -> {
+                .list()
+                .stream()
+                .map(t -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("transactionId", t.getId());
                     m.put("type", t.getTransactionType());
@@ -142,7 +148,8 @@ public class PdaServiceImpl implements PdaService {
                     m.put("submitTime", t.getCreateDate());
                     m.put("status", "已提交");
                     return m;
-                }).toList();
+                })
+                .toList();
 
         out.put("warehouseId", warehouseId);
         out.put("pending", taskList);
@@ -159,7 +166,8 @@ public class PdaServiceImpl implements PdaService {
         String trimmed = code.trim();
         List<MtrInfoView> hits = mtrInfoViewMapper.selectList(new LambdaQueryWrapper<MtrInfoView>()
                 .eq(MtrInfoView::getMtrCodeId, trimmed)
-                .or().eq(MtrInfoView::getMtrCode, trimmed)
+                .or()
+                .eq(MtrInfoView::getMtrCode, trimmed)
                 .last("LIMIT 5"));
         if (hits.isEmpty()) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "未识别的条码: " + trimmed);
@@ -167,8 +175,8 @@ public class PdaServiceImpl implements PdaService {
 
         MtrInfoView mtr = pickMatched(hits, colorId);
         if (colorId != null && !colorId.isBlank() && !colorId.equals(mtr.getColorId())) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "物料颜色不匹配：扫码物料颜色为 " + mtr.getColorName() + "，作业指定 " + colorId);
+            throw new BizException(
+                    ErrorCode.BUSINESS_RULE_VIOLATION, "物料颜色不匹配：扫码物料颜色为 " + mtr.getColorName() + "，作业指定 " + colorId);
         }
         if (Boolean.FALSE.equals(mtr.getMtrIsEnabled())) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "物料已停用: " + mtr.getMtrCode());
@@ -178,16 +186,17 @@ public class PdaServiceImpl implements PdaService {
         Map<String, Object> stock = null;
         if (StringUtils.hasText(warehouseId)) {
             requireWarehouse(warehouseId);
-            List<String> locationIds = warehouseService.listLocations(warehouseId)
-                    .stream().map(Warehouse::getId).toList();
+            List<String> locationIds = warehouseService.listLocations(warehouseId).stream()
+                    .map(Warehouse::getId)
+                    .toList();
             if (!locationIds.isEmpty()) {
-                List<Inventory> inv = inventoryService.lambdaQuery()
+                List<Inventory> inv = inventoryService
+                        .lambdaQuery()
                         .eq(Inventory::getMtrCodeId, mtr.getMtrCodeId())
                         .in(Inventory::getWarehouseLocationId, locationIds)
                         .list();
                 if (inv.isEmpty()) {
-                    throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                            "物料与仓库不匹配：该仓库无此物料库存");
+                    throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "物料与仓库不匹配：该仓库无此物料库存");
                 }
                 stock = toStock(inv);
             }
@@ -212,23 +221,29 @@ public class PdaServiceImpl implements PdaService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> submitOnce(String requestId, String type, String mtrCodeId, Double qty,
-                                          String warehouseLocationId, String lotNumber, String orderNum, String user) {
+    public Map<String, Object> submitOnce(
+            String requestId,
+            String type,
+            String mtrCodeId,
+            Double qty,
+            String warehouseLocationId,
+            String lotNumber,
+            String orderNum,
+            String user) {
         if (!StringUtils.hasText(requestId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "requestId 必填（用于断网重传去重）");
         }
         // 先查幂等日志：同一请求号已处理过则原样返回，绝不重复加减库存
-        List<Map<String, Object>> existing = jdbcTemplate.queryForList(
-                "SELECT ResultJson FROM MTR_PdaSubmitLog WHERE Id = ?", requestId);
+        List<Map<String, Object>> existing = lookupMapper.selectPdaSubmitLog(requestId);
         if (!existing.isEmpty()) {
-            Object json = existing.get(0).get("ResultJson") != null
-                    ? existing.get(0).get("ResultJson")
-                    : existing.get(0).get("resultjson");
+            Map<String, Object> first = existing.get(0);
+            Object json = first.containsKey("ResultJson") ? first.get("ResultJson") : first.get("resultjson");
             Map<String, Object> replay = new LinkedHashMap<>();
             if (json != null && StringUtils.hasText(String.valueOf(json))) {
                 try {
-                    replay = objectMapper.readValue(String.valueOf(json),
-                            new com.fasterxml.jackson.core.type.TypeReference<LinkedHashMap<String, Object>>() { });
+                    replay = objectMapper.readValue(
+                            String.valueOf(json),
+                            new com.fasterxml.jackson.core.type.TypeReference<LinkedHashMap<String, Object>>() {});
                 } catch (Exception ignored) {
                     // 日志内容损坏时退回最小响应，仍保证不重复落库
                 }
@@ -246,13 +261,8 @@ public class PdaServiceImpl implements PdaService {
         } catch (Exception ex) {
             resultJson = "{}";
         }
-        jdbcTemplate.update("""
-                INSERT INTO MTR_PdaSubmitLog
-                  (Id, SubmitType, MtrCodeId, Qty, WarehouseLocationId, LotNumber, OrderNum, Operator,
-                   ResultJson, CreateBy, CreateDate)
-                VALUES (?,?,?,?,?,?,?,?,?,?,NOW())
-                """, requestId, type, mtrCodeId, qty, warehouseLocationId, lotNumber, orderNum, user,
-                resultJson, user);
+        lookupMapper.insertPdaSubmitLog(
+                requestId, type, mtrCodeId, qty, warehouseLocationId, lotNumber, orderNum, user, resultJson, user);
         result.put("duplicated", false);
         result.put("requestId", requestId);
         return result;
@@ -272,9 +282,15 @@ public class PdaServiceImpl implements PdaService {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("requestId", requestId);
             try {
-                Map<String, Object> r = submitOnce(requestId, str(it, "type"), str(it, "mtrCodeId"),
-                        dbl(it, "qty"), str(it, "warehouseLocationId"), str(it, "lotNumber"),
-                        str(it, "orderNum"), str(it, "user"));
+                Map<String, Object> r = submitOnce(
+                        requestId,
+                        str(it, "type"),
+                        str(it, "mtrCodeId"),
+                        dbl(it, "qty"),
+                        str(it, "warehouseLocationId"),
+                        str(it, "lotNumber"),
+                        str(it, "orderNum"),
+                        str(it, "user"));
                 row.put("success", true);
                 row.put("duplicated", Boolean.TRUE.equals(r.get("duplicated")));
                 row.put("data", r);
@@ -320,8 +336,14 @@ public class PdaServiceImpl implements PdaService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Map<String, Object> submit(String type, String mtrCodeId, Double qty, String warehouseLocationId,
-                                      String lotNumber, String orderNum, String user) {
+    public Map<String, Object> submit(
+            String type,
+            String mtrCodeId,
+            Double qty,
+            String warehouseLocationId,
+            String lotNumber,
+            String orderNum,
+            String user) {
         String txType = normalizeType(type);
         if (!StringUtils.hasText(mtrCodeId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "物料编码(MtrCodeId)必填");
@@ -356,7 +378,10 @@ public class PdaServiceImpl implements PdaService {
         } else {
             // 盘点：写盘点单与实盘明细，不改库存
             QtyCheckHeader header = new QtyCheckHeader();
-            header.setOrderNum(StringUtils.hasText(orderNum) ? orderNum : "PDA" + LocalDateTime.now().format(NUM_FMT));
+            header.setOrderNum(
+                    StringUtils.hasText(orderNum)
+                            ? orderNum
+                            : "PDA" + LocalDateTime.now().format(NUM_FMT));
             header.setCategory(TYPE_COUNT);
             header.setAtt4("PDA_CHK");
             qtyCheckHeaderMapper.insert(header);
@@ -429,7 +454,8 @@ public class PdaServiceImpl implements PdaService {
 
     private void requireMtrEnabled(String mtrCodeId) {
         MtrInfoView mtr = mtrInfoViewMapper.selectOne(new LambdaQueryWrapper<MtrInfoView>()
-                .eq(MtrInfoView::getMtrCodeId, mtrCodeId).last("LIMIT 1"));
+                .eq(MtrInfoView::getMtrCodeId, mtrCodeId)
+                .last("LIMIT 1"));
         if (mtr == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "物料不存在: " + mtrCodeId);
         }
@@ -462,11 +488,13 @@ public class PdaServiceImpl implements PdaService {
 
     /** 入库：同物料+库位+批次库存合并累加（重复扫码自动累加） */
     private Inventory upsertInventory(String mtrCodeId, String locationId, String lotNumber, double qty) {
-        Inventory exist = inventoryService.lambdaQuery()
+        Inventory exist = inventoryService
+                .lambdaQuery()
                 .eq(Inventory::getMtrCodeId, mtrCodeId)
                 .eq(StringUtils.hasText(locationId), Inventory::getWarehouseLocationId, locationId)
                 .eq(StringUtils.hasText(lotNumber), Inventory::getLotNumber, lotNumber)
-                .last("LIMIT 1").one();
+                .last("LIMIT 1")
+                .one();
         if (exist == null) {
             Inventory inv = new Inventory();
             inv.setMtrCodeId(mtrCodeId);
@@ -477,31 +505,37 @@ public class PdaServiceImpl implements PdaService {
             return inv;
         }
         double after = nz(exist.getQuantity()) + qty;
-        inventoryService.lambdaUpdate().eq(Inventory::getId, exist.getId())
-                .set(Inventory::getQuantity, after).update();
+        inventoryService
+                .lambdaUpdate()
+                .eq(Inventory::getId, exist.getId())
+                .set(Inventory::getQuantity, after)
+                .update();
         exist.setQuantity(after);
         return exist;
     }
 
     /** 出库：校验可用数量（在库−冻结），扣减并回写 */
     private Inventory deductInventory(String mtrCodeId, String locationId, String lotNumber, double qty) {
-        Inventory exist = inventoryService.lambdaQuery()
+        Inventory exist = inventoryService
+                .lambdaQuery()
                 .eq(Inventory::getMtrCodeId, mtrCodeId)
                 .eq(Inventory::getWarehouseLocationId, locationId)
                 .eq(StringUtils.hasText(lotNumber), Inventory::getLotNumber, lotNumber)
-                .last("LIMIT 1").one();
+                .last("LIMIT 1")
+                .one();
         if (exist == null) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "该库位无此物料库存: " + mtrCodeId + " / " + locationId);
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "该库位无此物料库存: " + mtrCodeId + " / " + locationId);
         }
         double available = InventoryService.available(exist);
         if (qty > available) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "出库数量超过可用库存 " + available);
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "出库数量超过可用库存 " + available);
         }
         double after = nz(exist.getQuantity()) - qty;
-        inventoryService.lambdaUpdate().eq(Inventory::getId, exist.getId())
-                .set(Inventory::getQuantity, after).update();
+        inventoryService
+                .lambdaUpdate()
+                .eq(Inventory::getId, exist.getId())
+                .set(Inventory::getQuantity, after)
+                .update();
         exist.setQuantity(after);
         return exist;
     }

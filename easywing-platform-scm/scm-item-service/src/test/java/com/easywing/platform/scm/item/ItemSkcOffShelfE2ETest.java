@@ -1,11 +1,19 @@
 package com.easywing.platform.scm.item;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.common.constant.ScmStatus;
 import com.easywing.platform.scm.item.client.SalesOrderClient;
 import com.easywing.platform.scm.item.entity.ItemSkc;
 import com.easywing.platform.scm.item.service.ItemSkcService;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,15 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
 
 /**
  * 商品下架校验 端到端测试
@@ -42,10 +41,13 @@ class ItemSkcOffShelfE2ETest {
 
     @MockBean
     private SalesOrderClient salesOrderClient;
+
     @MockBean
     private com.easywing.platform.scm.item.client.PurchaseItemSkcRefClient purchaseRefClient;
+
     @MockBean
     private com.easywing.platform.scm.item.client.InventoryItemSkcRefClient inventoryRefClient;
+
     @MockBean
     private com.easywing.platform.scm.item.client.ProductionItemSkcRefClient productionRefClient;
 
@@ -76,8 +78,7 @@ class ItemSkcOffShelfE2ETest {
     }
 
     private void orders(long count) {
-        when(salesOrderClient.unfinishedBySkc(anyString()))
-                .thenReturn(Result.ok(Map.of("unfinishedCount", count)));
+        when(salesOrderClient.unfinishedBySkc(anyString())).thenReturn(Result.ok(Map.of("unfinishedCount", count)));
     }
 
     @Test
@@ -106,8 +107,7 @@ class ItemSkcOffShelfE2ETest {
     @DisplayName("销售服务不可用(503)时保守拒绝下架")
     void rejectWhenSalesServiceUnavailable() {
         ItemSkc e = newItem(true);
-        when(salesOrderClient.unfinishedBySkc(anyString()))
-                .thenReturn(Result.fail(503, "销售服务降级"));
+        when(salesOrderClient.unfinishedBySkc(anyString())).thenReturn(Result.fail(503, "销售服务降级"));
 
         BizException ex = assertThrows(BizException.class, () -> service.changeStatus(e.getId(), false));
         assertTrue(ex.getMessage().contains("销售服务不可用"));

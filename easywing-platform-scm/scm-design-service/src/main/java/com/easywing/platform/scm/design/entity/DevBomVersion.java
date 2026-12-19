@@ -55,5 +55,4 @@ public class DevBomVersion extends ScmBaseEntity {
      */
     @TableField("Status")
     private String status;
-
 }

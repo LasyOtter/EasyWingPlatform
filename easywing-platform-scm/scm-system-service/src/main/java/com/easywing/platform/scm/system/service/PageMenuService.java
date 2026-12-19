@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.PageMenu;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PageMenuService extends IService<PageMenu> {
-}
+public interface PageMenuService extends IService<PageMenu> {}

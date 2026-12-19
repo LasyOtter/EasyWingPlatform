@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.Parameter;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ParameterService extends IService<Parameter> {
-}
+public interface ParameterService extends IService<Parameter> {}

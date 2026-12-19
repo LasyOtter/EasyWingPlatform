@@ -66,7 +66,8 @@ public class ItemPropItemClassCrossValController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<ItemPropItemClassCrossVal> update(@PathVariable String id, @RequestBody ItemPropItemClassCrossVal entity) {
+    public Result<ItemPropItemClassCrossVal> update(
+            @PathVariable String id, @RequestBody ItemPropItemClassCrossVal entity) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "ItemPropItemClassCrossVal不存在: " + id);
         }

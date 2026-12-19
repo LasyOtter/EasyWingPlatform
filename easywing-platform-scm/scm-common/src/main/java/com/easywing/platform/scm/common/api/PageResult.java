@@ -1,11 +1,10 @@
 package com.easywing.platform.scm.common.api;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
+import lombok.Data;
 
 /**
  * 分页响应包装
@@ -31,8 +30,7 @@ public class PageResult<T> implements Serializable {
      */
     private long total;
 
-    public PageResult() {
-    }
+    public PageResult() {}
 
     public PageResult(List<T> records, long total) {
         this.records = records;

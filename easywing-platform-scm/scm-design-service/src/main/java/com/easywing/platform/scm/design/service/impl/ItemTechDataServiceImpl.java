@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemTechDataServiceImpl
-        extends ServiceImpl<ItemTechDataMapper, ItemTechData>
+public class ItemTechDataServiceImpl extends ServiceImpl<ItemTechDataMapper, ItemTechData>
         implements ItemTechDataService {
 
     @Override

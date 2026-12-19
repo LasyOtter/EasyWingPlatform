@@ -9,5 +9,4 @@ import com.easywing.platform.scm.sales.entity.CustomerSettlement;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface CustomerSettlementService extends IService<CustomerSettlement> {
-}
+public interface CustomerSettlementService extends IService<CustomerSettlement> {}

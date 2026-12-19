@@ -5,8 +5,6 @@ import com.easywing.platform.scm.common.constant.ScmErrorCode;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
-
 /**
  * 销售服务客户端降级工厂
  * <p>

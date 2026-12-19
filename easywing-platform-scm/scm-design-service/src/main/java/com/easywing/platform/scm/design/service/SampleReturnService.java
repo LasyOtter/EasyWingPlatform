@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleReturn;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleReturnService extends IService<SampleReturn> {
-}
+public interface SampleReturnService extends IService<SampleReturn> {}

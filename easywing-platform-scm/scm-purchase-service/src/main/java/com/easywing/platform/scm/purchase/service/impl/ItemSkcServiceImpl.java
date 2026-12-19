@@ -17,9 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemSkcServiceImpl
-        extends ServiceImpl<ItemSkcMapper, ItemSkc>
-        implements ItemSkcService {
+public class ItemSkcServiceImpl extends ServiceImpl<ItemSkcMapper, ItemSkc> implements ItemSkcService {
 
     @Override
     public boolean save(ItemSkc entity) {

@@ -1,15 +1,14 @@
 package com.easywing.platform.scm.system.notify;
 
-import com.easywing.platform.scm.system.entity.MessageChannelConfig;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.easywing.platform.scm.system.entity.MessageChannelConfig;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * 邮件（SMTP）投递器 单元测试（扩展需求 9）
@@ -35,8 +34,16 @@ class EmailSenderTest {
         String error;
 
         @Override
-        public void send(String host, int port, String username, String password, boolean ssl,
-                         String from, List<String> to, String subject, String content) {
+        public void send(
+                String host,
+                int port,
+                String username,
+                String password,
+                boolean ssl,
+                String from,
+                List<String> to,
+                String subject,
+                String content) {
             if (error != null) throw new MailException(error, new RuntimeException(error));
             this.host = host;
             this.port = port;
@@ -52,8 +59,14 @@ class EmailSenderTest {
 
     /** 默认配置：host/port/ssl/from/账号/授权码由 yaml 注入，这里模拟 */
     private EmailMessageSender sender(MailTransport t) {
-        return new EmailMessageSender(t, "smtp.example-mail.com", 465, true,
-                "scm-noreply@example-mail.com", "scm-noreply@example-mail.com", "PLACEHOLDER-AUTH-CODE");
+        return new EmailMessageSender(
+                t,
+                "smtp.example-mail.com",
+                465,
+                true,
+                "scm-noreply@example-mail.com",
+                "scm-noreply@example-mail.com",
+                "PLACEHOLDER-AUTH-CODE");
     }
 
     private MessageChannelConfig config(String account, String secret, String att4) {
@@ -69,9 +82,8 @@ class EmailSenderTest {
     @DisplayName("使用 yaml 默认 SMTP 配置发送成功")
     void sendWithDefaultConfig() {
         FakeTransport t = new FakeTransport();
-        MessageSender.SendOutcome r = sender(t).send(
-                config("scm@company.com", "auth-code", null),
-                "buyer@company.com", "报表已生成\n明细见附件");
+        MessageSender.SendOutcome r =
+                sender(t).send(config("scm@company.com", "auth-code", null), "buyer@company.com", "报表已生成\n明细见附件");
 
         assertTrue(r.success());
         assertEquals("smtp.example-mail.com", t.host);
@@ -88,10 +100,14 @@ class EmailSenderTest {
     @DisplayName("渠道 Att4 覆盖 host/port/ssl/from")
     void att4OverridesDefaults() {
         FakeTransport t = new FakeTransport();
-        MessageSender.SendOutcome r = sender(t).send(
-                config("a@b.com", "p",
-                        "{\"host\":\"smtp.other.com\",\"port\":587,\"ssl\":false,\"from\":\"noreply@other.com\"}"),
-                "x@y.com", "主题行\n正文");
+        MessageSender.SendOutcome r = sender(t)
+                .send(
+                        config(
+                                "a@b.com",
+                                "p",
+                                "{\"host\":\"smtp.other.com\",\"port\":587,\"ssl\":false,\"from\":\"noreply@other.com\"}"),
+                        "x@y.com",
+                        "主题行\n正文");
 
         assertTrue(r.success());
         assertEquals("smtp.other.com", t.host);
@@ -104,9 +120,8 @@ class EmailSenderTest {
     @DisplayName("多个收件人支持逗号/分号/空白分隔并去重")
     void multipleReceivers() {
         FakeTransport t = new FakeTransport();
-        MessageSender.SendOutcome r = sender(t).send(
-                config("a@b.com", "p", null),
-                "a@x.com,b@x.com; c@x.com  a@x.com", "通知");
+        MessageSender.SendOutcome r =
+                sender(t).send(config("a@b.com", "p", null), "a@x.com,b@x.com; c@x.com  a@x.com", "通知");
 
         assertTrue(r.success());
         assertEquals(List.of("a@x.com", "b@x.com", "c@x.com"), t.to);
@@ -116,8 +131,7 @@ class EmailSenderTest {
     @DisplayName("收件人格式非法时拒绝发送")
     void invalidReceiver() {
         FakeTransport t = new FakeTransport();
-        MessageSender.SendOutcome r = sender(t).send(
-                config("a@b.com", "p", null), "not-an-email", "通知");
+        MessageSender.SendOutcome r = sender(t).send(config("a@b.com", "p", null), "not-an-email", "通知");
 
         assertFalse(r.success());
         assertTrue(r.reason().contains("格式非法"));
@@ -142,8 +156,7 @@ class EmailSenderTest {
     void transportFailure() {
         FakeTransport t = new FakeTransport();
         t.error = "SMTP 发送失败: Authentication failed";
-        MessageSender.SendOutcome r = sender(t).send(
-                config("a@b.com", "bad", null), "x@y.com", "通知");
+        MessageSender.SendOutcome r = sender(t).send(config("a@b.com", "bad", null), "x@y.com", "通知");
 
         assertFalse(r.success());
         assertTrue(r.reason().contains("Authentication failed"));
@@ -154,8 +167,7 @@ class EmailSenderTest {
     void fallbackToDefaultAccount() {
         FakeTransport t = new FakeTransport();
         // 渠道未配置 Account/SecretKey
-        MessageSender.SendOutcome r = sender(t).send(
-                config("", "", null), "x@y.com", "通知");
+        MessageSender.SendOutcome r = sender(t).send(config("", "", null), "x@y.com", "通知");
 
         assertTrue(r.success());
         assertEquals("scm-noreply@example-mail.com", t.username, "应回落默认账号");

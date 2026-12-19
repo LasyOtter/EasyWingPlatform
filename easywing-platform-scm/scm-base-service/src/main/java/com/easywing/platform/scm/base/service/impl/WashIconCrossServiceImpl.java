@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class WashIconCrossServiceImpl extends ServiceImpl<WashIconCrossMapper, WashIconCross> implements WashIconCrossService {
-}
+public class WashIconCrossServiceImpl extends ServiceImpl<WashIconCrossMapper, WashIconCross>
+        implements WashIconCrossService {}

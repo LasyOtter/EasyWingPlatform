@@ -31,18 +31,44 @@ public class VdMaterielServiceImpl extends ServiceImpl<VdMaterielMapper, VdMater
     }
 
     private void validate(VdMateriel e) {
-        if (!StringUtils.hasText(e.getVdId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空"); }
-        if (e.getGPerMeter() != null && e.getGPerMeter() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "gPerMeter 不能为负"); }
-        if (e.getOrderCycle() != null && e.getOrderCycle() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "orderCycle 不能为负"); }
-        if (e.getOrderMinQty() != null && e.getOrderMinQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "orderMinQty 不能为负"); }
-        if (e.getDisperseQty() != null && e.getDisperseQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "disperseQty 不能为负"); }
-        if (e.getSDevPrice() != null && e.getSDevPrice() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "sDevPrice 不能为负"); }
-        if (e.getMtrLossLen() != null && e.getMtrLossLen() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrLossLen 不能为负"); }
-        if (e.getMtrErrorWt() != null && e.getMtrErrorWt() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrErrorWt 不能为负"); }
-        if (e.getMtrPaperTubeWt() != null && e.getMtrPaperTubeWt() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrPaperTubeWt 不能为负"); }
-        if (e.getMtrSalesPrice() != null && e.getMtrSalesPrice() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrSalesPrice 不能为负"); }
-        if (e.getMtrNetWeight() != null && e.getMtrNetWeight() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrNetWeight 不能为负"); }
-        if (e.getLastItemPrice() != null && e.getLastItemPrice() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "lastItemPrice 不能为负"); }
-        if (e.getLastItemPriceCpt() != null && e.getLastItemPriceCpt() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "lastItemPriceCpt 不能为负"); }
+        if (!StringUtils.hasText(e.getVdId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空");
+        }
+        if (e.getGPerMeter() != null && e.getGPerMeter() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "gPerMeter 不能为负");
+        }
+        if (e.getOrderCycle() != null && e.getOrderCycle() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "orderCycle 不能为负");
+        }
+        if (e.getOrderMinQty() != null && e.getOrderMinQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "orderMinQty 不能为负");
+        }
+        if (e.getDisperseQty() != null && e.getDisperseQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "disperseQty 不能为负");
+        }
+        if (e.getSDevPrice() != null && e.getSDevPrice() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "sDevPrice 不能为负");
+        }
+        if (e.getMtrLossLen() != null && e.getMtrLossLen() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrLossLen 不能为负");
+        }
+        if (e.getMtrErrorWt() != null && e.getMtrErrorWt() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrErrorWt 不能为负");
+        }
+        if (e.getMtrPaperTubeWt() != null && e.getMtrPaperTubeWt() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrPaperTubeWt 不能为负");
+        }
+        if (e.getMtrSalesPrice() != null && e.getMtrSalesPrice() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrSalesPrice 不能为负");
+        }
+        if (e.getMtrNetWeight() != null && e.getMtrNetWeight() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrNetWeight 不能为负");
+        }
+        if (e.getLastItemPrice() != null && e.getLastItemPrice() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "lastItemPrice 不能为负");
+        }
+        if (e.getLastItemPriceCpt() != null && e.getLastItemPriceCpt() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "lastItemPriceCpt 不能为负");
+        }
     }
 }

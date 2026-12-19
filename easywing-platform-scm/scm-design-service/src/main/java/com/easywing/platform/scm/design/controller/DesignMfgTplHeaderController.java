@@ -8,9 +8,12 @@ import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.design.entity.DesignMfgTplHeader;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.service.DesignMfgTplHeaderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,12 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class DesignMfgTplHeaderController {
 
     private final DesignMfgTplHeaderService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignLookupMapper lookupMapper;
 
-    public DesignMfgTplHeaderController(DesignMfgTplHeaderService service,
-                                        org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public DesignMfgTplHeaderController(DesignMfgTplHeaderService service, DesignLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
@@ -51,15 +53,11 @@ public class DesignMfgTplHeaderController {
 
     @GetMapping("/{id}/lines")
     @Operation(summary = "模板测量部位明细（按排序值升序，工艺尺寸「从模板复制」数据源）")
-    public Result<java.util.List<java.util.Map<String, Object>>> lines(@PathVariable String id) {
+    public Result<List<Map<String, Object>>> lines(@PathVariable String id) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "尺寸工艺模板不存在: " + id);
         }
-        return Result.ok(jdbcTemplate.queryForList("""
-                SELECT LineId AS lineId, HeadId AS headId, MeasurePart AS measurePart,
-                       MeasureMethod AS measureMethod, RankNo AS rankNo, Remark AS remark
-                  FROM DS_DesignMfgTplMeasureLine WHERE HeadId = ? ORDER BY RankNo
-                """, id));
+        return Result.ok(lookupMapper.selectTplMeasureLines(id));
     }
 
     @GetMapping("/{id}")

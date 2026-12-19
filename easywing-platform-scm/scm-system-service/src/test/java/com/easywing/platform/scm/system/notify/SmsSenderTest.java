@@ -1,14 +1,13 @@
 package com.easywing.platform.scm.system.notify;
 
-import com.easywing.platform.scm.system.entity.MessageChannelConfig;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.easywing.platform.scm.system.entity.MessageChannelConfig;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * 通用 HTTP 短信网关 投递器单元测试（扩展需求 9）
@@ -72,9 +71,12 @@ class SmsSenderTest {
         SmsMessageSender sender = new SmsMessageSender(rec);
 
         MessageSender.SendOutcome r = sender.send(
-                config("https://sms.example.com/send?user=u&pass={key}&phone={mobile}&msg={content}",
-                        "p@ss word", null),
-                "13800001111", "报表已生成 100 条");
+                config(
+                        "https://sms.example.com/send?user=u&pass={key}&phone={mobile}&msg={content}",
+                        "p@ss word",
+                        null),
+                "13800001111",
+                "报表已生成 100 条");
 
         assertTrue(r.success());
         assertEquals("GET", rec.method);
@@ -92,7 +94,8 @@ class SmsSenderTest {
 
         MessageSender.SendOutcome r = sender.send(
                 config("https://sms.example.com/api/send", "k", "{\"method\":\"POST_FORM\"}"),
-                "13800002222", "验证码 1234");
+                "13800002222",
+                "验证码 1234");
 
         assertTrue(r.success());
         assertEquals("POST_FORM", rec.method);
@@ -107,8 +110,7 @@ class SmsSenderTest {
         SmsMessageSender sender = new SmsMessageSender(rec);
 
         MessageSender.SendOutcome r = sender.send(
-                config("https://sms.example.com/api/send", "k", "{\"method\":\"POST_JSON\"}"),
-                "13800003333", "通知");
+                config("https://sms.example.com/api/send", "k", "{\"method\":\"POST_JSON\"}"), "13800003333", "通知");
 
         assertTrue(r.success());
         assertEquals("POST_JSON", rec.method);
@@ -124,15 +126,15 @@ class SmsSenderTest {
         SmsMessageSender sender = new SmsMessageSender(rec);
 
         MessageSender.SendOutcome ok = sender.send(
-                config("https://x/send?phone={mobile}&msg={content}", "k",
-                        "{\"successKeyword\":\"send ok\"}"),
-                "13800004444", "hi");
+                config("https://x/send?phone={mobile}&msg={content}", "k", "{\"successKeyword\":\"send ok\"}"),
+                "13800004444",
+                "hi");
         assertTrue(ok.success());
 
         MessageSender.SendOutcome bad = sender.send(
-                config("https://x/send?phone={mobile}&msg={content}", "k",
-                        "{\"successKeyword\":\"NOT_THERE\"}"),
-                "13800004444", "hi");
+                config("https://x/send?phone={mobile}&msg={content}", "k", "{\"successKeyword\":\"NOT_THERE\"}"),
+                "13800004444",
+                "hi");
         assertFalse(bad.success());
         assertTrue(bad.reason().contains("成功关键字"));
     }
@@ -145,21 +147,30 @@ class SmsSenderTest {
         SmsMessageSender sender = new SmsMessageSender(rec);
 
         MessageSender.SendOutcome ok = sender.send(
-                config("https://x/send?phone={mobile}&msg={content}", "k",
+                config(
+                        "https://x/send?phone={mobile}&msg={content}",
+                        "k",
                         "{\"successPath\":\"result.status\",\"successValue\":\"0\"}"),
-                "13800005555", "hi");
+                "13800005555",
+                "hi");
         assertTrue(ok.success());
 
         MessageSender.SendOutcome bad = sender.send(
-                config("https://x/send?phone={mobile}&msg={content}", "k",
+                config(
+                        "https://x/send?phone={mobile}&msg={content}",
+                        "k",
                         "{\"successPath\":\"result.status\",\"successValue\":\"0\"}"),
-                "13800005555", "hi");
+                "13800005555",
+                "hi");
         // 改响应模拟失败
         rec.response = "{\"result\":{\"status\":\"9\"}}";
         MessageSender.SendOutcome failed = sender.send(
-                config("https://x/send?phone={mobile}&msg={content}", "k",
+                config(
+                        "https://x/send?phone={mobile}&msg={content}",
+                        "k",
                         "{\"successPath\":\"result.status\",\"successValue\":\"0\"}"),
-                "13800005555", "hi");
+                "13800005555",
+                "hi");
         assertFalse(failed.success());
         assertTrue(failed.reason().contains("期望 0"));
     }
@@ -169,8 +180,10 @@ class SmsSenderTest {
     void validations() {
         SmsMessageSender sender = new SmsMessageSender(new Recorder());
         assertFalse(sender.send(config("", "k", null), "138", "x").success());
-        assertFalse(sender.send(config("https://x/send?phone={mobile}&msg={content}", "k", null), "", "x").success());
-        assertFalse(sender.send(config("https://x/send?phone=1", "k", null), "138", "x").success());
+        assertFalse(sender.send(config("https://x/send?phone={mobile}&msg={content}", "k", null), "", "x")
+                .success());
+        assertFalse(sender.send(config("https://x/send?phone=1", "k", null), "138", "x")
+                .success());
     }
 
     @Test
@@ -180,9 +193,8 @@ class SmsSenderTest {
         rec.error = new WebhookPoster.WebhookException("HTTP 500: gateway error", 500, Map.of());
         SmsMessageSender sender = new SmsMessageSender(rec);
 
-        MessageSender.SendOutcome r = sender.send(
-                config("https://x/send?phone={mobile}&msg={content}", "k", null),
-                "138", "x");
+        MessageSender.SendOutcome r =
+                sender.send(config("https://x/send?phone={mobile}&msg={content}", "k", null), "138", "x");
         assertFalse(r.success());
         assertTrue(r.reason().contains("500"));
     }

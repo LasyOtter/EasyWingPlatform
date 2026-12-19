@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemTechTplLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemTechTplLineService extends IService<ItemTechTplLine> {
-}
+public interface ItemTechTplLineService extends IService<ItemTechTplLine> {}

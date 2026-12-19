@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.production.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * 供应商订单分配 实体
@@ -106,6 +105,4 @@ public class OrderAllot extends ScmBaseEntity {
      */
     @TableField("PrintFlagDate")
     private LocalDateTime printFlagDate;
-
 }
-

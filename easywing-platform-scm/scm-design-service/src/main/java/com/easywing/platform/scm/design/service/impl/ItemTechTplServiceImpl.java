@@ -18,14 +18,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemTechTplServiceImpl
-        extends ServiceImpl<ItemTechTplMapper, ItemTechTpl>
-        implements ItemTechTplService {
+public class ItemTechTplServiceImpl extends ServiceImpl<ItemTechTplMapper, ItemTechTpl> implements ItemTechTplService {
 
     @Override
     public boolean save(ItemTechTpl entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
         return super.save(entity);
     }
 }

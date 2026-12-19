@@ -8,10 +8,9 @@ import com.easywing.platform.scm.production.entity.StorageReturnLine;
 import com.easywing.platform.scm.production.mapper.StorageReturnHeaderMapper;
 import com.easywing.platform.scm.production.mapper.StorageReturnLineMapper;
 import com.easywing.platform.scm.production.service.StorageReturnLineService;
+import java.io.Serializable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.io.Serializable;
 
 /**
  * 退货明细 服务实现（Task 53）
@@ -116,8 +115,7 @@ public class StorageReturnLineServiceImpl extends ServiceImpl<StorageReturnLineM
             return;
         }
         StorageReturnHeader header = headerMapper.selectById(headId);
-        if (header != null && (OUTBOUNDED.equals(header.getAtt4())
-                || COMPLETED.equals(header.getAtt4()))) {
+        if (header != null && (OUTBOUNDED.equals(header.getAtt4()) || COMPLETED.equals(header.getAtt4()))) {
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "退货单已出库，明细不可编辑");
         }
     }

@@ -14,6 +14,15 @@ import com.easywing.platform.scm.purchase.service.ApplyMaterielHeaderService;
 import com.easywing.platform.scm.purchase.service.ApplyMaterielLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,17 +31,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
 
 /**
  * 询价/比价 控制器（Task 47 询价 + Task 48 比价）
@@ -59,9 +57,10 @@ public class InquiryController {
     private final ApplyMaterielLineService lineService;
     private final DesignVendorPriceClient vendorPriceClient;
 
-    public InquiryController(ApplyMaterielHeaderService service,
-                             ApplyMaterielLineService lineService,
-                             DesignVendorPriceClient vendorPriceClient) {
+    public InquiryController(
+            ApplyMaterielHeaderService service,
+            ApplyMaterielLineService lineService,
+            DesignVendorPriceClient vendorPriceClient) {
         this.service = service;
         this.lineService = lineService;
         this.vendorPriceClient = vendorPriceClient;
@@ -135,8 +134,7 @@ public class InquiryController {
             if (!materialKeys.isEmpty() && !matchesMaterial(q, materialKeys)) continue;
             rows.add(new LinkedHashMap<>(q));
         }
-        rows.sort(Comparator
-                .comparing((Map<String, Object> q) -> str(q.get("vdMtrId")))
+        rows.sort(Comparator.comparing((Map<String, Object> q) -> str(q.get("vdMtrId")))
                 .thenComparingDouble(q -> comparePrice(q) == null ? Double.MAX_VALUE : comparePrice(q)));
 
         // 标注比较价及各物料最低价行
@@ -168,7 +166,8 @@ public class InquiryController {
         String vdMtrId = request.vdMtrId();
         if (!StringUtils.hasText(vdMtrId)) {
             // 未显式指定物料时，取询价单首条明细物料
-            vdMtrId = lines.isEmpty() ? null
+            vdMtrId = lines.isEmpty()
+                    ? null
                     : firstText(lines.get(0).getPoMaterielId(), lines.get(0).getMtrCodeId());
         }
         if (!StringUtils.hasText(vdMtrId)) {
@@ -176,8 +175,7 @@ public class InquiryController {
         }
         // 校验中标物料属于本询价单明细（有明细数据时）
         if (!lines.isEmpty() && !materialKeys(lines).contains(vdMtrId)) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "中标物料不属于本询价单明细: " + vdMtrId);
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "中标物料不属于本询价单明细: " + vdMtrId);
         }
 
         // 优先用请求携带的价格/有效期，缺失时回退到比价矩阵中该供应商该物料的最优报价
@@ -190,7 +188,8 @@ public class InquiryController {
 
         Double itemPrice = request.itemPrice() != null ? request.itemPrice() : toDouble(winning, "itemPrice");
         Double taxPoint = request.taxPoint() != null ? request.taxPoint() : toDouble(winning, "taxPoint");
-        Double itemPriceCpt = request.itemPriceCpt() != null ? request.itemPriceCpt() : toDouble(winning, "itemPriceCpt");
+        Double itemPriceCpt =
+                request.itemPriceCpt() != null ? request.itemPriceCpt() : toDouble(winning, "itemPriceCpt");
         if (itemPrice == null && !lines.isEmpty()) {
             itemPrice = lines.get(0).getUnitPrice();
         }
@@ -200,9 +199,11 @@ public class InquiryController {
         payload.put("itemPriceCpt", itemPriceCpt);
 
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime start = request.startDate() != null ? parseDateTime(request.startDate())
+        LocalDateTime start = request.startDate() != null
+                ? parseDateTime(request.startDate())
                 : (winning != null ? parseDateTime(winning.get("startDate")) : null);
-        LocalDateTime end = request.endDate() != null ? parseDateTime(request.endDate())
+        LocalDateTime end = request.endDate() != null
+                ? parseDateTime(request.endDate())
                 : (winning != null ? parseDateTime(winning.get("endDate")) : null);
         if (start == null) start = now;
         if (end == null || end.isBefore(start)) end = start.plusYears(1);
@@ -211,21 +212,30 @@ public class InquiryController {
 
         Result<Object> remote = vendorPriceClient.create(payload);
         if (remote == null || !remote.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "中标价写入失败: " + (remote == null ? "无响应" : remote.getMessage()));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, "中标价写入失败: " + (remote == null ? "无响应" : remote.getMessage()));
         }
         service.inquiryClose(id);
         return Result.ok();
     }
 
     /** 定标请求体：价格/有效期可由前端携带，缺失时由服务端按中标报价回填 */
-    record DecideRequest(String vdMtrId, String vdId, Double itemPrice, Double taxPoint,
-                         Double itemPriceCpt, String startDate, String endDate) {}
+    record DecideRequest(
+            String vdMtrId,
+            String vdId,
+            Double itemPrice,
+            Double taxPoint,
+            Double itemPriceCpt,
+            String startDate,
+            String endDate) {}
 
     // ------------------------------------------------------------------ helpers
 
     private List<ApplyMaterielLine> inquiryLines(String headId) {
-        return lineService.lambdaQuery().eq(ApplyMaterielLine::getHeadId, headId).list();
+        return lineService
+                .lambdaQuery()
+                .eq(ApplyMaterielLine::getHeadId, headId)
+                .list();
     }
 
     /** 询价明细物料键集合：供应商物料 id 候选（poMaterielId / mtrCodeId） */
@@ -241,8 +251,7 @@ public class InquiryController {
     private boolean matchesMaterial(Map<String, Object> q, Set<String> keys) {
         String vdMtrId = str(q.get("vdMtrId"));
         String mtrCodeId = str(q.get("mtrCodeId"));
-        return (vdMtrId != null && keys.contains(vdMtrId))
-                || (mtrCodeId != null && keys.contains(mtrCodeId));
+        return (vdMtrId != null && keys.contains(vdMtrId)) || (mtrCodeId != null && keys.contains(mtrCodeId));
     }
 
     /** 拉取设计服务报价列表，兼容 PageResult.records(Map) 与直接 List 两种返回结构 */
@@ -250,8 +259,8 @@ public class InquiryController {
     private List<Map<String, Object>> fetchQuotes() {
         Result<Object> remote = vendorPriceClient.list(null, null);
         if (remote == null || !remote.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "比价数据源调用失败: " + (remote == null ? "无响应" : remote.getMessage()));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, "比价数据源调用失败: " + (remote == null ? "无响应" : remote.getMessage()));
         }
         Object data = remote.getData();
         if (data instanceof Map<?, ?> map && map.get("records") instanceof List<?> records) {
@@ -304,7 +313,11 @@ public class InquiryController {
         Object v = q.get(field);
         if (v instanceof Number n) return n.doubleValue();
         if (v instanceof String s && StringUtils.hasText(s)) {
-            try { return Double.parseDouble(s); } catch (NumberFormatException ignored) { return null; }
+            try {
+                return Double.parseDouble(s);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
         }
         return null;
     }
@@ -314,8 +327,14 @@ public class InquiryController {
         if (v instanceof LocalDateTime ldt) return ldt;
         String s = v.toString().trim();
         if (s.isEmpty()) return null;
-        try { return LocalDateTime.parse(s); } catch (Exception ignored) { }
-        try { return LocalDateTime.parse(s, DATETIME_FMT); } catch (Exception ignored) { }
+        try {
+            return LocalDateTime.parse(s);
+        } catch (Exception ignored) {
+        }
+        try {
+            return LocalDateTime.parse(s, DATETIME_FMT);
+        } catch (Exception ignored) {
+        }
         return null;
     }
 

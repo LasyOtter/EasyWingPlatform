@@ -11,6 +11,7 @@ import com.easywing.platform.scm.system.entity.Notice;
 import com.easywing.platform.scm.system.service.NoticeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,8 +21,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 消息通知 控制器（Task 89）
@@ -44,8 +43,7 @@ public class NoticeController {
 
     @GetMapping
     @Operation(summary = "通知列表（可筛选发布状态）")
-    public Result<PageResult<Notice>> list(PageQuery query,
-                                           @RequestParam(required = false) Boolean published) {
+    public Result<PageResult<Notice>> list(PageQuery query, @RequestParam(required = false) Boolean published) {
         LambdaQueryWrapper<Notice> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(published != null, Notice::getIsPublish, published)
                 .orderByDesc(Notice::getPublishDate)
@@ -106,8 +104,7 @@ public class NoticeController {
 
     @PostMapping("/batch-read")
     @Operation(summary = "批量已读")
-    public Result<Void> batchRead(@RequestBody List<Integer> ids,
-                                  @RequestParam(required = false) String user) {
+    public Result<Void> batchRead(@RequestBody List<Integer> ids, @RequestParam(required = false) String user) {
         service.batchRead(ids, user);
         return Result.ok();
     }

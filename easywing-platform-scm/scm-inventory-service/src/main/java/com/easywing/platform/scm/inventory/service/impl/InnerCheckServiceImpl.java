@@ -31,7 +31,11 @@ public class InnerCheckServiceImpl extends ServiceImpl<InnerCheckMapper, InnerCh
     }
 
     private void validate(InnerCheck e) {
-        if (!StringUtils.hasText(e.getVdId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空"); }
-        if (!StringUtils.hasText(e.getVdMtrCode())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdMtrCode 不能为空"); }
+        if (!StringUtils.hasText(e.getVdId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getVdMtrCode())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdMtrCode 不能为空");
+        }
     }
 }

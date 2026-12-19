@@ -19,14 +19,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class VendorSumServiceImpl
-        extends ServiceImpl<VendorSumMapper, VendorSum>
-        implements VendorSumService {
+public class VendorSumServiceImpl extends ServiceImpl<VendorSumMapper, VendorSum> implements VendorSumService {
 
     @Override
     public boolean save(VendorSum entity) {
-        if (!StringUtils.hasText(entity.getVdId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId必填");
+        if (!StringUtils.hasText(entity.getVdId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId必填");
         if (entity.getMtrPoAmtTotal() != null && entity.getMtrPoAmtTotal() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrPoAmtTotal不可为负");
         if (entity.getMtrPoAmtTotalCurM() != null && entity.getMtrPoAmtTotalCurM() < 0)

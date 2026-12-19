@@ -1,22 +1,21 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.entity.DevBomHeader;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.DevBomHeaderService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * BOM 管理业务规则 端到端测试（移植自原 `DS/BomController`）
@@ -42,8 +41,9 @@ class DevBomBusinessRuleE2ETest {
 
     @Autowired
     private DevBomHeaderService service;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -52,36 +52,33 @@ class DevBomBusinessRuleE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_DevBomLine WHERE HeadId IN (SELECT HeadId FROM DS_DevBomHeader WHERE DsId LIKE ?)", P + "%");
-        jdbc.update("DELETE FROM DS_DevBomHeader WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemSkc WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_ProductLine WHERE ItemSkcId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM PO_AutoProduct1 WHERE ItemSkcId LIKE ?", P + "%");
+        fixture.deleteDevBomLineByHeaderDsIdLike(P + "%");
+        fixture.deleteDevBomHeaderByDsIdLike(P + "%");
+        fixture.deleteItemSkcByDsIdLike(P + "%");
+        fixture.deleteDesignByIdLike(P + "%");
+        fixture.deleteColorByIdLike(P + "%");
+        fixture.deleteProductLineBySkcIdLike(P + "%");
+        fixture.deleteAutoProductBySkcIdLike(P + "%");
     }
 
     /** 造设计档案（含 OrgId/OrganizationId） */
     private String design() {
         String id = uid();
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode, OrgId, OrganizationId) VALUES (?, ?, 7, 9)",
-                id, "DC-" + id.substring(4, 12));
+        fixture.insertDesignWithOrg(id, "DC-" + id.substring(4, 12), 7, 9);
         return id;
     }
 
     /** 造可用颜色 */
     private String color(boolean enabled) {
         String id = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code, IsEnabled) VALUES (?, ?, ?, ?)",
-                id, "色" + id.substring(4, 8), "C" + id.substring(4, 8), enabled ? 1 : 0);
+        fixture.insertColor(id, "色" + id.substring(4, 8), "C" + id.substring(4, 8), enabled ? 1 : 0);
         return id;
     }
 
     /** 造商品 SKC */
     private String skc(String dsId, String colorId) {
         String id = uid();
-        jdbc.update("INSERT INTO DS_ItemSkc (Id, ItemSkc, DsId, ColorId, IsEnabled) VALUES (?, ?, ?, ?, 1)",
-                id, "SKC" + id.substring(4, 10), dsId, colorId);
+        fixture.insertItemSkc(id, "SKC" + id.substring(4, 10), dsId, colorId);
         return id;
     }
 
@@ -159,7 +156,7 @@ class DevBomBusinessRuleE2ETest {
         DevBomHeader e = bom(dsId, color(true));
         service.save(e);
 
-        jdbc.update("UPDATE DS_DevBomHeader SET AuditStatus = 1 WHERE HeadId = ?", e.getHeadId());
+        fixture.updateDevBomAuditStatus(e.getHeadId(), 1);
 
         DevBomHeader patch = bom(dsId, e.getColorId());
         patch.setHeadId(e.getHeadId());
@@ -173,7 +170,7 @@ class DevBomBusinessRuleE2ETest {
         DevBomHeader e = bom(design(), color(true));
         service.save(e);
 
-        jdbc.update("UPDATE DS_DevBomHeader SET AuditStatus = 2 WHERE HeadId = ?", e.getHeadId());
+        fixture.updateDevBomAuditStatus(e.getHeadId(), 2);
 
         BizException ex = assertThrows(BizException.class, () -> service.removeById(e.getHeadId()));
         assertTrue(ex.getMessage().contains("当前审核状态不能删除"), ex.getMessage());
@@ -186,11 +183,10 @@ class DevBomBusinessRuleE2ETest {
         String colorId = color(true);
         DevBomHeader e = bom(dsId, colorId);
         service.save(e);
-        jdbc.update("UPDATE DS_DevBomHeader SET BomStatus = '大货' WHERE HeadId = ?", e.getHeadId());
+        fixture.markDevBomAsBulk(e.getHeadId());
 
         String skcId = skc(dsId, colorId);
-        jdbc.update("INSERT INTO PO_ProductLine (LineId, HeadId, ItemSkcId) VALUES (?, ?, ?)",
-                uid(), uid(), skcId);
+        fixture.insertProductLine(uid(), uid(), skcId);
 
         BizException ex = assertThrows(BizException.class, () -> service.removeById(e.getHeadId()));
         assertTrue(ex.getMessage().contains("已下单，不能删除"), ex.getMessage());
@@ -203,10 +199,10 @@ class DevBomBusinessRuleE2ETest {
         String colorId = color(true);
         DevBomHeader e = bom(dsId, colorId);
         service.save(e);
-        jdbc.update("UPDATE DS_DevBomHeader SET BomStatus = '大货' WHERE HeadId = ?", e.getHeadId());
+        fixture.markDevBomAsBulk(e.getHeadId());
 
         String skcId = skc(dsId, colorId);
-        jdbc.update("INSERT INTO PO_AutoProduct1 (Id, ItemSkcId, ChangeStatus) VALUES (?, ?, '进行中')", uid(), skcId);
+        fixture.insertAutoProduct(uid(), skcId, "进行中");
 
         BizException ex = assertThrows(BizException.class, () -> service.removeById(e.getHeadId()));
         assertTrue(ex.getMessage().contains("已有首单预处理"), ex.getMessage());
@@ -219,12 +215,14 @@ class DevBomBusinessRuleE2ETest {
         String colorId = color(true);
         DevBomHeader e = bom(dsId, colorId);
         service.save(e);
-        jdbc.update("UPDATE DS_DevBomHeader SET BomStatus = '大货' WHERE HeadId = ?", e.getHeadId());
+        fixture.markDevBomAsBulk(e.getHeadId());
 
         String skcId = skc(dsId, colorId);
-        jdbc.update("INSERT INTO PO_AutoProduct1 (Id, ItemSkcId, ChangeStatus) VALUES (?, ?, '已取消')", uid(), skcId);
+        fixture.insertAutoProduct(uid(), skcId, "已取消");
 
         service.removeById(e.getHeadId());
-        assertEquals(0, service.lambdaQuery().eq(DevBomHeader::getHeadId, e.getHeadId()).count());
+        assertEquals(
+                0,
+                service.lambdaQuery().eq(DevBomHeader::getHeadId, e.getHeadId()).count());
     }
 }

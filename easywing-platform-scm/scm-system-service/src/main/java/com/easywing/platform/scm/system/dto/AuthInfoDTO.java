@@ -1,10 +1,9 @@
 package com.easywing.platform.scm.system.dto;
 
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
+import lombok.Data;
 
 /**
  * 认证信息 DTO

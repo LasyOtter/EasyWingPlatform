@@ -13,7 +13,11 @@ import org.springframework.web.bind.annotation.PathVariable;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "baseStyleTypeClient", name = "scm-base-service", url = "${scm.services.base-url}", fallbackFactory = BaseStyleTypeClientFallbackFactory.class)
+@FeignClient(
+        contextId = "baseStyleTypeClient",
+        name = "scm-base-service",
+        url = "${scm.services.base-url}",
+        fallbackFactory = BaseStyleTypeClientFallbackFactory.class)
 public interface BaseStyleTypeClient {
 
     @GetMapping("/api/v1/style-types/{id}")

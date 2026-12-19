@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.Transaction;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TransactionService extends IService<Transaction> {
-}
+public interface TransactionService extends IService<Transaction> {}

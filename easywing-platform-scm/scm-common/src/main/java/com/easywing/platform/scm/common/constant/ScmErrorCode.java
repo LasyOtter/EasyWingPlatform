@@ -10,8 +10,7 @@ package com.easywing.platform.scm.common.constant;
  */
 public final class ScmErrorCode {
 
-    private ScmErrorCode() {
-    }
+    private ScmErrorCode() {}
 
     public static final int SUCCESS = 200;
     public static final int BAD_REQUEST = 400;

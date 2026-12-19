@@ -11,6 +11,7 @@ import com.easywing.platform.scm.system.entity.Config;
 import com.easywing.platform.scm.system.service.ConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,8 +20,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -47,8 +46,8 @@ public class ConfigController {
     public Result<PageResult<Config>> list(PageQuery query) {
         LambdaQueryWrapper<Config> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(query.getKeyword())) {
-            wrapper.and(w -> w.like(Config::getParaCode, query.getKeyword())
-                    .or().like(Config::getParaDesc, query.getKeyword()));
+            wrapper.and(w ->
+                    w.like(Config::getParaCode, query.getKeyword()).or().like(Config::getParaDesc, query.getKeyword()));
         }
         wrapper.orderByAsc(Config::getRankNo).orderByAsc(Config::getId);
         Page<Config> page = service.page(query.toPage(), wrapper);

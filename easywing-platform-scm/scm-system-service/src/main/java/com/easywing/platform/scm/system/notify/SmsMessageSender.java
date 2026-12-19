@@ -1,15 +1,14 @@
 package com.easywing.platform.scm.system.notify;
 
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /**
  * 通用 HTTP 短信网关投递器（扩展需求 9，不绑定厂商）
@@ -66,8 +65,7 @@ public class SmsMessageSender implements MessageSender {
         Map<String, Object> cfg = parseOptions(config.getAtt4());
         String method = String.valueOf(cfg.getOrDefault("method", "GET")).toUpperCase();
         // GET 依赖 URL 传参，必须含占位符；POST 方式参数走请求体，URL 可不含占位符
-        if ("GET".equals(method)
-                && !urlTemplate.contains("{mobile}") && !urlTemplate.contains("{content}")) {
+        if ("GET".equals(method) && !urlTemplate.contains("{mobile}") && !urlTemplate.contains("{content}")) {
             return SendOutcome.fail("GET 方式短信网关地址模板需包含 {mobile} 与 {content} 占位符");
         }
 
@@ -127,12 +125,13 @@ public class SmsMessageSender implements MessageSender {
         StringBuilder sb = new StringBuilder();
         while (m.find()) {
             String name = m.group(1);
-            String value = switch (name) {
-                case "mobile" -> mobile;
-                case "content" -> content;
-                case "key" -> key == null ? "" : key;
-                default -> "";
-            };
+            String value =
+                    switch (name) {
+                        case "mobile" -> mobile;
+                        case "content" -> content;
+                        case "key" -> key == null ? "" : key;
+                        default -> "";
+                    };
             m.appendReplacement(sb, Matcher.quoteReplacement(encode(value)));
         }
         m.appendTail(sb);

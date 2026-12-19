@@ -14,6 +14,9 @@ import com.easywing.platform.scm.system.service.FlowConfigService;
 import com.easywing.platform.scm.system.service.impl.FlowConfigServiceImpl;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,11 +26,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 工作流 控制器（Task 87 审批中心 + Task 88 工作流配置）
@@ -53,11 +52,9 @@ public class FlowConfigController {
 
     @GetMapping
     @Operation(summary = "流程定义列表")
-    public Result<PageResult<FlowConfig>> list(PageQuery query,
-                                               @RequestParam(required = false) String flag) {
+    public Result<PageResult<FlowConfig>> list(PageQuery query, @RequestParam(required = false) String flag) {
         LambdaQueryWrapper<FlowConfig> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(StringUtils.hasText(flag), FlowConfig::getFlag, flag)
-                .orderByDesc(FlowConfig::getCreatedOn);
+        wrapper.eq(StringUtils.hasText(flag), FlowConfig::getFlag, flag).orderByDesc(FlowConfig::getCreatedOn);
         Page<FlowConfig> page = service.page(query.toPage(), wrapper);
         return Result.ok(PageResult.of(page));
     }
@@ -122,14 +119,16 @@ public class FlowConfigController {
 
     @PostMapping("/instance/{bsnId}/approve")
     @Operation(summary = "按业务单据推进审批（通过/驳回，返回是否到末级）")
-    public Result<Map<String, Object>> approveInstance(@PathVariable String bsnId, @RequestBody ApproveBsnRequest request) {
+    public Result<Map<String, Object>> approveInstance(
+            @PathVariable String bsnId, @RequestBody ApproveBsnRequest request) {
         return Result.ok(service.approveBsn(bsnId, request.pass(), request.opinion(), request.user()));
     }
 
     @GetMapping("/{id}/audits")
     @Operation(summary = "审批历史时间线")
     public Result<List<AuditHis>> audits(@PathVariable Integer id) {
-        return Result.ok(auditHisService.lambdaQuery()
+        return Result.ok(auditHisService
+                .lambdaQuery()
                 .eq(AuditHis::getBsnId, String.valueOf(id))
                 .orderByDesc(AuditHis::getCreateDate)
                 .list());
@@ -137,9 +136,10 @@ public class FlowConfigController {
 
     @GetMapping("/audits")
     @Operation(summary = "审批中心-待办/已办（按单据/结果筛选）")
-    public Result<PageResult<AuditHis>> auditList(PageQuery query,
-                                                  @RequestParam(required = false) String bsnId,
-                                                  @RequestParam(required = false) String auditFlag) {
+    public Result<PageResult<AuditHis>> auditList(
+            PageQuery query,
+            @RequestParam(required = false) String bsnId,
+            @RequestParam(required = false) String auditFlag) {
         LambdaQueryWrapper<AuditHis> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.hasText(bsnId), AuditHis::getBsnId, bsnId)
                 .eq(StringUtils.hasText(auditFlag), AuditHis::getAuditFlag, auditFlag)

@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class OrganizationServiceImpl extends ServiceImpl<OrganizationMapper, Organization> implements OrganizationService {
-}
+public class OrganizationServiceImpl extends ServiceImpl<OrganizationMapper, Organization>
+        implements OrganizationService {}

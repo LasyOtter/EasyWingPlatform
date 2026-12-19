@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class MtrNumServiceImpl extends ServiceImpl<MtrNumMapper, MtrNum> implements MtrNumService {
-}
+public class MtrNumServiceImpl extends ServiceImpl<MtrNumMapper, MtrNum> implements MtrNumService {}

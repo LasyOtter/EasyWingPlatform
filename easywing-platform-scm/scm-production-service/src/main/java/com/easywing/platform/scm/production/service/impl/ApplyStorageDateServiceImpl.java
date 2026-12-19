@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * ApplyStorageDate 服务实现
  */
 @Service
-public class ApplyStorageDateServiceImpl
-        extends ServiceImpl<ApplyStorageDateMapper, ApplyStorageDate>
+public class ApplyStorageDateServiceImpl extends ServiceImpl<ApplyStorageDateMapper, ApplyStorageDate>
         implements ApplyStorageDateService {
 
     @Override

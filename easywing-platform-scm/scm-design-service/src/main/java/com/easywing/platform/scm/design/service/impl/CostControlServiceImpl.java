@@ -19,14 +19,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class CostControlServiceImpl
-        extends ServiceImpl<CostControlMapper, CostControl>
-        implements CostControlService {
+public class CostControlServiceImpl extends ServiceImpl<CostControlMapper, CostControl> implements CostControlService {
 
     @Override
     public boolean save(CostControl entity) {
-        if (!StringUtils.hasText(entity.getDsId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
+        if (!StringUtils.hasText(entity.getDsId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId必填");
         if (entity.getMtrCost() != null && entity.getMtrCost() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mtrCost不可为负");
         if (entity.getProcCost() != null && entity.getProcCost() < 0)

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.Band;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BandService extends IService<Band> {
-}
+public interface BandService extends IService<Band> {}

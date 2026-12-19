@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.Developmentprs;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DevelopmentprsService extends IService<Developmentprs> {
-}
+public interface DevelopmentprsService extends IService<Developmentprs> {}

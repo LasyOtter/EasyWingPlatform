@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.Region;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface RegionService extends IService<Region> {
-}
+public interface RegionService extends IService<Region> {}

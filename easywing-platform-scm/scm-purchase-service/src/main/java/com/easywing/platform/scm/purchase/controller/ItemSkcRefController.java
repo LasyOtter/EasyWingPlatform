@@ -8,14 +8,13 @@ import com.easywing.platform.scm.purchase.service.ItemMaterielLineService;
 import com.easywing.platform.scm.purchase.service.ProductLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 商品引用校验 控制器（item 服务删除前反查）
@@ -33,8 +32,8 @@ public class ItemSkcRefController {
     private final ItemMaterielLineService itemMaterielLineService;
     private final ProductLineService productLineService;
 
-    public ItemSkcRefController(ItemMaterielLineService itemMaterielLineService,
-                                ProductLineService productLineService) {
+    public ItemSkcRefController(
+            ItemMaterielLineService itemMaterielLineService, ProductLineService productLineService) {
         this.itemMaterielLineService = itemMaterielLineService;
         this.productLineService = productLineService;
     }

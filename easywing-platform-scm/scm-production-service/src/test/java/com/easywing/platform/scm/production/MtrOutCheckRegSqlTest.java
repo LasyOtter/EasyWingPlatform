@@ -1,16 +1,15 @@
 package com.easywing.platform.scm.production;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import com.easywing.platform.scm.production.mapper.MtrOutCheckRegMapper;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * 送检清单 SQL 可执行性测试（原系统 Reg_Data 移植）
@@ -45,8 +44,7 @@ class MtrOutCheckRegSqlTest {
     @Test
     @DisplayName("selectRegList：可执行并返回列表（含分页参数）")
     void selectList() {
-        List<Map<String, Object>> rows =
-                assertDoesNotThrow(() -> mapper.selectRegList(null, null, null, false, 20, 0));
+        List<Map<String, Object>> rows = assertDoesNotThrow(() -> mapper.selectRegList(null, null, null, false, 20, 0));
         assertNotNull(rows);
     }
 

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.InnerCheck;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface InnerCheckService extends IService<InnerCheck> {
-}
+public interface InnerCheckService extends IService<InnerCheck> {}

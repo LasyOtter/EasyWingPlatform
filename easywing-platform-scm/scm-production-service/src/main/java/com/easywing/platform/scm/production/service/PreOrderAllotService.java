@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.PreOrderAllot;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PreOrderAllotService extends IService<PreOrderAllot> {
-}
+public interface PreOrderAllotService extends IService<PreOrderAllot> {}

@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.sales.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
@@ -8,15 +10,12 @@ import com.easywing.platform.scm.sales.entity.SoHeader;
 import com.easywing.platform.scm.sales.mapper.AfterSalesMapper;
 import com.easywing.platform.scm.sales.mapper.SoHeaderMapper;
 import com.easywing.platform.scm.sales.service.AfterSalesService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 售后工单 服务实现（扩展需求 4）
@@ -29,8 +28,7 @@ import static com.easywing.platform.scm.common.constant.ScmStatus.*;
  * @since 1.0.0
  */
 @Service
-public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSales>
-        implements AfterSalesService {
+public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSales> implements AfterSalesService {
 
     /** 已签收（订单状态，创建工单的前置条件） */
     private static final String SIGNED = "SIGNED";
@@ -39,8 +37,7 @@ public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSa
     /** 已关闭 */
     private static final String CLOSED = "CLOSED";
 
-    private static final DateTimeFormatter NUM_FMT =
-            DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
+    private static final DateTimeFormatter NUM_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private final SoHeaderMapper soHeaderMapper;
 
@@ -57,8 +54,7 @@ public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSa
         if (order == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "销售订单不存在: " + entity.getOrderId());
         }
-        if (!SIGNED.equals(order.getOrderStatus())
-                && !COMPLETED.equals(order.getOrderStatus())) {
+        if (!SIGNED.equals(order.getOrderStatus()) && !COMPLETED.equals(order.getOrderStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅签收(SIGNED)/完成(COMPLETED)订单可创建售后工单");
         }
         if (!StringUtils.hasText(entity.getExceptionType())) {
@@ -66,9 +62,10 @@ public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSa
         }
         if (!StringUtils.hasText(entity.getAfterSalesNum())) {
             entity.setAfterSalesNum(nextAfterSalesNum());
-        } else if (lambdaQuery().eq(AfterSales::getAfterSalesNum, entity.getAfterSalesNum()).exists()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "工单号已存在: " + entity.getAfterSalesNum());
+        } else if (lambdaQuery()
+                .eq(AfterSales::getAfterSalesNum, entity.getAfterSalesNum())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "工单号已存在: " + entity.getAfterSalesNum());
         }
         if (!StringUtils.hasText(entity.getStatus())) {
             entity.setStatus(PENDING);
@@ -106,7 +103,8 @@ public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSa
         if (!PENDING.equals(e.getStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅待受理(PENDING)状态可受理");
         }
-        lambdaUpdate().eq(AfterSales::getId, id)
+        lambdaUpdate()
+                .eq(AfterSales::getId, id)
                 .set(AfterSales::getStatus, PROCESSING)
                 .update();
     }
@@ -123,7 +121,8 @@ public class AfterSalesServiceImpl extends ServiceImpl<AfterSalesMapper, AfterSa
         if (!PROCESSING.equals(e.getStatus())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅处理中(PROCESSING)状态可关闭");
         }
-        lambdaUpdate().eq(AfterSales::getId, id)
+        lambdaUpdate()
+                .eq(AfterSales::getId, id)
                 .set(AfterSales::getStatus, CLOSED)
                 .set(AfterSales::getResponsibleParty, responsibleParty)
                 .set(AfterSales::getConclusion, conclusion)

@@ -10,10 +10,9 @@ import com.easywing.platform.scm.sales.mapper.LogisticsMapper;
 import com.easywing.platform.scm.sales.mapper.LogisticsTrackMapper;
 import com.easywing.platform.scm.sales.mapper.SoHeaderMapper;
 import com.easywing.platform.scm.sales.service.LogisticsTrackService;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.time.LocalDateTime;
 
 /**
  * 物流轨迹 服务实现（扩展需求 3）
@@ -61,19 +60,20 @@ public class LogisticsTrackServiceImpl extends ServiceImpl<LogisticsTrackMapper,
                 .last("LIMIT 1")
                 .one();
         if (last != null && entity.getTrackTime().isBefore(last.getTrackTime())) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "轨迹时间不可早于上一节点: " + last.getTrackTime());
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "轨迹时间不可早于上一节点: " + last.getTrackTime());
         }
         boolean ok = super.save(entity);
         // 签收节点联动：物流单置已签收 + 回写订单签收
         if (TRACK_SIGNED.equals(entity.getTrackStatus())) {
-            logisticsMapper.update(null,
+            logisticsMapper.update(
+                    null,
                     new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Logistics>()
                             .eq(Logistics::getId, entity.getLogisticsId())
                             .set(Logistics::getStatus, LogisticsServiceImpl.SIGNED)
                             .set(Logistics::getSignDate, LocalDateTime.now()));
             if (StringUtils.hasText(logistics.getOrderId())) {
-                soHeaderMapper.update(null,
+                soHeaderMapper.update(
+                        null,
                         new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<SoHeader>()
                                 .eq(SoHeader::getHeadId, logistics.getOrderId())
                                 .set(SoHeader::getOrderStatus, LogisticsServiceImpl.SIGNED)

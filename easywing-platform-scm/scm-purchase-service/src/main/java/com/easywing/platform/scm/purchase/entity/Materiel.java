@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * Materiel 实体
  * <p>
@@ -49,6 +48,4 @@ public class Materiel extends ScmBaseEntity {
      */
     @TableField("StyleQty")
     private Integer styleQty;
-
 }
-

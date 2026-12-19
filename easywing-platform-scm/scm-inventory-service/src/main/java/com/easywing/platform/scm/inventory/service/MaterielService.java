@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.Materiel;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MaterielService extends IService<Materiel> {
-}
+public interface MaterielService extends IService<Materiel> {}

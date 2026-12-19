@@ -1,14 +1,13 @@
 package com.easywing.platform.scm.design.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * DesignMfgSizeLine 实体
@@ -143,6 +142,4 @@ public class DesignMfgSizeLine extends ScmAuditBase {
      */
     @TableField("CreateFrom")
     private String createFrom;
-
 }
-

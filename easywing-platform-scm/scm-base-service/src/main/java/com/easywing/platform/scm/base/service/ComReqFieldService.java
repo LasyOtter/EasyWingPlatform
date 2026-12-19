@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.ComReqField;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ComReqFieldService extends IService<ComReqField> {
-}
+public interface ComReqFieldService extends IService<ComReqField> {}

@@ -19,6 +19,8 @@ import com.easywing.platform.scm.item.service.ItemSkcPriceService;
 import com.easywing.platform.scm.item.service.ItemSkcService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,9 +30,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Arrays;
-import java.util.List;
 
 /**
  * 商品控制器
@@ -51,10 +50,12 @@ public class ItemController {
     private final ItemPropItemClassCrossService crossService;
     private final ItemPropItemClassCrossValService valService;
 
-    public ItemController(ItemSkcService itemSkcService, ItemSkcPriceService priceService,
-                          ItemPropService propService,
-                          ItemPropItemClassCrossService crossService,
-                          ItemPropItemClassCrossValService valService) {
+    public ItemController(
+            ItemSkcService itemSkcService,
+            ItemSkcPriceService priceService,
+            ItemPropService propService,
+            ItemPropItemClassCrossService crossService,
+            ItemPropItemClassCrossValService valService) {
         this.itemSkcService = itemSkcService;
         this.priceService = priceService;
         this.propService = propService;
@@ -126,10 +127,9 @@ public class ItemController {
     @GetMapping("/{id}/prices")
     @Operation(summary = "价格历史")
     public Result<List<ItemSkcPrice>> prices(@PathVariable String id) {
-        List<ItemSkcPrice> prices = priceService.list(
-                new LambdaQueryWrapper<ItemSkcPrice>()
-                        .eq(ItemSkcPrice::getItemSkcId, id)
-                        .orderByDesc(ItemSkcPrice::getCreateDate));
+        List<ItemSkcPrice> prices = priceService.list(new LambdaQueryWrapper<ItemSkcPrice>()
+                .eq(ItemSkcPrice::getItemSkcId, id)
+                .orderByDesc(ItemSkcPrice::getCreateDate));
         return Result.ok(prices);
     }
 
@@ -191,14 +191,14 @@ public class ItemController {
         if (!StringUtils.hasText(item.getSItemClass())) {
             return Result.ok(List.of());
         }
-        List<ItemPropItemClassCross> crosses = crossService.list(
-                new LambdaQueryWrapper<ItemPropItemClassCross>()
-                        .eq(ItemPropItemClassCross::getItemClass, item.getSItemClass())
-                        .orderByAsc(ItemPropItemClassCross::getRankNo)
-                        .orderByDesc(ItemPropItemClassCross::getCreateDate));
+        List<ItemPropItemClassCross> crosses = crossService.list(new LambdaQueryWrapper<ItemPropItemClassCross>()
+                .eq(ItemPropItemClassCross::getItemClass, item.getSItemClass())
+                .orderByAsc(ItemPropItemClassCross::getRankNo)
+                .orderByDesc(ItemPropItemClassCross::getCreateDate));
         return Result.ok(crosses.stream()
-                .map(c -> new ItemPropView(c, valService.list(
-                        new LambdaQueryWrapper<ItemPropItemClassCrossVal>()
+                .map(c -> new ItemPropView(
+                        c,
+                        valService.list(new LambdaQueryWrapper<ItemPropItemClassCrossVal>()
                                 .eq(ItemPropItemClassCrossVal::getItemPropItemClassCrossId, c.getId())
                                 .orderByAsc(ItemPropItemClassCrossVal::getRankNo))))
                 .toList());
@@ -206,8 +206,8 @@ public class ItemController {
 
     @PostMapping("/{id}/props")
     @Operation(summary = "关联属性到商品分类（属性项必填且需启用）")
-    public Result<ItemPropItemClassCross> createProp(@PathVariable String id,
-                                                     @RequestBody ItemPropItemClassCross entity) {
+    public Result<ItemPropItemClassCross> createProp(
+            @PathVariable String id, @RequestBody ItemPropItemClassCross entity) {
         ItemSkc item = requireItem(id);
         if (!StringUtils.hasText(item.getSItemClass())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "商品未设置分类，无法关联属性");
@@ -233,14 +233,14 @@ public class ItemController {
 
     @PutMapping("/{id}/props/{propId}")
     @Operation(summary = "维护商品分类下属性值（propValue 必填，同分组内唯一）")
-    public Result<ItemPropItemClassCrossVal> updatePropVal(@PathVariable String id,
-                                                           @PathVariable String propId,
-                                                           @RequestBody ItemPropItemClassCrossVal entity) {
+    public Result<ItemPropItemClassCrossVal> updatePropVal(
+            @PathVariable String id, @PathVariable String propId, @RequestBody ItemPropItemClassCrossVal entity) {
         ItemSkc item = requireItem(id);
         ItemPropItemClassCross cross = crossService.getOne(
                 new LambdaQueryWrapper<ItemPropItemClassCross>()
                         .eq(ItemPropItemClassCross::getItemClass, item.getSItemClass())
-                        .eq(ItemPropItemClassCross::getItemPropId, propId), false);
+                        .eq(ItemPropItemClassCross::getItemPropId, propId),
+                false);
         if (cross == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "商品分类未关联该属性: " + propId);
         }
@@ -268,24 +268,20 @@ public class ItemController {
     }
 
     /** 商品属性视图（属性项 + 属性值列表） */
-    public record ItemPropView(ItemPropItemClassCross cross, List<ItemPropItemClassCrossVal> values) {
-    }
+    public record ItemPropView(ItemPropItemClassCross cross, List<ItemPropItemClassCrossVal> values) {}
 
     /**
      * 上/下架请求
      */
-    public record ItemStatusRequest(Boolean enabled) {
-    }
+    public record ItemStatusRequest(Boolean enabled) {}
 
     /**
      * 审核通过请求
      */
-    public record ApprovalRequest(String comment) {
-    }
+    public record ApprovalRequest(String comment) {}
 
     /**
      * 审核驳回请求
      */
-    public record RejectRequest(String reason) {
-    }
+    public record RejectRequest(String reason) {}
 }

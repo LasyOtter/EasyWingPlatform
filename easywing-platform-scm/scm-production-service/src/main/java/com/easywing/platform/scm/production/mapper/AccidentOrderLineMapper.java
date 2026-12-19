@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface AccidentOrderLineMapper extends BaseMapper<AccidentOrderLine> {
-}
+public interface AccidentOrderLineMapper extends BaseMapper<AccidentOrderLine> {}

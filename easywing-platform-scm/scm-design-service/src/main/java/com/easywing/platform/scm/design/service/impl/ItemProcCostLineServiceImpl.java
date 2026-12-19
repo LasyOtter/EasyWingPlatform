@@ -19,14 +19,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemProcCostLineServiceImpl
-        extends ServiceImpl<ItemProcCostLineMapper, ItemProcCostLine>
+public class ItemProcCostLineServiceImpl extends ServiceImpl<ItemProcCostLineMapper, ItemProcCostLine>
         implements ItemProcCostLineService {
 
     @Override
     public boolean save(ItemProcCostLine entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
         if (entity.getStandardTaskTime() != null && entity.getStandardTaskTime() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "standardTaskTime不可为负");
         if (entity.getCheckTaskTime() != null && entity.getCheckTaskTime() < 0)

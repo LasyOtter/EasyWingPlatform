@@ -7,10 +7,9 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.design.entity.DevBomVersion;
 import com.easywing.platform.scm.design.mapper.DevBomVersionMapper;
 import com.easywing.platform.scm.design.service.DevBomVersionService;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
 
 /**
  * BOM版本 服务实现
@@ -21,8 +20,7 @@ import java.util.List;
  * @since 1.0.0
  */
 @Service
-public class DevBomVersionServiceImpl
-        extends ServiceImpl<DevBomVersionMapper, DevBomVersion>
+public class DevBomVersionServiceImpl extends ServiceImpl<DevBomVersionMapper, DevBomVersion>
         implements DevBomVersionService {
 
     @Override

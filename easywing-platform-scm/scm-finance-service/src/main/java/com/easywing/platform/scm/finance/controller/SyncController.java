@@ -12,6 +12,10 @@ import com.easywing.platform.scm.finance.integration.OutboundConnector;
 import com.easywing.platform.scm.finance.service.TransitSynToOmsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,11 +24,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 数据同步 控制器（Task 96）
@@ -51,9 +50,10 @@ public class SyncController {
 
     @GetMapping
     @Operation(summary = "同步任务列表（按状态筛选）")
-    public Result<PageResult<TransitSynToOms>> list(PageQuery query,
-                                                    @RequestParam(required = false) String status,
-                                                    @RequestParam(required = false) String dsId) {
+    public Result<PageResult<TransitSynToOms>> list(
+            PageQuery query,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String dsId) {
         LambdaQueryWrapper<TransitSynToOms> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.hasText(status), TransitSynToOms::getSynStatus, status)
                 .eq(StringUtils.hasText(dsId), TransitSynToOms::getDsId, dsId)
@@ -87,7 +87,8 @@ public class SyncController {
         }
 
         // 置为同步中
-        service.lambdaUpdate().eq(TransitSynToOms::getId, id)
+        service.lambdaUpdate()
+                .eq(TransitSynToOms::getId, id)
                 .set(TransitSynToOms::getSynStatus, SYNCING)
                 .set(TransitSynToOms::getSynDate, LocalDateTime.now())
                 .set(TransitSynToOms::getSynLog, "重试推送中")
@@ -96,11 +97,11 @@ public class SyncController {
         OutboundConnector.CallResult r = connector.call("OMS", "transit.sync", exist.getToOmsContent());
 
         String status = r.success() ? SUCCESS : FAILED;
-        service.lambdaUpdate().eq(TransitSynToOms::getId, id)
+        service.lambdaUpdate()
+                .eq(TransitSynToOms::getId, id)
                 .set(TransitSynToOms::getSynStatus, status)
                 .set(TransitSynToOms::getSynDate, LocalDateTime.now())
-                .set(TransitSynToOms::getSynLog, r.success()
-                        ? "推送成功" : "推送失败: " + r.error())
+                .set(TransitSynToOms::getSynLog, r.success() ? "推送成功" : "推送失败: " + r.error())
                 .set(TransitSynToOms::getOmsReturnContent, r.success() ? r.response() : r.error())
                 .update();
 

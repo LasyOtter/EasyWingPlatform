@@ -39,10 +39,14 @@ public class SampleTailorController {
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<SampleTailor>> list(PageQuery query,
-                                       @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleOrderId) {
+    public Result<PageResult<SampleTailor>> list(
+            PageQuery query,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleOrderId) {
         LambdaQueryWrapper<SampleTailor> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(org.springframework.util.StringUtils.hasText(sampleOrderId), SampleTailor::getSampleOrderId, sampleOrderId);
+        wrapper.eq(
+                org.springframework.util.StringUtils.hasText(sampleOrderId),
+                SampleTailor::getSampleOrderId,
+                sampleOrderId);
         wrapper.orderByDesc(SampleTailor::getCreateDate);
         Page<SampleTailor> page = service.page(query.toPage(), wrapper);
         return Result.ok(PageResult.of(page));

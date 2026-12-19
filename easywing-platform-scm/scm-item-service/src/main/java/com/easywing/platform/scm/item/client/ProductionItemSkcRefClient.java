@@ -1,11 +1,10 @@
 package com.easywing.platform.scm.item.client;
 
 import com.easywing.platform.scm.common.api.Result;
+import java.util.Map;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
-import java.util.Map;
 
 /**
  * 生产域商品引用校验 客户端（item 服务删除前反查）
@@ -13,7 +12,9 @@ import java.util.Map;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "productionItemSkcRefClient", name = "scm-production-service",
+@FeignClient(
+        contextId = "productionItemSkcRefClient",
+        name = "scm-production-service",
         url = "${scm.services.production-url}",
         fallbackFactory = ProductionItemSkcRefClientFallbackFactory.class)
 public interface ProductionItemSkcRefClient {

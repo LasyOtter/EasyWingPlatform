@@ -8,14 +8,13 @@ import com.easywing.platform.scm.production.service.PreparePaperMarkerService;
 import com.easywing.platform.scm.production.service.PrepareTechDataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 商品引用校验 控制器（item 服务删除前反查）
@@ -33,8 +32,7 @@ public class ItemSkcRefController {
     private final PreparePaperMarkerService paperMarkerService;
     private final PrepareTechDataService techDataService;
 
-    public ItemSkcRefController(PreparePaperMarkerService paperMarkerService,
-                                PrepareTechDataService techDataService) {
+    public ItemSkcRefController(PreparePaperMarkerService paperMarkerService, PrepareTechDataService techDataService) {
         this.paperMarkerService = paperMarkerService;
         this.techDataService = techDataService;
     }

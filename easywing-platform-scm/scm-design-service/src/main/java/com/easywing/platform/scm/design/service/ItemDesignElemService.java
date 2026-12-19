@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemDesignElem;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemDesignElemService extends IService<ItemDesignElem> {
-}
+public interface ItemDesignElemService extends IService<ItemDesignElem> {}

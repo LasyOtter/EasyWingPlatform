@@ -1,15 +1,14 @@
 package com.easywing.platform.scm.finance.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
-import java.math.BigDecimal;
 
 /**
  * PrePayLine 实体
@@ -86,6 +85,4 @@ public class PrePayLine extends ScmAuditBase {
      */
     @TableField("HandSettleModifyDate")
     private LocalDateTime handSettleModifyDate;
-
 }
-

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemSkcUnderLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemSkcUnderLineService extends IService<ItemSkcUnderLine> {
-}
+public interface ItemSkcUnderLineService extends IService<ItemSkcUnderLine> {}

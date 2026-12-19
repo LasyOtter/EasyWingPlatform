@@ -2,11 +2,13 @@ package com.easywing.platform.scm.base.controller;
 
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
-import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.base.entity.Flie;
 import com.easywing.platform.scm.base.service.FlieService;
+import com.easywing.platform.scm.common.api.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,9 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * 文件中心 控制器（Task 31）
@@ -41,8 +40,8 @@ public class FlieController {
 
     @GetMapping
     @Operation(summary = "文件列表（过滤已删，可按业务对象过滤）")
-    public Result<List<Flie>> list(@RequestParam(required = false) String sourceId,
-                                   @RequestParam(required = false) String sourceTable) {
+    public Result<List<Flie>> list(
+            @RequestParam(required = false) String sourceId, @RequestParam(required = false) String sourceTable) {
         return Result.ok(service.listActive(sourceId, sourceTable));
     }
 
@@ -90,8 +89,10 @@ public class FlieController {
     public Result<Map<String, Object>> download(@PathVariable String id) {
         Flie entity = requireFile(id);
         return Result.ok(Map.of(
-                "fileName", entity.getFileName(),
-                "downloadUrl", entity.getFilePath() == null ? "" : entity.getFilePath()));
+                "fileName",
+                entity.getFileName(),
+                "downloadUrl",
+                entity.getFilePath() == null ? "" : entity.getFilePath()));
     }
 
     /** 取文件且校验未删除 */

@@ -4,15 +4,14 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.system.entity.Member;
+import com.easywing.platform.scm.system.mapper.LogQueryMapper;
 import com.easywing.platform.scm.system.mapper.MemberMapper;
 import com.easywing.platform.scm.system.service.MemberService;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 用户管理 服务实现
@@ -25,10 +24,10 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
 
     private static final Pattern THREE_DIGITS = Pattern.compile("^[0-9]{3}$");
 
-    private final JdbcTemplate jdbcTemplate;
+    private final LogQueryMapper lookupMapper;
 
-    public MemberServiceImpl(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public MemberServiceImpl(LogQueryMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     @Override
@@ -71,20 +70,14 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
             }
         }
         if (!used.isEmpty()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "设计师代号【" + String.join("、", used) + "】已被使用，请使用其他代号");
+            throw new BizException(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS, "设计师代号【" + String.join("、", used) + "】已被使用，请使用其他代号");
         }
 
         // 自动编号：值为 000 时取全局最大值 +1（最小 101），两个代号依次递增
         Integer maxNum = null;
         if ("000".equals(code1) || "000".equals(code2)) {
-            String maxCode = jdbcTemplate.queryForObject("""
-                    SELECT MAX(c) FROM (
-                      SELECT DesignerIdtfCode AS c FROM SYS_Member WHERE DesignerIdtfCode IS NOT NULL
-                      UNION ALL
-                      SELECT DesignerIdtfCode2 AS c FROM SYS_Member WHERE DesignerIdtfCode2 IS NOT NULL
-                    ) t
-                    """, String.class);
+            String maxCode = lookupMapper.selectMaxDesignerCode();
             int parsed = 100;
             if (StringUtils.hasText(maxCode)) {
                 try {
@@ -106,11 +99,13 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
     }
 
     private static void collectUsed(List<String> used, List<String> codes, Member m) {
-        if (StringUtils.hasText(m.getDesignerIdtfCode()) && codes.contains(m.getDesignerIdtfCode().trim())
+        if (StringUtils.hasText(m.getDesignerIdtfCode())
+                && codes.contains(m.getDesignerIdtfCode().trim())
                 && !used.contains(m.getDesignerIdtfCode().trim())) {
             used.add(m.getDesignerIdtfCode().trim());
         }
-        if (StringUtils.hasText(m.getDesignerIdtfCode2()) && codes.contains(m.getDesignerIdtfCode2().trim())
+        if (StringUtils.hasText(m.getDesignerIdtfCode2())
+                && codes.contains(m.getDesignerIdtfCode2().trim())
                 && !used.contains(m.getDesignerIdtfCode2().trim())) {
             used.add(m.getDesignerIdtfCode2().trim());
         }

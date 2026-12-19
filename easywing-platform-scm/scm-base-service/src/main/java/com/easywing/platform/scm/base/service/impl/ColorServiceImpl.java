@@ -6,11 +6,9 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.base.entity.Color;
 import com.easywing.platform.scm.base.mapper.ColorMapper;
 import com.easywing.platform.scm.base.service.ColorService;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * 颜色字典 服务实现
@@ -25,12 +23,6 @@ import java.util.List;
  */
 @Service
 public class ColorServiceImpl extends ServiceImpl<ColorMapper, Color> implements ColorService {
-
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
-
-    public ColorServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     @Override
     public void updatePoCategory(String id, String poColorCategory, String poRemark) {

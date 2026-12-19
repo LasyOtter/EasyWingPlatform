@@ -3,11 +3,10 @@ package com.easywing.platform.scm.system.notify;
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /**
  * 企业微信 群机器人投递器（扩展需求 9）

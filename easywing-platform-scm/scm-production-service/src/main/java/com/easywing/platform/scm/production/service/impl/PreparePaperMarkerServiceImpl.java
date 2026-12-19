@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * PreparePaperMarker 服务实现
  */
 @Service
-public class PreparePaperMarkerServiceImpl
-        extends ServiceImpl<PreparePaperMarkerMapper, PreparePaperMarker>
+public class PreparePaperMarkerServiceImpl extends ServiceImpl<PreparePaperMarkerMapper, PreparePaperMarker>
         implements PreparePaperMarkerService {
 
     @Override

@@ -32,12 +32,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class MaterielController {
 
     private final MaterielService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper;
 
-    public MaterielController(MaterielService service,
-                              org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public MaterielController(
+            MaterielService service, com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
@@ -70,24 +70,7 @@ public class MaterielController {
         if (head == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "物料档案不存在: " + id);
         }
-        java.util.List<java.util.Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT mc.ItemName AS colorName, mc.DefaultVdMtrId AS defaultVdMtrId,
-                       mv.VdColorCode AS vdColorCode, mv.OrderMinQty AS orderMinQty,
-                       mv.DisperseQty AS disperseQty, mv.OrderCycle AS produceCycle,
-                       mv.MtrWidth AS mtrWidth, mv.GPerMeter AS gPerMeter,
-                       v.VdShortName AS vdShortName, IFNULL(v.VdCodeOld,'') AS vdCode,
-                       p.ItemPrice AS itemPrice, p.TaxPoint AS taxPoint,
-                       p.StartDate AS startDate, p.EndDate AS endDate
-                  FROM MTR_MaterielCode mc
-                  JOIN MTR_VdMaterielCross cross1 ON cross1.MtrCodeId = mc.Id
-                  JOIN MTR_VdMateriel mv ON mv.Id = cross1.VdMtrId
-                  JOIN VD_Vendor v ON v.Id = mv.VdId
-                  LEFT JOIN CST_VdMtrPrice p ON p.VdMtrId = mv.Id
-                       AND p.PriceStatus = 1
-                       AND DATE(NOW()) BETWEEN DATE(p.StartDate) AND DATE(p.EndDate)
-                 WHERE mc.MtrId = ?
-                 ORDER BY mc.ItemName, v.VdShortName
-                """, id);
+        java.util.List<java.util.Map<String, Object>> rows = lookupMapper.selectMaterialCardPrintRows(id);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("head", head);
         out.put("rows", rows);

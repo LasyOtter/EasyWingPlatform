@@ -48,11 +48,13 @@ public class ItemProcTplHeaderController {
 
     @GetMapping("/{id}/lines")
     @Operation(summary = "模板明细（按排序值升序，原 ItemProcTplLine_Data）")
-    public Result<java.util.List<com.easywing.platform.scm.design.entity.ItemProcTplLine>> lines(@PathVariable String id) {
+    public Result<java.util.List<com.easywing.platform.scm.design.entity.ItemProcTplLine>> lines(
+            @PathVariable String id) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据！");
         }
-        return Result.ok(((com.easywing.platform.scm.design.service.impl.ItemProcTplHeaderServiceImpl) service).lines(id));
+        return Result.ok(
+                ((com.easywing.platform.scm.design.service.impl.ItemProcTplHeaderServiceImpl) service).lines(id));
     }
 
     @GetMapping("/{id}")

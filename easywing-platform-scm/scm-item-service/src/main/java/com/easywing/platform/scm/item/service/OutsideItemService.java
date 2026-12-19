@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.OutsideItem;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OutsideItemService extends IService<OutsideItem> {
-}
+public interface OutsideItemService extends IService<OutsideItem> {}

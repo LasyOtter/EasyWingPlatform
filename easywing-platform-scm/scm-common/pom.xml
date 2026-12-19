@@ -1,53 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.0</modelVersion>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
 
-    <parent>
-        <groupId>com.easywing.platform</groupId>
-        <artifactId>easywing-platform-scm</artifactId>
-        <version>${revision}</version>
-        <relativePath>../pom.xml</relativePath>
-    </parent>
+  <parent>
+    <groupId>com.easywing.platform</groupId>
+    <artifactId>easywing-platform-scm</artifactId>
+    <version>${revision}</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
 
-    <artifactId>easywing-scm-common</artifactId>
+  <artifactId>easywing-scm-common</artifactId>
 
-    <name>EasyWing SCM Common</name>
-    <description>SCM 公共库：统一响应、分页、基础实体、审计填充、异常处理、枚举与通用 DTO</description>
+  <name>EasyWing SCM Common</name>
+  <description>SCM 公共库：统一响应、分页、基础实体、审计填充、异常处理、枚举与通用 DTO</description>
 
-    <dependencies>
-        <!-- EasyWing Web Starter（SpringDoc / Validation / easywing-web / easywing-core） -->
-        <dependency>
-            <groupId>com.easywing.platform</groupId>
-            <artifactId>easywing-boot-starter-web</artifactId>
-        </dependency>
+  <dependencies>
+    <!-- EasyWing Web Starter（SpringDoc / Validation / easywing-web / easywing-core） -->
+    <dependency>
+      <groupId>com.easywing.platform</groupId>
+      <artifactId>easywing-boot-starter-web</artifactId>
+    </dependency>
 
-        <!-- EasyWing Data Starter（MyBatis-Plus / 数据源 / easywing-core） -->
-        <dependency>
-            <groupId>com.easywing.platform</groupId>
-            <artifactId>easywing-boot-starter-data</artifactId>
-        </dependency>
+    <!-- EasyWing Data Starter（MyBatis-Plus / 数据源 / easywing-core） -->
+    <dependency>
+      <groupId>com.easywing.platform</groupId>
+      <artifactId>easywing-boot-starter-data</artifactId>
+    </dependency>
 
-        <!-- EasyWing Security Starter（提供 Spring Security 类以满足平台 GlobalExceptionHandler；骨架期通过 easywing.security.enabled=false 关闭 JWT） -->
-        <dependency>
-            <groupId>com.easywing.platform</groupId>
-            <artifactId>easywing-boot-starter-security-oauth2</artifactId>
-        </dependency>
+    <!-- EasyWing Security Starter（提供 Spring Security 类以满足平台 GlobalExceptionHandler；骨架期通过 easywing.security.enabled=false 关闭 JWT） -->
+    <dependency>
+      <groupId>com.easywing.platform</groupId>
+      <artifactId>easywing-boot-starter-security-oauth2</artifactId>
+    </dependency>
 
-        <!-- Spring Data Redis：平台 easywing-web 的幂等/限流切面方法签名引用 StringRedisTemplate，
+    <!-- Spring Data Redis：平台 easywing-web 的幂等/限流切面方法签名引用 StringRedisTemplate，
              内省配置类时即触发类加载，缺此依赖服务无法启动；bean 惰性建连，无 Redis 服务器亦可运行 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
 
-        <!-- Spring Cloud CircuitBreaker Resilience4j：为 OpenFeign fallbackFactory 提供实现；
+    <!-- Spring Cloud CircuitBreaker Resilience4j：为 OpenFeign fallbackFactory 提供实现；
              版本由 spring-cloud-dependencies BOM 管理，无需写版本号。
              引入后 @FeignClient(fallbackFactory=...) 声明式降级即生效（Spring Cloud 2023.0.1 无需 yaml 开关） -->
-        <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
-        </dependency>
-    </dependencies>
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+    </dependency>
+  </dependencies>
 </project>

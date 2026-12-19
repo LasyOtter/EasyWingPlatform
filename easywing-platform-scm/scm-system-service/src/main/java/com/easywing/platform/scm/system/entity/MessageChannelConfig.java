@@ -6,8 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
-
 /**
  * MessageChannelConfig 实体
  * <p>消息渠道配置（扩展需求 9）。同类型同账号唯一；启用前须通过测试发送。
@@ -45,5 +43,4 @@ public class MessageChannelConfig extends ScmBaseEntity {
      */
     @TableField("Status")
     private String status;
-
 }

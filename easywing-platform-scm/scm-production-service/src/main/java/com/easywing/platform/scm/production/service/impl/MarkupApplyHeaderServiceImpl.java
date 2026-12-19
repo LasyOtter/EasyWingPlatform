@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * MarkupApplyHeader 服务实现
  */
 @Service
-public class MarkupApplyHeaderServiceImpl
-        extends ServiceImpl<MarkupApplyHeaderMapper, MarkupApplyHeader>
+public class MarkupApplyHeaderServiceImpl extends ServiceImpl<MarkupApplyHeaderMapper, MarkupApplyHeader>
         implements MarkupApplyHeaderService {
 
     @Override

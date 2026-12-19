@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.AutoProduct;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AutoProductService extends IService<AutoProduct> {
-}
+public interface AutoProductService extends IService<AutoProduct> {}

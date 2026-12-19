@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 仓库管理 实体
  * <p>
@@ -67,6 +66,4 @@ public class Warehouse extends ScmBaseEntity {
      */
     @TableField("VdId")
     private String vdId;
-
 }
-

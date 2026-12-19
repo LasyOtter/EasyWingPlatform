@@ -2,7 +2,6 @@ package com.easywing.platform.scm.design.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.easywing.platform.scm.design.entity.DesignCollaboration;
-
 import java.util.List;
 
 /**
@@ -21,8 +20,8 @@ public interface DesignCollaborationService extends IService<DesignCollaboration
      *
      * @return 新回复记录
      */
-    DesignCollaboration reply(String parentId, String memberCode, String memberName,
-                              String content, String mentionUser);
+    DesignCollaboration reply(
+            String parentId, String memberCode, String memberName, String content, String mentionUser);
 
     /** 标记已读 */
     void markRead(String id);

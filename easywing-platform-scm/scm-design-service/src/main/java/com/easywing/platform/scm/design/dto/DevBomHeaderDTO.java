@@ -2,10 +2,9 @@ package com.easywing.platform.scm.design.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
 import com.easywing.platform.scm.design.entity.DevBomHeader;
+import java.io.Serial;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.io.Serial;
 
 /**
  * DevBomHeaderDTO（API 文档 §13，数据库表 `DS_DevBomHeader`）

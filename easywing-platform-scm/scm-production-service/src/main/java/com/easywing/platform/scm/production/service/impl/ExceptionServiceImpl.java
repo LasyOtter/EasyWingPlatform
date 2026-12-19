@@ -13,9 +13,7 @@ import org.springframework.util.StringUtils;
  * Exception 服务实现
  */
 @Service
-public class ExceptionServiceImpl
-        extends ServiceImpl<ExceptionMapper, Exception>
-        implements ExceptionService {
+public class ExceptionServiceImpl extends ServiceImpl<ExceptionMapper, Exception> implements ExceptionService {
 
     @Override
     public boolean save(Exception entity) {

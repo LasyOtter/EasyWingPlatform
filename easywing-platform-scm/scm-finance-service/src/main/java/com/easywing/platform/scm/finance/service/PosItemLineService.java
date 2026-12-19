@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.PosItemLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PosItemLineService extends IService<PosItemLine> {
-}
+public interface PosItemLineService extends IService<PosItemLine> {}

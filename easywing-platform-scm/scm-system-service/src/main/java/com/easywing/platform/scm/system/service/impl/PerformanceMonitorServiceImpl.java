@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class PerformanceMonitorServiceImpl extends ServiceImpl<PerformanceMonitorMapper, PerformanceMonitor> implements PerformanceMonitorService {
-}
+public class PerformanceMonitorServiceImpl extends ServiceImpl<PerformanceMonitorMapper, PerformanceMonitor>
+        implements PerformanceMonitorService {}

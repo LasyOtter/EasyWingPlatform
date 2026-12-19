@@ -1,12 +1,11 @@
 package com.easywing.platform.scm.system.notify;
 
+import java.util.List;
+import java.util.Properties;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
-import java.util.Properties;
 
 /**
  * 基于 Spring Mail 的 SMTP 传输实现
@@ -24,8 +23,16 @@ public class SmtpMailTransport implements MailTransport {
     private static final String TIMEOUT = "10000";
 
     @Override
-    public void send(String host, int port, String username, String password, boolean ssl,
-                     String from, List<String> to, String subject, String content) {
+    public void send(
+            String host,
+            int port,
+            String username,
+            String password,
+            boolean ssl,
+            String from,
+            List<String> to,
+            String subject,
+            String content) {
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setHost(host);
         sender.setPort(port);

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.ReserveStorageLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ReserveStorageLineService extends IService<ReserveStorageLine> {
-}
+public interface ReserveStorageLineService extends IService<ReserveStorageLine> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.Style;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StyleService extends IService<Style> {
-}
+public interface StyleService extends IService<Style> {}

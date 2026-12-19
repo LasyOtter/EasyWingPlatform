@@ -11,9 +11,8 @@ import com.easywing.platform.scm.production.entity.TakeDeliveryQualityCheck;
 import com.easywing.platform.scm.production.service.TakeDeliveryQualityCheckService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 送货质检 控制器
@@ -68,10 +67,9 @@ public class TakeDeliveryQualityCheckController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<TakeDeliveryQualityCheck> update(@PathVariable String id,
-                                                    @RequestBody TakeDeliveryQualityCheck entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "质检记录不存在: " + id);
+    public Result<TakeDeliveryQualityCheck> update(
+            @PathVariable String id, @RequestBody TakeDeliveryQualityCheck entity) {
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "质检记录不存在: " + id);
         entity.setId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -80,8 +78,7 @@ public class TakeDeliveryQualityCheckController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "质检记录不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "质检记录不存在: " + id);
         service.removeById(id);
         return Result.ok();
     }

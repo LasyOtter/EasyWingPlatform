@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemStyleTypeServiceImpl
-        extends ServiceImpl<ItemStyleTypeMapper, ItemStyleType>
+public class ItemStyleTypeServiceImpl extends ServiceImpl<ItemStyleTypeMapper, ItemStyleType>
         implements ItemStyleTypeService {
 
     @Override

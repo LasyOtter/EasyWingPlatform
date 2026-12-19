@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SampleReturnServiceImpl
-        extends ServiceImpl<SampleReturnMapper, SampleReturn>
+public class SampleReturnServiceImpl extends ServiceImpl<SampleReturnMapper, SampleReturn>
         implements SampleReturnService {
 
     @Override

@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.purchase.client;
 
 import com.easywing.platform.scm.common.api.Result;
+import java.util.Map;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-
-import java.util.Map;
 
 /**
  * 生产履约服务 退货单客户端（PDC_StorageReturnHeader）
@@ -17,7 +16,11 @@ import java.util.Map;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "productionReturnClient", name = "scm-production-service", url = "${scm.services.production-url}", fallbackFactory = ProductionReturnClientFallbackFactory.class)
+@FeignClient(
+        contextId = "productionReturnClient",
+        name = "scm-production-service",
+        url = "${scm.services.production-url}",
+        fallbackFactory = ProductionReturnClientFallbackFactory.class)
 public interface ProductionReturnClient {
 
     @GetMapping("/api/v1/returns")

@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * OutsideItem 实体
  * <p>
@@ -229,6 +228,4 @@ public class OutsideItem extends ScmBaseEntity {
      */
     @TableField("TechBasis2")
     private String techBasis2;
-
 }
-

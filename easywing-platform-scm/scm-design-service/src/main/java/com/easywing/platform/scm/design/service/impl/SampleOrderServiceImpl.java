@@ -1,18 +1,31 @@
 package com.easywing.platform.scm.design.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.design.entity.SampleCut;
+import com.easywing.platform.scm.design.entity.SampleDesignerCheck;
+import com.easywing.platform.scm.design.entity.SampleDevelopCheck;
 import com.easywing.platform.scm.design.entity.SampleOrder;
+import com.easywing.platform.scm.design.entity.SampleOutProcess;
+import com.easywing.platform.scm.design.entity.SamplePaper;
+import com.easywing.platform.scm.design.entity.SampleTailor;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
+import com.easywing.platform.scm.design.mapper.SampleCutMapper;
+import com.easywing.platform.scm.design.mapper.SampleDesignerCheckMapper;
+import com.easywing.platform.scm.design.mapper.SampleDevelopCheckMapper;
 import com.easywing.platform.scm.design.mapper.SampleOrderMapper;
+import com.easywing.platform.scm.design.mapper.SampleOutProcessMapper;
+import com.easywing.platform.scm.design.mapper.SamplePaperMapper;
+import com.easywing.platform.scm.design.mapper.SampleTailorMapper;
 import com.easywing.platform.scm.design.service.OrderNumGenerator;
 import com.easywing.platform.scm.design.service.SampleOrderService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 样品订单（样衣制作指令 / 样衣外发） 服务实现
@@ -31,42 +44,57 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class SampleOrderServiceImpl
-        extends ServiceImpl<SampleOrderMapper, SampleOrder>
-        implements SampleOrderService {
+public class SampleOrderServiceImpl extends ServiceImpl<SampleOrderMapper, SampleOrder> implements SampleOrderService {
 
     /** 状态：完成 */
     private static final String STATUS_DONE = "完成";
 
     private final OrderNumGenerator orderNumGenerator;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignLookupMapper lookupMapper;
+    private final SampleCutMapper sampleCutMapper;
+    private final SampleTailorMapper sampleTailorMapper;
+    private final SamplePaperMapper samplePaperMapper;
+    private final SampleOutProcessMapper sampleOutProcessMapper;
+    private final SampleDevelopCheckMapper sampleDevelopCheckMapper;
+    private final SampleDesignerCheckMapper sampleDesignerCheckMapper;
 
-    public SampleOrderServiceImpl(OrderNumGenerator orderNumGenerator,
-                                  org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public SampleOrderServiceImpl(
+            OrderNumGenerator orderNumGenerator,
+            DesignLookupMapper lookupMapper,
+            SampleCutMapper sampleCutMapper,
+            SampleTailorMapper sampleTailorMapper,
+            SamplePaperMapper samplePaperMapper,
+            SampleOutProcessMapper sampleOutProcessMapper,
+            SampleDevelopCheckMapper sampleDevelopCheckMapper,
+            SampleDesignerCheckMapper sampleDesignerCheckMapper) {
         this.orderNumGenerator = orderNumGenerator;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
+        this.sampleCutMapper = sampleCutMapper;
+        this.sampleTailorMapper = sampleTailorMapper;
+        this.samplePaperMapper = samplePaperMapper;
+        this.sampleOutProcessMapper = sampleOutProcessMapper;
+        this.sampleDevelopCheckMapper = sampleDevelopCheckMapper;
+        this.sampleDesignerCheckMapper = sampleDesignerCheckMapper;
     }
 
     // ==================== 校验与自动填充 ====================
 
     /** 同「设计 + 颜色 + 样板类别」唯一（原 _Add 的 checkModel） */
     private void validateUniqueTriple(SampleOrder e, String selfId) {
-        if (!StringUtils.hasText(e.getDsId()) || !StringUtils.hasText(e.getColorId())
+        if (!StringUtils.hasText(e.getDsId())
+                || !StringUtils.hasText(e.getColorId())
                 || !StringUtils.hasText(e.getCategory())) {
             return;
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT s.Id, d.DesignCode, c.Name AS ColorName
-                FROM DS_SampleOrder s
-                LEFT JOIN DS_Design d ON d.Id = s.DsId
-                LEFT JOIN BASE_Color c ON c.Id = s.ColorId
-                WHERE s.DsId = ? AND s.ColorId = ? AND s.Category = ?
-                """, e.getDsId(), e.getColorId(), e.getCategory());
+        List<Map<String, Object>> rows =
+                lookupMapper.selectSampleOrderUniqueMatches(e.getDsId(), e.getColorId(), e.getCategory());
         for (Map<String, Object> r : rows) {
-            String id = (String) valueOf(r, "Id");
+            String id = String.valueOf(valueOf(r, "id"));
             if (selfId == null || !selfId.equals(id)) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        String.format("设计款号【%s】，颜色【%s】已存在，样板类别【%s】，不可重复添加！",
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
+                        String.format(
+                                "设计款号【%s】，颜色【%s】已存在，样板类别【%s】，不可重复添加！",
                                 valueOf(r, "DesignCode"), valueOf(r, "ColorName"), e.getCategory()));
             }
         }
@@ -74,8 +102,11 @@ public class SampleOrderServiceImpl
 
     /** 样衣时间 = 同款已有最大值 + 1（原 GetSampleTime(dsId) + 1） */
     private int nextSampleTime(String dsId) {
-        Integer max = jdbcTemplate.queryForObject(
-                "SELECT IFNULL(MAX(SampleTime), 0) FROM DS_SampleOrder WHERE DsId = ?", Integer.class, dsId);
+        List<SampleOrder> orders = list(new LambdaQueryWrapper<SampleOrder>()
+                .select(SampleOrder::getSampleTime)
+                .eq(SampleOrder::getDsId, dsId)
+                .orderByDesc(SampleOrder::getSampleTime));
+        Integer max = orders.isEmpty() ? null : orders.get(0).getSampleTime();
         return (max == null ? 0 : max) + 1;
     }
 
@@ -104,9 +135,10 @@ public class SampleOrderServiceImpl
         // 单号：原系统自动生成；若前端显式传入则做唯一校验
         if (!StringUtils.hasText(entity.getOrderNum())) {
             entity.setOrderNum(orderNumGenerator.next(OrderNumGenerator.CAT_SAMPLE_ORDER));
-        } else if (lambdaQuery().eq(SampleOrder::getOrderNum, entity.getOrderNum()).exists()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "orderNum已存在: " + entity.getOrderNum());
+        } else if (lambdaQuery()
+                .eq(SampleOrder::getOrderNum, entity.getOrderNum())
+                .exists()) {
+            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "orderNum已存在: " + entity.getOrderNum());
         }
 
         // 样衣时间：原系统自动递增，前端传入无效时也回填
@@ -161,19 +193,34 @@ public class SampleOrderServiceImpl
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "样衣工单不存在: " + id);
         }
         String sid = old.getId();
-        checkNoChild("DS_SampleCut", sid, "已有样衣剪裁，不能删除样衣指令");
-        checkNoChild("DS_SampleTailor", sid, "已有样衣缝制，不能删除样衣指令");
-        checkNoChild("DS_SamplePaper", sid, "已有纸样在制作，不能删除样衣指令");
-        checkNoChild("DS_SampleOutProcess", sid, "已有纸样在外部加工，不能删除样衣指令");
-        checkNoChild("DS_SampleDevelopCheck", sid, "样衣已在开发评审了，不能删除样衣指令");
-        checkNoChild("DS_SampleDesignerCheck", sid, "设计师在核查，不能删除样衣指令");
+        checkNoChild(
+                sampleCutMapper.selectCount(new LambdaQueryWrapper<SampleCut>().eq(SampleCut::getSampleOrderId, sid)),
+                "已有样衣剪裁，不能删除样衣指令");
+        checkNoChild(
+                sampleTailorMapper.selectCount(
+                        new LambdaQueryWrapper<SampleTailor>().eq(SampleTailor::getSampleOrderId, sid)),
+                "已有样衣缝制，不能删除样衣指令");
+        checkNoChild(
+                samplePaperMapper.selectCount(
+                        new LambdaQueryWrapper<SamplePaper>().eq(SamplePaper::getSampleOrderId, sid)),
+                "已有纸样在制作，不能删除样衣指令");
+        checkNoChild(
+                sampleOutProcessMapper.selectCount(
+                        new LambdaQueryWrapper<SampleOutProcess>().eq(SampleOutProcess::getSampleOrderId, sid)),
+                "已有纸样在外部加工，不能删除样衣指令");
+        checkNoChild(
+                sampleDevelopCheckMapper.selectCount(
+                        new LambdaQueryWrapper<SampleDevelopCheck>().eq(SampleDevelopCheck::getSampleOrderId, sid)),
+                "样衣已在开发评审了，不能删除样衣指令");
+        checkNoChild(
+                sampleDesignerCheckMapper.selectCount(
+                        new LambdaQueryWrapper<SampleDesignerCheck>().eq(SampleDesignerCheck::getSampleOrderId, sid)),
+                "设计师在核查，不能删除样衣指令");
         return super.removeById(id);
     }
 
-    private void checkNoChild(String table, String sampleOrderId, String msg) {
-        Integer n = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM " + table + " WHERE SampleOrderId = ?", Integer.class, sampleOrderId);
-        if (n != null && n > 0) {
+    private void checkNoChild(long count, String msg) {
+        if (count > 0L) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, msg);
         }
     }

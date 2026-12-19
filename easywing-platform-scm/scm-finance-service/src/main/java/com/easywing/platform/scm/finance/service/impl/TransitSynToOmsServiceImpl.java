@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class TransitSynToOmsServiceImpl extends ServiceImpl<TransitSynToOmsMapper, TransitSynToOms> implements TransitSynToOmsService {
-}
+public class TransitSynToOmsServiceImpl extends ServiceImpl<TransitSynToOmsMapper, TransitSynToOms>
+        implements TransitSynToOmsService {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.MtrNum;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrNumService extends IService<MtrNum> {
-}
+public interface MtrNumService extends IService<MtrNum> {}

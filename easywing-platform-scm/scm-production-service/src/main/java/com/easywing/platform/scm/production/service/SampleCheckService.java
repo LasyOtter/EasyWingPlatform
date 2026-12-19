@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.SampleCheck;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleCheckService extends IService<SampleCheck> {
-}
+public interface SampleCheckService extends IService<SampleCheck> {}

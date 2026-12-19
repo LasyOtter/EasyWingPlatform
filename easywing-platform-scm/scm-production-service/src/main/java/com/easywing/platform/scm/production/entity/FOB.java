@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * FOB 实体
  * <p>
@@ -25,6 +24,4 @@ public class FOB extends ScmBaseEntity {
      */
     @TableField("OrderNum")
     private String orderNum;
-
 }
-

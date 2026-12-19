@@ -1,12 +1,11 @@
 package com.easywing.platform.scm.inventory.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * 供应商物料 实体
@@ -167,6 +166,4 @@ public class VdMateriel extends ScmBaseEntity {
      */
     @TableField("LastItemPriceCptDesc")
     private String lastItemPriceCptDesc;
-
 }
-

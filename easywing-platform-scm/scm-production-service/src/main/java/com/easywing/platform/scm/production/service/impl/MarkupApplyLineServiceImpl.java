@@ -15,14 +15,12 @@ import org.springframework.util.StringUtils;
  * HeadId必填，OldPrice/NewPrice不可为负。
  */
 @Service
-public class MarkupApplyLineServiceImpl
-        extends ServiceImpl<MarkupApplyLineMapper, MarkupApplyLine>
+public class MarkupApplyLineServiceImpl extends ServiceImpl<MarkupApplyLineMapper, MarkupApplyLine>
         implements MarkupApplyLineService {
 
     @Override
     public boolean save(MarkupApplyLine entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "HeadId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "HeadId必填");
         if (entity.getOldPrice() != null && entity.getOldPrice() < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "原价(OldPrice)不可为负");
         if (entity.getNewPrice() != null && entity.getNewPrice() < 0)

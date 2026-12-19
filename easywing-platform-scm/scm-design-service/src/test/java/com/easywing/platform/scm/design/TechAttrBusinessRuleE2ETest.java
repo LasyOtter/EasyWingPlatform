@@ -1,22 +1,21 @@
 package com.easywing.platform.scm.design;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.design.entity.TechAttr;
+import com.easywing.platform.scm.design.mapper.DesignFixtureMapper;
 import com.easywing.platform.scm.design.service.TechAttrService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 技术属性 业务规则 端到端测试（移植自原 `DS/DesignTeahAttrController`）
@@ -39,8 +38,9 @@ class TechAttrBusinessRuleE2ETest {
 
     @Autowired
     private TechAttrService service;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private DesignFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -49,22 +49,20 @@ class TechAttrBusinessRuleE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_TechAttr WHERE DsId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
+        fixture.deleteTechAttrByDsIdLike(P + "%");
+        fixture.deleteDesignByIdLike(P + "%");
+        fixture.deleteColorByIdLike(P + "%");
     }
 
     private String design() {
         String id = uid();
-        jdbc.update("INSERT INTO DS_Design (Id, DesignCode, OrgId, OrganizationId) VALUES (?, ?, 11, 22)",
-                id, "DC" + id.substring(3, 11));
+        fixture.insertDesignWithOrg(id, "DC" + id.substring(3, 11), 11, 22);
         return id;
     }
 
     private String color() {
         String id = uid();
-        jdbc.update("INSERT INTO BASE_Color (Id, Name, Code, IsEnabled) VALUES (?, ?, ?, 1)",
-                id, "色" + id.substring(3, 7), "C" + id.substring(3, 7));
+        fixture.insertColor(id, "色" + id.substring(3, 7), "C" + id.substring(3, 7), 1);
         return id;
     }
 
@@ -93,8 +91,7 @@ class TechAttrBusinessRuleE2ETest {
     @Test
     @DisplayName("设计款号不存在 → 拒绝")
     void rejectUnknownDesign() {
-        BizException ex = assertThrows(BizException.class,
-                () -> service.save(attr(uid(), color())));
+        BizException ex = assertThrows(BizException.class, () -> service.save(attr(uid(), color())));
         assertTrue(ex.getMessage().contains("设计款号不存在"), ex.getMessage());
     }
 
@@ -105,8 +102,7 @@ class TechAttrBusinessRuleE2ETest {
         String colorId = color();
         service.save(attr(dsId, colorId));
 
-        BizException ex = assertThrows(BizException.class,
-                () -> service.save(attr(dsId, colorId)));
+        BizException ex = assertThrows(BizException.class, () -> service.save(attr(dsId, colorId)));
         assertTrue(ex.getMessage().contains("已存在"), ex.getMessage());
     }
 

@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface MtrOutCheckMergeMapper extends BaseMapper<MtrOutCheckMerge> {
-}
+public interface MtrOutCheckMergeMapper extends BaseMapper<MtrOutCheckMerge> {}

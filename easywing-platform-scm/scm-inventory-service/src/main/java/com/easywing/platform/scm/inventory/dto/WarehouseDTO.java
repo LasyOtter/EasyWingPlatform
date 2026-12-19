@@ -2,10 +2,9 @@ package com.easywing.platform.scm.inventory.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
 import com.easywing.platform.scm.inventory.entity.Warehouse;
+import java.io.Serial;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.io.Serial;
 
 /**
  * WarehouseDTO（API 文档 §13，数据库表 `MTR_Warehouse`）

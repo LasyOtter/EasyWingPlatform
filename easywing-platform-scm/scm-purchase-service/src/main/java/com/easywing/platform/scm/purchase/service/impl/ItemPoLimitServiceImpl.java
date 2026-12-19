@@ -17,9 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemPoLimitServiceImpl
-        extends ServiceImpl<ItemPoLimitMapper, ItemPoLimit>
-        implements ItemPoLimitService {
+public class ItemPoLimitServiceImpl extends ServiceImpl<ItemPoLimitMapper, ItemPoLimit> implements ItemPoLimitService {
 
     @Override
     public boolean save(ItemPoLimit entity) {

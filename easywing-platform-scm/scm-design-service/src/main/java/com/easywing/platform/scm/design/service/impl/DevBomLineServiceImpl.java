@@ -51,8 +51,7 @@ public class DevBomLineServiceImpl extends ServiceImpl<DevBomLineMapper, DevBomL
             return;
         }
         LambdaQueryWrapper<DevBomLine> q = new LambdaQueryWrapper<>();
-        q.eq(DevBomLine::getHeadId, e.getHeadId())
-         .eq(DevBomLine::getMtrCodeId, e.getMtrCodeId());
+        q.eq(DevBomLine::getHeadId, e.getHeadId()).eq(DevBomLine::getMtrCodeId, e.getMtrCodeId());
         if (StringUtils.hasText(e.getLineId())) {
             q.ne(DevBomLine::getLineId, e.getLineId());
         }

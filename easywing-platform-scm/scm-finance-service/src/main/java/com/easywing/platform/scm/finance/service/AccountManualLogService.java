@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.AccountManualLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AccountManualLogService extends IService<AccountManualLog> {
-}
+public interface AccountManualLogService extends IService<AccountManualLog> {}

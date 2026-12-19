@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.PreparePaperMarker;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PreparePaperMarkerService extends IService<PreparePaperMarker> {
-}
+public interface PreparePaperMarkerService extends IService<PreparePaperMarker> {}

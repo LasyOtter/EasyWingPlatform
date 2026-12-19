@@ -1,6 +1,7 @@
 package com.easywing.platform.scm.inventory.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.toolkit.SqlRunner;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.inventory.entity.RptDefinition;
@@ -8,11 +9,6 @@ import com.easywing.platform.scm.inventory.mapper.RptDefinitionMapper;
 import com.easywing.platform.scm.inventory.service.ReportEngineService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -22,6 +18,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 报表引擎 服务实现
@@ -29,7 +27,8 @@ import java.util.regex.Pattern;
  * 安全要点：
  * <ol>
  *   <li>SQL 只从 {@code Rpt_Definition.SqlText} 读取，不接受前端传入 SQL</li>
- *   <li>参数以 {@code :name} 命名占位，由 {@link NamedParameterJdbcTemplate} 预编译绑定</li>
+ *   <li>参数以 {@code :name} 命名占位，在 {@link #toNumbered} 中经正则展开为 MyBatis-Plus
+ *       {@code SqlRunner} 的 {@code {n}} 序号占位，参数值交由 {@code SqlRunner} 做转义替换（不拼接用户输入）</li>
  *   <li>排序字段走 {@link #COLUMN_NAME} 白名单校验，不合法则忽略（不回退拼接）</li>
  *   <li>未声明的参数直接丢弃，避免 SQL 出现多余占位</li>
  * </ol>
@@ -49,14 +48,10 @@ public class ReportEngineServiceImpl implements ReportEngineService {
     private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     private final RptDefinitionMapper definitionMapper;
-    private final NamedParameterJdbcTemplate namedJdbc;
     private final ObjectMapper objectMapper;
 
-    public ReportEngineServiceImpl(RptDefinitionMapper definitionMapper,
-                                   NamedParameterJdbcTemplate namedJdbc,
-                                   ObjectMapper objectMapper) {
+    public ReportEngineServiceImpl(RptDefinitionMapper definitionMapper, ObjectMapper objectMapper) {
         this.definitionMapper = definitionMapper;
-        this.namedJdbc = namedJdbc;
         this.objectMapper = objectMapper;
     }
 
@@ -82,7 +77,7 @@ public class ReportEngineServiceImpl implements ReportEngineService {
             return List.of();
         }
         try {
-            return objectMapper.readValue(json, new TypeReference<List<Map<String, Object>>>() { });
+            return objectMapper.readValue(json, new TypeReference<List<Map<String, Object>>>() {});
         } catch (Exception ex) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "报表配置 JSON 解析失败: " + ex.getMessage());
         }
@@ -94,27 +89,24 @@ public class ReportEngineServiceImpl implements ReportEngineService {
      * 把外部参数按 ParamSchema 过滤并做类型规整。
      * <p>只保留 SQL 中真实出现过的参数名，避免「声明了但 SQL 没用」导致的多余绑定。
      * 值为空字符串视为未传（便于前端清空条件）。
+     * <p>返回 Map 中键为 {@code p_xxx}（对应 SQL 中改写后的 {@code #{p_xxx}}）。
      */
-    private MapSqlParameterSource buildParams(RptDefinition def, Map<String, Object> raw) {
+    private Map<String, Object> buildParams(RptDefinition def, Map<String, Object> raw) {
         Set<String> declared = new LinkedHashSet<>();
         Matcher m = NAMED_PARAM.matcher(def.getSqlText());
         while (m.find()) {
             declared.add(m.group(1));
         }
-        MapSqlParameterSource src = new MapSqlParameterSource();
+        Map<String, Object> params = new LinkedHashMap<>();
         for (String name : declared) {
             Object v = raw == null ? null : raw.get(name);
             if (v instanceof String s && s.isBlank()) {
                 v = null;
             }
-            if (v != null) {
-                src.addValue(name, v);
-            } else {
-                // 显式给 null，使 `:name IS NULL` 与可选条件写法都能成立
-                src.addValue(name, null);
-            }
+            // 显式给 null，使 `:name IS NULL` 与可选条件写法都能成立
+            params.put("p_" + name, v);
         }
-        return src;
+        return params;
     }
 
     /** 校验必填参数：ParamSchema 标记 required 且无默认值的必须有值 */
@@ -130,8 +122,8 @@ public class ReportEngineServiceImpl implements ReportEngineService {
             if (empty) {
                 Object dv = p.get("defaultValue");
                 if (dv == null || String.valueOf(dv).isBlank()) {
-                    throw new BizException(ErrorCode.MISSING_PARAMETER,
-                            "查询条件必填: " + (p.get("label") == null ? name : p.get("label")));
+                    throw new BizException(
+                            ErrorCode.MISSING_PARAMETER, "查询条件必填: " + (p.get("label") == null ? name : p.get("label")));
                 }
             }
         }
@@ -155,8 +147,8 @@ public class ReportEngineServiceImpl implements ReportEngineService {
     // ==================== 查询 ====================
 
     @Override
-    public Map<String, Object> query(String defCode, Map<String, Object> params,
-                                     int page, int size, String sortField, String sortOrder) {
+    public Map<String, Object> query(
+            String defCode, Map<String, Object> params, int page, int size, String sortField, String sortOrder) {
         RptDefinition def = requireDefinition(defCode);
         Map<String, Object> raw = new LinkedHashMap<>(params == null ? Map.of() : params);
         applyDefaults(def, raw);
@@ -167,23 +159,25 @@ public class ReportEngineServiceImpl implements ReportEngineService {
         List<Map<String, Object>> columns = parseArray(def.getColumnSchema());
 
         String orderBy = buildOrderBy(def, columns, sortField, sortOrder);
-        String baseSql = "SELECT * FROM (" + stripTrailingSemicolon(def.getSqlText()) + ") t " + orderBy;
-        MapSqlParameterSource src = buildParams(def, raw);
+        String baseSql = stripTrailingSemicolon(def.getSqlText());
+        Map<String, Object> bindParams = buildParams(def, raw);
 
-        Integer total = namedJdbc.queryForObject(
-                "SELECT COUNT(*) FROM (" + stripTrailingSemicolon(def.getSqlText()) + ") t", src, Integer.class);
+        String countSql = "SELECT COUNT(*) FROM (" + baseSql + ") t";
+        long total = executeCount(countSql, bindParams);
 
-        src.addValue("__limit", safeSize);
-        src.addValue("__offset", (safePage - 1) * safeSize);
-        List<Map<String, Object>> records = namedJdbc.queryForList(
-                baseSql + " LIMIT :__limit OFFSET :__offset", src);
+        String pageSql = "SELECT * FROM (" + baseSql + ") t " + (orderBy == null ? "" : orderBy)
+                + " LIMIT :limit OFFSET :offset";
+        Map<String, Object> pageParams = new LinkedHashMap<>(bindParams);
+        pageParams.put("limit", safeSize);
+        pageParams.put("offset", (safePage - 1) * safeSize);
+        List<Map<String, Object>> records = executeList(pageSql, pageParams);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("defCode", def.getDefCode());
         out.put("defName", def.getDefName());
         out.put("columns", columns);
         out.put("records", normalizeKeys(records));
-        out.put("total", total == null ? 0 : total);
+        out.put("total", total);
         out.put("page", safePage);
         out.put("size", safeSize);
         out.put("summary", summarize(columns, records));
@@ -195,8 +189,8 @@ public class ReportEngineServiceImpl implements ReportEngineService {
      * <p>排序字段必须在 ColumnSchema 的 prop 里出现（或等于 DefaultSort 的字段部分），
      * 否则一律回退默认排序——绝不把前端字符串直接拼进 SQL。
      */
-    private String buildOrderBy(RptDefinition def, List<Map<String, Object>> columns,
-                                String sortField, String sortOrder) {
+    private String buildOrderBy(
+            RptDefinition def, List<Map<String, Object>> columns, String sortField, String sortOrder) {
         Set<String> allowed = new LinkedHashSet<>();
         for (Map<String, Object> c : columns) {
             Object p = c.get("prop");
@@ -211,7 +205,8 @@ public class ReportEngineServiceImpl implements ReportEngineService {
         String d = def.getDefaultSort();
         if (StringUtils.hasText(d)) {
             // 默认排序来自受控配置，但仍限制字符集，避免配置被篡改后引入注入
-            if (d.matches("^[A-Za-z_][A-Za-z0-9_]*(\\s+(ASC|DESC))?(\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*(\\s+(ASC|DESC))?)*$")) {
+            if (d.matches(
+                    "^[A-Za-z_][A-Za-z0-9_]*(\\s+(ASC|DESC))?(\\s*,\\s*[A-Za-z_][A-Za-z0-9_]*(\\s+(ASC|DESC))?)*$")) {
                 return "ORDER BY " + d;
             }
         }
@@ -299,11 +294,57 @@ public class ReportEngineServiceImpl implements ReportEngineService {
         int cap = maxRows <= 0 ? 50000 : Math.min(maxRows, 200000);
         List<Map<String, Object>> columns = parseArray(def.getColumnSchema());
         String orderBy = buildOrderBy(def, columns, null, null);
-        MapSqlParameterSource src = buildParams(def, raw);
-        src.addValue("__limit", cap);
-        List<Map<String, Object>> rows = namedJdbc.queryForList(
-                "SELECT * FROM (" + stripTrailingSemicolon(def.getSqlText()) + ") t " + orderBy + " LIMIT :__limit", src);
+        String baseSql = stripTrailingSemicolon(def.getSqlText());
+        Map<String, Object> bindParams = buildParams(def, raw);
+        String exportSql = "SELECT * FROM (" + baseSql + ") t " + (orderBy == null ? "" : orderBy) + " LIMIT :limit";
+        Map<String, Object> exportParams = new LinkedHashMap<>(bindParams);
+        exportParams.put("limit", cap);
+        List<Map<String, Object>> rows = executeList(exportSql, exportParams);
         return normalizeKeys(rows);
+    }
+
+    // ==================== 动态 SQL 执行（SqlRunner，{n} 序号占位 + 参数转义） ====================
+
+    /** 把 :name 命名占位替换为 SqlRunner 的 {n} 序号占位，并按顺序收集绑定参数值 */
+    private static String toNumbered(String sql, Map<String, Object> boundParams, List<Object> orderedValues) {
+        Matcher m = NAMED_PARAM.matcher(sql);
+        StringBuilder sb = new StringBuilder(sql.length() + 16);
+        int last = 0;
+        while (m.find()) {
+            sb.append(sql, last, m.start());
+            String name = "p_" + m.group(1);
+            sb.append('{').append(orderedValues.size()).append('}');
+            orderedValues.add(boundParams.get(name));
+            last = m.end();
+        }
+        sb.append(sql, last, sql.length());
+        return sb.toString();
+    }
+
+    /** 执行动态计数 SQL（{n} 占位 + SqlRunner 参数转义） */
+    private long executeCount(String sql, Map<String, Object> boundParams) {
+        List<Object> ordered = new ArrayList<>();
+        String numbered = toNumbered(sql, boundParams, ordered);
+        try {
+            Object one = SqlRunner.db().selectObj(numbered, ordered.toArray());
+            if (one == null) {
+                return 0L;
+            }
+            return one instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(one));
+        } catch (Exception ex) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "报表查询失败: " + ex.getMessage());
+        }
+    }
+
+    /** 执行动态列表 SQL（分页/导出，{n} 占位 + SqlRunner 参数转义） */
+    private List<Map<String, Object>> executeList(String sql, Map<String, Object> boundParams) {
+        List<Object> ordered = new ArrayList<>();
+        String numbered = toNumbered(sql, boundParams, ordered);
+        try {
+            return SqlRunner.db().selectList(numbered, ordered.toArray());
+        } catch (Exception ex) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "报表查询失败: " + ex.getMessage());
+        }
     }
 
     @Override
@@ -404,8 +445,7 @@ public class ReportEngineServiceImpl implements ReportEngineService {
             return "";
         }
         String s = String.valueOf(v);
-        boolean needQuote = s.indexOf(',') >= 0 || s.indexOf('"') >= 0
-                || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
+        boolean needQuote = s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
         if (!needQuote) {
             return s;
         }

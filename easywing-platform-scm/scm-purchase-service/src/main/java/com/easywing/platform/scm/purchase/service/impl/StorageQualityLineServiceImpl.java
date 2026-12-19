@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class StorageQualityLineServiceImpl
-        extends ServiceImpl<StorageQualityLineMapper, StorageQualityLine>
+public class StorageQualityLineServiceImpl extends ServiceImpl<StorageQualityLineMapper, StorageQualityLine>
         implements StorageQualityLineService {
 
     @Override

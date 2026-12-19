@@ -9,5 +9,4 @@ import com.easywing.platform.scm.item.entity.ItemBomHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemBomHeaderService extends IService<ItemBomHeader> {
-}
+public interface ItemBomHeaderService extends IService<ItemBomHeader> {}

@@ -4,19 +4,17 @@ import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
+import com.easywing.platform.scm.system.mapper.ScmUserMapper;
 import com.easywing.platform.scm.system.service.ScmUserService;
 import com.easywing.platform.scm.system.vo.ScmUserRow;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
-import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * SCM 用户服务实现（方案 A）
@@ -34,12 +32,13 @@ public class ScmUserServiceImpl implements ScmUserService {
 
     private static final Pattern THREE_DIGITS = Pattern.compile("^[0-9]{3}$");
 
-    private final JdbcTemplate jdbc;
+    private final ScmUserMapper userMapper;
     private final String userTable;
 
-    public ScmUserServiceImpl(JdbcTemplate jdbc,
-                              @Value("${scm.user.table:maku_boot.sys_user}") String userTable) {
-        this.jdbc = jdbc;
+    public ScmUserServiceImpl(
+            ScmUserMapper userMapper, @Value("${scm.user.table:maku_boot.sys_user}") String userTable) {
+        ScmUserMapper.validateTable(userTable);
+        this.userMapper = userMapper;
         this.userTable = userTable;
     }
 
@@ -57,17 +56,24 @@ public class ScmUserServiceImpl implements ScmUserService {
     private static Integer integer(Object v) {
         if (v == null) return null;
         if (v instanceof Number n) return n.intValue();
-        try { return Integer.valueOf(v.toString()); } catch (Exception e) { return null; }
+        try {
+            return Integer.valueOf(v.toString());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static Long lng(Object v) {
         if (v == null) return null;
         if (v instanceof Number n) return n.longValue();
-        try { return Long.valueOf(v.toString()); } catch (Exception e) { return null; }
+        try {
+            return Long.valueOf(v.toString());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static LocalDateTime date(Object v) {
-        if (v instanceof Timestamp ts) return ts.toLocalDateTime();
         if (v instanceof LocalDateTime ldt) return ldt;
         return null;
     }
@@ -99,69 +105,52 @@ public class ScmUserServiceImpl implements ScmUserService {
 
     @Override
     public PageResult<ScmUserRow> page(PageQuery query, String keyword, String vdId) {
-        StringBuilder sql = new StringBuilder(
-                "SELECT id, username, real_name, status, super_admin, scm_vd_id, scm_org_id,"
-                        + " scm_organization_id, scm_designer_code, scm_designer_code2,"
-                        + " scm_member_id, create_time, update_time"
-                        + " FROM " + userTable + " WHERE (deleted = 0 OR deleted IS NULL)");
-        List<Object> args = new ArrayList<>();
-        if (StringUtils.hasText(keyword)) {
-            sql.append(" AND (username LIKE ? OR real_name LIKE ?)");
-            args.add("%" + keyword.trim() + "%");
-            args.add("%" + keyword.trim() + "%");
-        }
-        if (StringUtils.hasText(vdId)) {
-            sql.append(" AND scm_vd_id = ?");
-            args.add(vdId.trim());
-        }
-
-        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM (" + sql + ") t", Long.class, args.toArray());
+        String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
+        String vd = StringUtils.hasText(vdId) ? vdId.trim() : null;
         int pageNum = query.getPage() < 1 ? 1 : (int) query.getPage();
         int pageSize = query.getSize() < 1 ? 20 : (int) query.getSize();
-        List<Object> pageArgs = new ArrayList<>(args);
-        pageArgs.add(pageSize);
-        pageArgs.add((pageNum - 1) * pageSize);
-
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                sql + " ORDER BY id LIMIT ? OFFSET ?", pageArgs.toArray());
+        long total = userMapper.countUsers(userTable, kw, vd);
+        List<Map<String, Object>> rows =
+                userMapper.selectUserPage(userTable, kw, vd, pageSize, (pageNum - 1) * pageSize);
         List<ScmUserRow> records = new ArrayList<>();
         for (Map<String, Object> r : rows) {
             records.add(toRow(r));
         }
-        return PageResult.of(records, total == null ? 0L : total);
+        return PageResult.of(records, total);
     }
 
     @Override
     public ScmUserRow detail(Long id) {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, username, real_name, status, super_admin, scm_vd_id, scm_org_id,"
-                        + " scm_organization_id, scm_designer_code, scm_designer_code2,"
-                        + " scm_member_id, create_time, update_time"
-                        + " FROM " + userTable + " WHERE id = ?", id);
-        if (rows.isEmpty()) {
+        Map<String, Object> row = userMapper.selectUserById(userTable, id);
+        if (row == null || row.isEmpty()) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在: " + id);
         }
-        return toRow(rows.get(0));
+        return toRow(row);
     }
 
     @Override
     public void updateScmProfile(Long id, ScmUserRow row) {
-        Integer exists = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM " + userTable + " WHERE id = ?", Integer.class, id);
-        if (exists == null || exists == 0) {
+        if (userMapper.countUserById(userTable, id) == 0) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在: " + id);
         }
         checkDesignerCode(row, "EDIT");
-        jdbc.update("UPDATE " + userTable + " SET scm_vd_id = ?, scm_org_id = ?, scm_organization_id = ?,"
-                        + " scm_designer_code = ?, scm_designer_code2 = ?, update_time = ? WHERE id = ?",
-                row.getVdId(), row.getOrgId(), row.getOrganizationId(),
-                row.getDesignerCode(), row.getDesignerCode2(), LocalDateTime.now(), id);
+        userMapper.updateScmProfile(
+                userTable,
+                row.getVdId(),
+                row.getOrgId(),
+                row.getOrganizationId(),
+                row.getDesignerCode(),
+                row.getDesignerCode2(),
+                LocalDateTime.now(),
+                id);
     }
 
     @Override
     public void checkDesignerCode(ScmUserRow row, String operType) {
-        String code1 = row.getDesignerCode() == null ? "" : row.getDesignerCode().trim();
-        String code2 = row.getDesignerCode2() == null ? "" : row.getDesignerCode2().trim();
+        String code1 =
+                row.getDesignerCode() == null ? "" : row.getDesignerCode().trim();
+        String code2 =
+                row.getDesignerCode2() == null ? "" : row.getDesignerCode2().trim();
         row.setDesignerCode(code1.isEmpty() ? null : code1);
         row.setDesignerCode2(code2.isEmpty() ? null : code2);
         if (code1.isEmpty() && code2.isEmpty()) {
@@ -197,13 +186,10 @@ public class ScmUserServiceImpl implements ScmUserService {
         }
 
         for (String code : codes) {
-            List<Long> owners = jdbc.queryForList(
-                    "SELECT id FROM " + userTable + " WHERE (deleted = 0 OR deleted IS NULL)"
-                            + " AND (scm_designer_code = ? OR scm_designer_code2 = ?)", Long.class, code, code);
+            List<Long> owners = userMapper.selectDesignerCodeOwners(userTable, code);
             for (Long owner : owners) {
                 if (!"EDIT".equalsIgnoreCase(operType) || !owner.equals(row.getId())) {
-                    throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                            "设计师代号【" + code + "】已被使用");
+                    throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "设计师代号【" + code + "】已被使用");
                 }
             }
         }
@@ -211,12 +197,10 @@ public class ScmUserServiceImpl implements ScmUserService {
 
     /** 全库已用设计师代号最大值（两个号一起算） */
     private int maxDesignerCode() {
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT scm_designer_code AS c1, scm_designer_code2 AS c2 FROM " + userTable
-                        + " WHERE (deleted = 0 OR deleted IS NULL)");
+        List<Map<String, Object>> rows = userMapper.selectAllDesignerCodes(userTable);
         int max = 0;
         for (Map<String, Object> r : rows) {
-            for (String key : new String[]{"c1", "c2"}) {
+            for (String key : new String[] {"c1", "c2"}) {
                 Object v = valueOf(r, key);
                 if (v == null) continue;
                 try {

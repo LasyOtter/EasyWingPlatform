@@ -32,12 +32,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class TakeMtrOutHeaderController {
 
     private final TakeMtrOutHeaderService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper;
 
-    public TakeMtrOutHeaderController(TakeMtrOutHeaderService service,
-                                      org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public TakeMtrOutHeaderController(
+            TakeMtrOutHeaderService service,
+            com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     /**
@@ -51,27 +52,9 @@ public class TakeMtrOutHeaderController {
         if (head == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "出库单不存在: " + id);
         }
-        java.util.Map<String, Object> orderInfo = jdbcTemplate.queryForList("""
-                SELECT oh.OrderNum AS orderNum, oh.CreateDate AS createDate,
-                       th.OrderNum AS takeOrderNum, th.TakeUser AS takeUser,
-                       th.ItemSpu AS itemSpu, th.OrderCatagory AS orderCatagory,
-                       v.VdShortName AS vdShortName
-                  FROM MTR_TakeMtrOutHeader oh
-                  LEFT JOIN MTR_TakeMtrHeader th ON th.HeadId = oh.TakeMtrId
-                  LEFT JOIN VD_Vendor v ON v.Id = th.VdId
-                 WHERE oh.HeadId = ?
-                """, id).stream().findFirst().orElse(null);
-        java.util.List<java.util.Map<String, Object>> lines = jdbcTemplate.queryForList("""
-                SELECT mtr.MtrCode AS itemCode, mtr.MtrName AS itemName,
-                       mc.ItemName AS colorName, mtr.MtrUnit AS mtrUnit,
-                       mtr.MtrStandard AS mtrStandard, mtr.MtrWidth AS mtrWidth,
-                       ol.TakeOutQty AS takeOutQty
-                  FROM MTR_TakeMtrOutLine ol
-                  LEFT JOIN MTR_MaterielCode mc ON mc.Id = ol.MtrCodeId
-                  LEFT JOIN MTR_Materiel mtr ON mtr.Id = mc.MtrId
-                 WHERE ol.HeadId = ?
-                 ORDER BY mtr.MtrCode
-                """, id);
+        java.util.Map<String, Object> orderInfo =
+                lookupMapper.selectTakeMtrOutOrderInfo(id).stream().findFirst().orElse(null);
+        java.util.List<java.util.Map<String, Object>> lines = lookupMapper.selectTakeMtrOutPrintLines(id);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("head", head);
         out.put("orderInfo", orderInfo);

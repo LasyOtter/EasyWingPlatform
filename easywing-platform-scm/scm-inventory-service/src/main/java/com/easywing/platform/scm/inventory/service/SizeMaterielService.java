@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.SizeMateriel;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SizeMaterielService extends IService<SizeMateriel> {
-}
+public interface SizeMaterielService extends IService<SizeMateriel> {}

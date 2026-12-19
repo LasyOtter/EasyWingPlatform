@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * ItemPoLimitStyle 实体
  * <p>
@@ -109,6 +108,4 @@ public class ItemPoLimitStyle extends ScmBaseEntity {
      */
     @TableField("Mth12")
     private Integer mth12;
-
 }
-

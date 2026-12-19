@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ComReqFieldServiceImpl extends ServiceImpl<ComReqFieldMapper, ComReqField> implements ComReqFieldService {
-}
+public class ComReqFieldServiceImpl extends ServiceImpl<ComReqFieldMapper, ComReqField> implements ComReqFieldService {}

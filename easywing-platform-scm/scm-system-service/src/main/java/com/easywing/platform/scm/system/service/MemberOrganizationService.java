@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.MemberOrganization;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MemberOrganizationService extends IService<MemberOrganization> {
-}
+public interface MemberOrganizationService extends IService<MemberOrganization> {}

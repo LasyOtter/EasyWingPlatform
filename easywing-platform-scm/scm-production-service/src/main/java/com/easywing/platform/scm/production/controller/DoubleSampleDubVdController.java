@@ -5,9 +5,12 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
+import com.easywing.platform.scm.production.mapper.ProductionLookupMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.jdbc.core.JdbcTemplate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,11 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 双样衣复版工厂（原 {@code PDC/DoubleSampleDubVd}）。
@@ -33,10 +31,10 @@ import java.util.Map;
 @Tag(name = "双样衣复版工厂")
 public class DoubleSampleDubVdController {
 
-    private final JdbcTemplate jdbc;
+    private final ProductionLookupMapper lookupMapper;
 
-    public DoubleSampleDubVdController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public DoubleSampleDubVdController(ProductionLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     @GetMapping
@@ -46,77 +44,47 @@ public class DoubleSampleDubVdController {
             @RequestParam(required = false) String designCode,
             @RequestParam(required = false) String dsId) {
 
-        StringBuilder sql = new StringBuilder("""
-                SELECT wd.Id AS id, wd.DsId AS dsId,
-                       ds.DesignCode AS designCode, ds.DesignYear AS designYear,
-                       ds.DesignSeason AS designSeason, ds.Band AS band,
-                       wd.DoubleSampleDubVdId AS doubleSampleDubVdId,
-                       wd.DoubleSampleDubVdId2 AS doubleSampleDubVdId2,
-                       v1.VdShortName AS vdShortName,
-                       v2.VdShortName AS vdShortName2,
-                       wd.AllotUser AS allotUser, wd.AllotDate AS allotDate,
-                       wd.TakeBackDate AS takeBackDate,
-                       wd.EmSubmitDate AS emSubmitDate,
-                       wd.DubCompleteDate AS dubCompleteDate,
-                       wd.IsDoubleSample AS isDoubleSample,
-                       wd.CreateDate AS createDate
-                  FROM Warn_Developmentprs wd
-                  LEFT JOIN DS_Design ds ON ds.Id = wd.DsId
-                  LEFT JOIN VD_Vendor v1 ON v1.Id = wd.DoubleSampleDubVdId
-                  LEFT JOIN VD_Vendor v2 ON v2.Id = wd.DoubleSampleDubVdId2
-                 WHERE 1 = 1
-                """);
-        List<Object> args = new ArrayList<>();
-        if (StringUtils.hasText(designCode)) { sql.append(" AND ds.DesignCode = ?"); args.add(designCode.trim()); }
-        if (StringUtils.hasText(dsId)) { sql.append(" AND wd.DsId = ?"); args.add(dsId.trim()); }
-
-        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM (" + sql + ") t", Long.class, args.toArray());
+        String designCodeFilter = StringUtils.hasText(designCode) ? designCode.trim() : null;
+        String dsIdFilter = StringUtils.hasText(dsId) ? dsId.trim() : null;
         int pageNum = query.getPage() < 1 ? 1 : (int) query.getPage();
         int pageSize = query.getSize() < 1 ? 20 : (int) query.getSize();
-        List<Object> pageArgs = new ArrayList<>(args);
-        pageArgs.add(pageSize);
-        pageArgs.add((pageNum - 1) * pageSize);
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                sql + " ORDER BY wd.CreateDate DESC LIMIT ? OFFSET ?", pageArgs.toArray());
-        return Result.ok(PageResult.of(rows, total == null ? 0L : total));
+        long total = lookupMapper.countDoubleSampleDubVds(designCodeFilter, dsIdFilter);
+        List<Map<String, Object>> rows =
+                lookupMapper.selectDoubleSampleDubVds(designCodeFilter, dsIdFilter, pageSize, (pageNum - 1) * pageSize);
+        return Result.ok(PageResult.of(rows, total));
     }
 
     /** 编辑请求体（原 _Edit 的五个可编辑字段） */
-    public record EditRequest(String doubleSampleDubVdId, String doubleSampleDubVdId2,
-                              String allotUser, LocalDateTime allotDate, LocalDateTime takeBackDate) {}
+    public record EditRequest(
+            String doubleSampleDubVdId,
+            String doubleSampleDubVdId2,
+            String allotUser,
+            LocalDateTime allotDate,
+            LocalDateTime takeBackDate) {}
 
     @PutMapping("/{id}")
     @Operation(summary = "编辑复版工厂与分配信息")
     public Result<Map<String, Object>> edit(@PathVariable String id, @RequestBody EditRequest req) {
-        Integer exists = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM Warn_Developmentprs WHERE Id = ?", Integer.class, id);
-        if (exists == null || exists == 0) {
+        if (lookupMapper.countDevelopmentprsById(id) == 0) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到开发过程数据: " + id);
         }
-        jdbc.update("""
-                UPDATE Warn_Developmentprs
-                   SET DoubleSampleDubVdId = ?, DoubleSampleDubVdId2 = ?, AllotUser = ?,
-                       AllotDate = ?, TakeBackDate = ?
-                 WHERE Id = ?
-                """, req.doubleSampleDubVdId(), req.doubleSampleDubVdId2(), req.allotUser(),
-                req.allotDate(), req.takeBackDate(), id);
+        lookupMapper.updateDoubleSampleDubVd(
+                req.doubleSampleDubVdId(),
+                req.doubleSampleDubVdId2(),
+                req.allotUser(),
+                req.allotDate(),
+                req.takeBackDate(),
+                id);
         return Result.ok(Map.of("id", id));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "清空复版工厂分配（不删除开发过程行）")
     public Result<Void> clear(@PathVariable String id) {
-        Integer exists = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM Warn_Developmentprs WHERE Id = ?", Integer.class, id);
-        if (exists == null || exists == 0) {
+        if (lookupMapper.countDevelopmentprsById(id) == 0) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到数据: " + id);
         }
-        jdbc.update("""
-                UPDATE Warn_Developmentprs
-                   SET DoubleSampleDubVdId = NULL, DoubleSampleDubVdId2 = NULL,
-                       AllotUser = NULL, AllotDate = NULL, TakeBackDate = NULL
-                 WHERE Id = ?
-                """, id);
+        lookupMapper.clearDoubleSampleDubVd(id);
         return Result.ok();
     }
 }

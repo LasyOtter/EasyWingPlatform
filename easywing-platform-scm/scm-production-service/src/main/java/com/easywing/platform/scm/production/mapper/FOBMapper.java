@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface FOBMapper extends BaseMapper<FOB> {
-}
+public interface FOBMapper extends BaseMapper<FOB> {}

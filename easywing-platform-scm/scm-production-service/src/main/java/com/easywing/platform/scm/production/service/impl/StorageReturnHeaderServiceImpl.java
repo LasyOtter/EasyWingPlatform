@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.production.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
@@ -9,13 +11,10 @@ import com.easywing.platform.scm.production.entity.StorageReturnLine;
 import com.easywing.platform.scm.production.mapper.StorageReturnHeaderMapper;
 import com.easywing.platform.scm.production.service.StorageReturnHeaderService;
 import com.easywing.platform.scm.production.service.StorageReturnLineService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 退货入库 服务实现（Task 53）
@@ -77,18 +76,20 @@ public class StorageReturnHeaderServiceImpl extends ServiceImpl<StorageReturnHea
         if (!DRAFT.equals(e.getAtt4())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅草稿(DRAFT)状态可提交");
         }
-        List<StorageReturnLine> lines = lineService.lambdaQuery()
-                .eq(StorageReturnLine::getHeadId, id).list();
+        List<StorageReturnLine> lines =
+                lineService.lambdaQuery().eq(StorageReturnLine::getHeadId, id).list();
         if (lines.isEmpty()) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "退货单无明细行，不可提交");
         }
-        double total = lines.stream().mapToDouble(l ->
-                l.getQtyTotal() == null ? 0 : l.getQtyTotal()).sum();
+        double total = lines.stream()
+                .mapToDouble(l -> l.getQtyTotal() == null ? 0 : l.getQtyTotal())
+                .sum();
         if (total <= 0) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "退货数量合计必须大于0");
         }
         // 库存联动：提交时校验出库仓库存量——InventoryClient（/api/v1/inventory/stocks）已就绪，待行物料编码映射后逐行校验
-        lambdaUpdate().eq(StorageReturnHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(StorageReturnHeader::getHeadId, id)
                 .set(StorageReturnHeader::getAtt4, PENDING)
                 .update();
     }
@@ -99,7 +100,8 @@ public class StorageReturnHeaderServiceImpl extends ServiceImpl<StorageReturnHea
         if (!PENDING.equals(e.getAtt4())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅待审核(PENDING)状态可审核");
         }
-        lambdaUpdate().eq(StorageReturnHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(StorageReturnHeader::getHeadId, id)
                 .set(StorageReturnHeader::getAtt4, OUTBOUNDED)
                 .update();
         // 库存联动：审核通过生成出库单——库存服务暂无出库单端点，待出库单模型落地后经 InventoryClient 接线
@@ -111,7 +113,8 @@ public class StorageReturnHeaderServiceImpl extends ServiceImpl<StorageReturnHea
         if (!OUTBOUNDED.equals(e.getAtt4())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅已出库(OUTBOUNDED)状态可完成");
         }
-        lambdaUpdate().eq(StorageReturnHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(StorageReturnHeader::getHeadId, id)
                 .set(StorageReturnHeader::getAtt4, COMPLETED)
                 .update();
         // 库存联动：出库完成回写库存（PUT /api/v1/inventory/stocks/{id}）——InventoryClient 已就绪，待行物料与库存 Id 映射后接线

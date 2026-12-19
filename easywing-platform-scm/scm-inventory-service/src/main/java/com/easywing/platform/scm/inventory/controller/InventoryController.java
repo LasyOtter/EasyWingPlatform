@@ -13,6 +13,9 @@ import com.easywing.platform.scm.inventory.service.InventoryService;
 import com.easywing.platform.scm.inventory.service.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,10 +25,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 库存 控制器（Task 58/60/64）
@@ -50,7 +49,8 @@ public class InventoryController {
 
     @GetMapping
     @Operation(summary = "列表（分页，按物料/仓库库位/批次筛选，byLot=true 按批次汇总）")
-    public Result<PageResult<Inventory>> list(PageQuery query,
+    public Result<PageResult<Inventory>> list(
+            PageQuery query,
             @RequestParam(required = false) String mtrCodeId,
             @RequestParam(required = false) String warehouseLocationId,
             @RequestParam(required = false) String lotNumber,
@@ -61,15 +61,17 @@ public class InventoryController {
                     .eq(warehouseLocationId != null, Inventory::getWarehouseLocationId, warehouseLocationId)
                     .isNotNull(Inventory::getLotNumber)
                     .list();
-            Map<String, List<Inventory>> grouped = all.stream()
-                    .collect(Collectors.groupingBy(Inventory::getLotNumber));
-            List<Inventory> aggregated = grouped.entrySet().stream().map(entry -> {
-                Inventory agg = new Inventory();
-                agg.setLotNumber(entry.getKey());
-                agg.setQuantity(entry.getValue().stream()
-                        .mapToDouble(i -> i.getQuantity() == null ? 0 : i.getQuantity()).sum());
-                return agg;
-            }).collect(Collectors.toList());
+            Map<String, List<Inventory>> grouped = all.stream().collect(Collectors.groupingBy(Inventory::getLotNumber));
+            List<Inventory> aggregated = grouped.entrySet().stream()
+                    .map(entry -> {
+                        Inventory agg = new Inventory();
+                        agg.setLotNumber(entry.getKey());
+                        agg.setQuantity(entry.getValue().stream()
+                                .mapToDouble(i -> i.getQuantity() == null ? 0 : i.getQuantity())
+                                .sum());
+                        return agg;
+                    })
+                    .collect(Collectors.toList());
             return Result.ok(PageResult.of(aggregated, aggregated.size()));
         }
         LambdaQueryWrapper<Inventory> wrapper = new LambdaQueryWrapper<>();
@@ -97,7 +99,8 @@ public class InventoryController {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "库存不存在: " + id);
         }
-        return Result.ok(transactionService.lambdaQuery()
+        return Result.ok(transactionService
+                .lambdaQuery()
                 .eq(Transaction::getSourceHeadId, id)
                 .orderByDesc(Transaction::getCreateDate)
                 .list());

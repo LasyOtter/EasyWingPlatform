@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * InvoiceInfo 实体
  * <p>
@@ -37,6 +36,4 @@ public class InvoiceInfo extends ScmBaseEntity {
      */
     @TableField("InvoiceTitle")
     private String invoiceTitle;
-
 }
-

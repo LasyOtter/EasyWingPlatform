@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.purchase.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * StorageQualityLine 实体
@@ -54,6 +53,4 @@ public class StorageQualityLine extends ScmAuditBase {
      */
     @TableField("WarehouseId")
     private String warehouseId;
-
 }
-

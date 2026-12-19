@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.ExcelImportLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ExcelImportLogService extends IService<ExcelImportLog> {
-}
+public interface ExcelImportLogService extends IService<ExcelImportLog> {}

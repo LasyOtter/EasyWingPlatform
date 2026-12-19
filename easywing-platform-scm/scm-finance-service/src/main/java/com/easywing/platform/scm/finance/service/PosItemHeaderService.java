@@ -9,5 +9,4 @@ import com.easywing.platform.scm.finance.entity.PosItemHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PosItemHeaderService extends IService<PosItemHeader> {
-}
+public interface PosItemHeaderService extends IService<PosItemHeader> {}

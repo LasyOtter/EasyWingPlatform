@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.BomCostHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BomCostHeaderService extends IService<BomCostHeader> {
-}
+public interface BomCostHeaderService extends IService<BomCostHeader> {}

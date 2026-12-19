@@ -1,14 +1,13 @@
 package com.easywing.platform.scm.production.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * DelayApplyLine 实体
@@ -73,6 +72,4 @@ public class DelayApplyLine extends ScmAuditBase {
      */
     @TableField("DelayRemark")
     private String delayRemark;
-
 }
-

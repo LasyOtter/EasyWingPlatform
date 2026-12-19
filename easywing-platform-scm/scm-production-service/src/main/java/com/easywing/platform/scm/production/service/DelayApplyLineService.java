@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.DelayApplyLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DelayApplyLineService extends IService<DelayApplyLine> {
-}
+public interface DelayApplyLineService extends IService<DelayApplyLine> {}

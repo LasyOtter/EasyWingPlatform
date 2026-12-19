@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.LoginLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface LoginLogService extends IService<LoginLog> {
-}
+public interface LoginLogService extends IService<LoginLog> {}

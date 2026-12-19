@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * MtrNumChange 实体
  * <p>
@@ -43,6 +42,4 @@ public class MtrNumChange extends ScmBaseEntity {
      */
     @TableField("NewUseNum")
     private Double newUseNum;
-
 }
-

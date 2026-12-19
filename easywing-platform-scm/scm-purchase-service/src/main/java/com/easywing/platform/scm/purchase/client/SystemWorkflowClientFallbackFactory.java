@@ -2,10 +2,9 @@ package com.easywing.platform.scm.purchase.client;
 
 import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.common.constant.ScmErrorCode;
+import java.util.Map;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
-
-import java.util.Map;
 
 /**
  * 系统服务工作流客户端降级工厂（服务不可用时返回 503，调用方按 isSuccess() 分流）。

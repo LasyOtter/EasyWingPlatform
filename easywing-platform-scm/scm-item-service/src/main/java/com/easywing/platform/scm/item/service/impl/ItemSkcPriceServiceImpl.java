@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ItemSkcPriceServiceImpl extends ServiceImpl<ItemSkcPriceMapper, ItemSkcPrice> implements ItemSkcPriceService {
-}
+public class ItemSkcPriceServiceImpl extends ServiceImpl<ItemSkcPriceMapper, ItemSkcPrice>
+        implements ItemSkcPriceService {}

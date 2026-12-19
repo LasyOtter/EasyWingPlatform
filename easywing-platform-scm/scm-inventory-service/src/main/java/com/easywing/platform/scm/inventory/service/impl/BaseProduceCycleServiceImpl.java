@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BaseProduceCycleServiceImpl extends ServiceImpl<BaseProduceCycleMapper, BaseProduceCycle> implements BaseProduceCycleService {
+public class BaseProduceCycleServiceImpl extends ServiceImpl<BaseProduceCycleMapper, BaseProduceCycle>
+        implements BaseProduceCycleService {
 
     @Override
     public boolean save(BaseProduceCycle e) {
@@ -31,9 +32,17 @@ public class BaseProduceCycleServiceImpl extends ServiceImpl<BaseProduceCycleMap
     }
 
     private void validate(BaseProduceCycle e) {
-        if (!StringUtils.hasText(e.getSeason())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "season 不能为空"); }
-        if (!StringUtils.hasText(e.getStyleType())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "styleType 不能为空"); }
-        if (e.getFirstCycle() != null && e.getFirstCycle() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "firstCycle 不能为负"); }
-        if (e.getReorderCycle() != null && e.getReorderCycle() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "reorderCycle 不能为负"); }
+        if (!StringUtils.hasText(e.getSeason())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "season 不能为空");
+        }
+        if (!StringUtils.hasText(e.getStyleType())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "styleType 不能为空");
+        }
+        if (e.getFirstCycle() != null && e.getFirstCycle() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "firstCycle 不能为负");
+        }
+        if (e.getReorderCycle() != null && e.getReorderCycle() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "reorderCycle 不能为负");
+        }
     }
 }

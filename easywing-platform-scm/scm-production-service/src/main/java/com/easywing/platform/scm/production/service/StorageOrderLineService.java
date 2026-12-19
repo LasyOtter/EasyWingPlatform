@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.StorageOrderLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface StorageOrderLineService extends IService<StorageOrderLine> {
-}
+public interface StorageOrderLineService extends IService<StorageOrderLine> {}

@@ -8,7 +8,6 @@ import com.easywing.platform.scm.design.mapper.ItemPartDataMapper;
 import com.easywing.platform.scm.design.service.ItemPartDataService;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 /**
  * 部件数据 服务实现
@@ -20,8 +19,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
  * @since 1.0.0
  */
 @Service
-public class ItemPartDataServiceImpl
-        extends ServiceImpl<ItemPartDataMapper, ItemPartData>
+public class ItemPartDataServiceImpl extends ServiceImpl<ItemPartDataMapper, ItemPartData>
         implements ItemPartDataService {
 
     @Override
@@ -30,7 +28,9 @@ public class ItemPartDataServiceImpl
             throw new BizException(ErrorCode.MISSING_PARAMETER, "partName必填");
         if (!StringUtils.hasText(entity.getPartCode()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "partCode必填");
-        boolean exists = lambdaQuery().eq(ItemPartData::getPartCode, entity.getPartCode()).exists();
+        boolean exists = lambdaQuery()
+                .eq(ItemPartData::getPartCode, entity.getPartCode())
+                .exists();
         if (exists) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "partCode已存在: " + entity.getPartCode());
         return super.save(entity);
     }

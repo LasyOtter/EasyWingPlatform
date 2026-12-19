@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class MenuFavoriteServiceImpl extends ServiceImpl<MenuFavoriteMapper, MenuFavorite> implements MenuFavoriteService {
-}
+public class MenuFavoriteServiceImpl extends ServiceImpl<MenuFavoriteMapper, MenuFavorite>
+        implements MenuFavoriteService {}

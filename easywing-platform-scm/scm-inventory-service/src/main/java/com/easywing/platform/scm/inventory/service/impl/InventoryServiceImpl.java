@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory>
-        implements InventoryService {
+public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory> implements InventoryService {
 
     @Override
     public boolean save(Inventory entity) {
@@ -57,11 +56,11 @@ public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory
         Inventory e = getOrThrow(id);
         double availableQty = InventoryService.available(e);
         if (qty > availableQty) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "冻结数量超过可用数量: " + availableQty);
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "冻结数量超过可用数量: " + availableQty);
         }
         double frozen = (e.getAtt1() == null ? 0 : e.getAtt1()) + qty;
-        lambdaUpdate().eq(Inventory::getId, id)
+        lambdaUpdate()
+                .eq(Inventory::getId, id)
                 .set(Inventory::getAtt1, frozen)
                 .set(Inventory::getAtt4, reason)
                 .update();
@@ -76,7 +75,8 @@ public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory
         if (e.getAtt1() == null || e.getAtt1() <= 0) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "库存无冻结数量");
         }
-        lambdaUpdate().eq(Inventory::getId, id)
+        lambdaUpdate()
+                .eq(Inventory::getId, id)
                 .set(Inventory::getAtt1, 0d)
                 .set(Inventory::getAtt4, reason)
                 .update();

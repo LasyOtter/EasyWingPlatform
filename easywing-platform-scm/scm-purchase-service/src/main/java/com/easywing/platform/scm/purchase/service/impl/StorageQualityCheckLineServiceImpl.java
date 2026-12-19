@@ -8,10 +8,9 @@ import com.easywing.platform.scm.purchase.entity.StorageQualityCheckLine;
 import com.easywing.platform.scm.purchase.mapper.StorageQualityCheckHeaderMapper;
 import com.easywing.platform.scm.purchase.mapper.StorageQualityCheckLineMapper;
 import com.easywing.platform.scm.purchase.service.StorageQualityCheckLineService;
+import java.io.Serializable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.io.Serializable;
 
 /**
  * 采购质检行 服务实现（Task 52）
@@ -75,8 +74,7 @@ public class StorageQualityCheckLineServiceImpl
         if (StringUtils.hasText(e.getCheckStatus())
                 && !StorageQualityCheckHeaderServiceImpl.CHECK_PASS.equals(e.getCheckStatus())
                 && !StorageQualityCheckHeaderServiceImpl.CHECK_FAIL.equals(e.getCheckStatus())) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "判定结果(CheckStatus)仅允许 PASS/FAIL");
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "判定结果(CheckStatus)仅允许 PASS/FAIL");
         }
     }
 

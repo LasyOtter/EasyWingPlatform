@@ -1,18 +1,19 @@
 package com.easywing.platform.scm.design.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.design.entity.ProcessCost;
+import com.easywing.platform.scm.design.mapper.DesignLookupMapper;
 import com.easywing.platform.scm.design.mapper.ProcessCostMapper;
 import com.easywing.platform.scm.design.service.ProcessCostService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * 工艺成本 服务实现（三套共用一张表）
@@ -41,9 +42,7 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class ProcessCostServiceImpl
-        extends ServiceImpl<ProcessCostMapper, ProcessCost>
-        implements ProcessCostService {
+public class ProcessCostServiceImpl extends ServiceImpl<ProcessCostMapper, ProcessCost> implements ProcessCostService {
 
     /** 审核状态：待提交 */
     private static final int AUDIT_UNSTART = 0;
@@ -54,10 +53,10 @@ public class ProcessCostServiceImpl
     /** 审核状态：通过 */
     private static final int AUDIT_END = 3;
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final DesignLookupMapper lookupMapper;
 
-    public ProcessCostServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public ProcessCostServiceImpl(DesignLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     // ==================== 类别工具 ====================
@@ -76,8 +75,7 @@ public class ProcessCostServiceImpl
             case CAT_PRODUCTION -> "P";
             case CAT_SECONDARY -> "E";
             case CAT_ODM -> "M";
-            default -> throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "未知的成本类别: " + e.getCategory());
+            default -> throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "未知的成本类别: " + e.getCategory());
         };
     }
 
@@ -88,8 +86,8 @@ public class ProcessCostServiceImpl
         if (!CAT_PRODUCTION.equals(e.getCategory())
                 && !CAT_SECONDARY.equals(e.getCategory())
                 && !CAT_ODM.equals(e.getCategory())) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "未知的成本类别: " + e.getCategory() + "（应为生产加工/二次加工/ODM成本）");
+            throw new BizException(
+                    ErrorCode.BUSINESS_RULE_VIOLATION, "未知的成本类别: " + e.getCategory() + "（应为生产加工/二次加工/ODM成本）");
         }
     }
 
@@ -104,17 +102,16 @@ public class ProcessCostServiceImpl
         if (!StringUtils.hasText(e.getDsId())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "设计款号不得为空（dsId必填）");
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT Id, DesignCode FROM DS_Design WHERE Id = ?", e.getDsId());
-        if (rows.isEmpty()) {
+        Map<String, Object> ds = lookupMapper.selectDesignById(e.getDsId());
+        if (ds == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "找不到设计款号");
         }
-        return rows.get(0);
+        return ds;
     }
 
     private String designCodeOf(ProcessCost e) {
         Map<String, Object> ds = resolveDesign(e);
-        Object code = valueOf(ds, "DesignCode");
+        Object code = valueOf(ds, "designCode");
         return code == null ? "" : String.valueOf(code);
     }
 
@@ -122,33 +119,27 @@ public class ProcessCostServiceImpl
         if (!StringUtils.hasText(colorId)) {
             return "";
         }
-        List<String> r = jdbcTemplate.queryForList(
-                "SELECT Name FROM BASE_Color WHERE Id = ?", String.class, colorId);
-        return r.isEmpty() ? colorId : r.get(0);
+        String name = lookupMapper.selectColorName(colorId);
+        return name == null ? colorId : name;
     }
 
     private void requireColor(ProcessCost e) {
         if (!StringUtils.hasText(e.getColorId())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "颜色不能为空！");
         }
-        Integer n = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM BASE_Color WHERE Id = ?", Integer.class, e.getColorId());
-        if (n == null || n == 0) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    String.format("找不到颜色【%s】！", e.getColorId()));
+        long n = lookupMapper.countColorById(e.getColorId());
+        if (n == 0L) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, String.format("找不到颜色【%s】！", e.getColorId()));
         }
     }
 
     private void requireVendor(ProcessCost e, boolean odm) {
         if (!StringUtils.hasText(e.getProcessVdId())) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
-                    odm ? "供应商不能为空！" : "processVdId必填");
+            throw new BizException(ErrorCode.MISSING_PARAMETER, odm ? "供应商不能为空！" : "processVdId必填");
         }
-        Integer n = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM VD_Vendor WHERE Id = ?", Integer.class, e.getProcessVdId());
-        if (n == null || n == 0) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    odm ? "找不到供应商！" : "找不到加工厂！");
+        long n = lookupMapper.countVendorById(e.getProcessVdId());
+        if (n == 0L) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, odm ? "找不到供应商！" : "找不到加工厂！");
         }
     }
 
@@ -162,13 +153,7 @@ public class ProcessCostServiceImpl
      * 因此实际只有 "1" 放行，其余一律拦截，如需按人放行后续补齐。
      */
     private String addConfig(String code) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT ParaValue FROM SYS_Config WHERE ParaCode = ? LIMIT 1", code);
-        if (rows.isEmpty()) {
-            return null;
-        }
-        Object v = valueOf(rows.get(0), "ParaValue");
-        return v == null ? null : String.valueOf(v);
+        return lookupMapper.selectConfigValue(code);
     }
 
     /** 本次新增是否放行（已有大货BOM也不拦截） */
@@ -176,8 +161,7 @@ public class ProcessCostServiceImpl
         if (!CAT_SECONDARY.equals(e.getCategory()) && !CAT_ODM.equals(e.getCategory())) {
             return false; // 生产加工无此放行（原 C1 无该逻辑）
         }
-        String code = CAT_SECONDARY.equals(e.getCategory())
-                ? "CST_PROCESSCOST2_FOR_ADD" : "CST_PROCESSCOST3_FOR_ADD";
+        String code = CAT_SECONDARY.equals(e.getCategory()) ? "CST_PROCESSCOST2_FOR_ADD" : "CST_PROCESSCOST3_FOR_ADD";
         String val = addConfig(code);
         if (!StringUtils.hasText(val)) {
             return false;
@@ -194,21 +178,8 @@ public class ProcessCostServiceImpl
         if (canAddWhenHasItemBom(e)) {
             return;
         }
-        Integer n;
-        if (needsColor(e)) {
-            n = jdbcTemplate.queryForObject("""
-                    SELECT COUNT(*) FROM DS_ItemBomHeader h
-                    JOIN DS_ItemSkc sk ON sk.Id = h.ItemSkcId
-                    WHERE h.AuditStatus IN (1, 3) AND sk.DsId = ? AND sk.ColorId = ?
-                    """, Integer.class, e.getDsId(), e.getColorId());
-        } else {
-            n = jdbcTemplate.queryForObject("""
-                    SELECT COUNT(*) FROM DS_ItemBomHeader h
-                    JOIN DS_ItemSkc sk ON sk.Id = h.ItemSkcId
-                    WHERE h.AuditStatus IN (1, 3) AND sk.DsId = ?
-                    """, Integer.class, e.getDsId());
-        }
-        if (n != null && n > 0) {
+        long n = lookupMapper.countSubmittedItemBom(e.getDsId(), needsColor(e) ? e.getColorId() : null);
+        if (n > 0L) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "大货BOM已提交，不能新增！");
         }
     }
@@ -218,10 +189,12 @@ public class ProcessCostServiceImpl
     /** 按「款号 + 字母 + 两位流水」取下一个序号（MAX(OrderNum) 解析），与原系统一致 */
     private String nextOrderNum(ProcessCost e, String designCode) {
         String letter = codeLetter(e);
-        String max = jdbcTemplate.queryForObject("""
-                SELECT MAX(OrderNum) FROM CST_ProcessCost
-                WHERE Category = ? AND DsId = ?
-                """, String.class, e.getCategory(), e.getDsId());
+        List<ProcessCost> candidates = list(new LambdaQueryWrapper<ProcessCost>()
+                .select(ProcessCost::getOrderNum)
+                .eq(ProcessCost::getCategory, e.getCategory())
+                .eq(ProcessCost::getDsId, e.getDsId())
+                .orderByDesc(ProcessCost::getOrderNum));
+        String max = candidates.isEmpty() ? null : candidates.get(0).getOrderNum();
         if (!StringUtils.hasText(max)) {
             return designCode + letter + "01";
         }
@@ -230,8 +203,7 @@ public class ProcessCostServiceImpl
         try {
             idx = Integer.parseInt(suffix) + 1;
         } catch (NumberFormatException ex) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "费用代码尾数解析失败: " + max);
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "费用代码尾数解析失败: " + max);
         }
         return String.format("%s%s%02d", designCode, letter, idx);
     }
@@ -239,29 +211,24 @@ public class ProcessCostServiceImpl
     // ==================== 唯一性 ====================
 
     private void validateUnique(ProcessCost e, String selfId) {
-        List<Map<String, Object>> rows;
+        LambdaQueryWrapper<ProcessCost> query =
+                new LambdaQueryWrapper<ProcessCost>().select(ProcessCost::getId).eq(ProcessCost::getDsId, e.getDsId());
         if (CAT_PRODUCTION.equals(e.getCategory())) {
-            rows = jdbcTemplate.queryForList("""
-                    SELECT Id FROM CST_ProcessCost WHERE DsId = ? AND Category = ?
-                    """, e.getDsId(), e.getCategory());
+            query.eq(ProcessCost::getCategory, e.getCategory());
         } else if (CAT_ODM.equals(e.getCategory())) {
-            rows = jdbcTemplate.queryForList("""
-                    SELECT Id FROM CST_ProcessCost
-                    WHERE Category = 'ODM成本' AND DsId = ? AND ProcessCategory = ? AND ColorId = ?
-                    """, e.getDsId(), normCategory(e), e.getColorId());
+            query.eq(ProcessCost::getCategory, CAT_ODM)
+                    .eq(ProcessCost::getProcessCategory, normCategory(e))
+                    .eq(ProcessCost::getColorId, e.getColorId());
         } else {
-            rows = jdbcTemplate.queryForList("""
-                    SELECT Id FROM CST_ProcessCost
-                    WHERE DsId = ? AND ProcessCategory = ? AND ColorId = ?
-                    """, e.getDsId(), normCategory(e), e.getColorId());
+            query.eq(ProcessCost::getProcessCategory, normCategory(e)).eq(ProcessCost::getColorId, e.getColorId());
         }
-        for (Map<String, Object> r : rows) {
-            Object id = valueOf(r, "Id");
-            if (selfId == null || !selfId.equals(String.valueOf(id))) {
+        for (ProcessCost r : list(query)) {
+            String id = r.getId();
+            if (selfId == null || !selfId.equals(id)) {
                 String msg = CAT_PRODUCTION.equals(e.getCategory())
-                        ? String.format("设计款号【%s】已存在，加工类型【%s】已存在，不能重复添加！",
-                                designCodeOf(e), e.getCategory())
-                        : String.format("设计款号【%s】，加工类别【%s】，颜色【%s】已存在，不能重复添加！",
+                        ? String.format("设计款号【%s】已存在，加工类型【%s】已存在，不能重复添加！", designCodeOf(e), e.getCategory())
+                        : String.format(
+                                "设计款号【%s】，加工类别【%s】，颜色【%s】已存在，不能重复添加！",
                                 designCodeOf(e), normCategory(e), colorNameOf(e.getColorId()));
                 throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, msg);
             }
@@ -321,11 +288,11 @@ public class ProcessCostServiceImpl
 
     private void requireEditable(Integer status, String action) {
         if (!isAuditUnStartOrBack(status)) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "当前审核状态不能" + action + "！");
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "当前审核状态不能" + action + "！");
         }
     }
 
+    /** 大小写无关读取 Map 值（兼容驱动对列别名大小写的差异） */
     private static Object valueOf(Map<String, Object> row, String key) {
         if (row == null) {
             return null;
@@ -446,8 +413,8 @@ public class ProcessCostServiceImpl
             throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "审核通过，无法删除");
         }
         if (st != null && st == AUDIT_GOING) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    CAT_ODM.equals(old.getCategory()) ? "当前状态不可删除" : "正在审核，无法删除");
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, CAT_ODM.equals(old.getCategory()) ? "当前状态不可删除" : "正在审核，无法删除");
         }
         // ODM 原系统删除前置检查 IsAuditUnStartOrBack，拒绝(4)也不允许删除
         if (CAT_ODM.equals(old.getCategory()) && !isAuditUnStartOrBack(st)) {

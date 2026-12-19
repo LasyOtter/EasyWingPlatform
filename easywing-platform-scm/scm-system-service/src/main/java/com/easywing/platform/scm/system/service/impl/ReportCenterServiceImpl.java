@@ -14,10 +14,6 @@ import com.easywing.platform.scm.system.service.MessageChannelService;
 import com.easywing.platform.scm.system.service.ReportCenterService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,6 +24,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * 报表模板中心 服务实现（扩展需求 8）
@@ -47,17 +46,25 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
     private static final Map<String, List<String[]>> DATA_SOURCE_FIELDS = new LinkedHashMap<>();
 
     static {
-        DATA_SOURCE_FIELDS.put("inventory-summary", List.of(
-                new String[]{"key", "维度"}, new String[]{"beginQty", "期初"},
-                new String[]{"inQty", "入库"}, new String[]{"outQty", "出库"},
-                new String[]{"endQty", "期末"}));
-        DATA_SOURCE_FIELDS.put("inventory-detail", List.of(
-                new String[]{"transactionType", "类型"}, new String[]{"mtrCodeId", "物料编码"},
-                new String[]{"qty", "数量"}, new String[]{"direction", "方向"},
-                new String[]{"lotNumber", "批次"}, new String[]{"createDate", "时间"}));
-        DATA_SOURCE_FIELDS.put("inventory-age", List.of(
-                new String[]{"bucket", "库龄区间"}, new String[]{"totalQty", "数量"},
-                new String[]{"skuCount", "SKU数"}));
+        DATA_SOURCE_FIELDS.put(
+                "inventory-summary",
+                List.of(
+                        new String[] {"key", "维度"},
+                        new String[] {"beginQty", "期初"},
+                        new String[] {"inQty", "入库"},
+                        new String[] {"outQty", "出库"},
+                        new String[] {"endQty", "期末"}));
+        DATA_SOURCE_FIELDS.put(
+                "inventory-detail",
+                List.of(
+                        new String[] {"transactionType", "类型"}, new String[] {"mtrCodeId", "物料编码"},
+                        new String[] {"qty", "数量"}, new String[] {"direction", "方向"},
+                        new String[] {"lotNumber", "批次"}, new String[] {"createDate", "时间"}));
+        DATA_SOURCE_FIELDS.put(
+                "inventory-age",
+                List.of(new String[] {"bucket", "库龄区间"}, new String[] {"totalQty", "数量"}, new String[] {
+                    "skuCount", "SKU数"
+                }));
     }
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
@@ -67,9 +74,10 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
     private final MessageChannelService channelService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public ReportCenterServiceImpl(ReportScheduleMapper scheduleMapper,
-                                   MessageSendLogMapper sendLogMapper,
-                                   MessageChannelService channelService) {
+    public ReportCenterServiceImpl(
+            ReportScheduleMapper scheduleMapper,
+            MessageSendLogMapper sendLogMapper,
+            MessageChannelService channelService) {
         this.scheduleMapper = scheduleMapper;
         this.sendLogMapper = sendLogMapper;
         this.channelService = channelService;
@@ -86,11 +94,15 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         if (!StringUtils.hasText(t.getStatus())) {
             t.setStatus(TPL_DRAFT);
         }
-        boolean dupName = lambdaQuery().eq(ReportTemplate::getTemplateName, t.getTemplateName()).exists();
+        boolean dupName = lambdaQuery()
+                .eq(ReportTemplate::getTemplateName, t.getTemplateName())
+                .exists();
         if (dupName) {
             throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "模板名称已存在: " + t.getTemplateName());
         }
-        boolean dupCode = lambdaQuery().eq(ReportTemplate::getTemplateCode, t.getTemplateCode()).exists();
+        boolean dupCode = lambdaQuery()
+                .eq(ReportTemplate::getTemplateCode, t.getTemplateCode())
+                .exists();
         if (dupCode) {
             throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "模板编码已存在: " + t.getTemplateCode());
         }
@@ -106,14 +118,16 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
     public ReportTemplate updateTemplate(ReportTemplate t) {
         ReportTemplate exist = getOrThrow(t.getId());
         validateTemplate(t);
-        if (TPL_ENABLED.equals(exist.getStatus()) && StringUtils.hasText(t.getStatus())
+        if (TPL_ENABLED.equals(exist.getStatus())
+                && StringUtils.hasText(t.getStatus())
                 && !TPL_ENABLED.equals(t.getStatus())) {
             // 由启用改为其他状态时按停用处理（联动任务）
             t.setStatus(TPL_DISABLED);
         }
         boolean dupName = lambdaQuery()
                 .eq(ReportTemplate::getTemplateName, t.getTemplateName())
-                .ne(ReportTemplate::getId, t.getId()).exists();
+                .ne(ReportTemplate::getId, t.getId())
+                .exists();
         if (dupName) {
             throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "模板名称已存在: " + t.getTemplateName());
         }
@@ -152,16 +166,20 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         if (!StringUtils.hasText(t.getDataSource())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "数据源必填");
         }
-        lambdaUpdate().eq(ReportTemplate::getId, id)
-                .set(ReportTemplate::getStatus, TPL_ENABLED).update();
+        lambdaUpdate()
+                .eq(ReportTemplate::getId, id)
+                .set(ReportTemplate::getStatus, TPL_ENABLED)
+                .update();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void disableTemplate(String id) {
         getOrThrow(id);
-        lambdaUpdate().eq(ReportTemplate::getId, id)
-                .set(ReportTemplate::getStatus, TPL_DISABLED).update();
+        lambdaUpdate()
+                .eq(ReportTemplate::getId, id)
+                .set(ReportTemplate::getStatus, TPL_DISABLED)
+                .update();
         pauseSchedulesOf(id);
     }
 
@@ -232,10 +250,12 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
     @Override
     public void disableSchedule(String id) {
         getScheduleOrThrow(id);
-        scheduleMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReportSchedule>()
-                .eq(ReportSchedule::getId, id)
-                .set(ReportSchedule::getStatus, SCH_DISABLED)
-                .set(ReportSchedule::getNextRunDate, null));
+        scheduleMapper.update(
+                null,
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReportSchedule>()
+                        .eq(ReportSchedule::getId, id)
+                        .set(ReportSchedule::getStatus, SCH_DISABLED)
+                        .set(ReportSchedule::getNextRunDate, null));
     }
 
     @Override
@@ -253,8 +273,8 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         String content = buildReportContent(tpl);
         // 渠道推送：写发送日志（渠道未配置时记为 FAILED 并给出原因）
         String messageId = "RPT" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-        Map<String, Object> sendResult = channelService.send(
-                s.getSendType(), s.getReceiver(), content, messageId, tpl.getTemplateName());
+        Map<String, Object> sendResult =
+                channelService.send(s.getSendType(), s.getReceiver(), content, messageId, tpl.getTemplateName());
 
         LocalDateTime now = LocalDateTime.now();
         s.setLastRunDate(now);
@@ -341,9 +361,13 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         }
         sb.append('\n');
         // 数据行由数据源服务提供；此处输出模板口径声明，实际取数在报表查询页按同字段渲染
-        sb.append("# 数据源=").append(tpl.getDataSource())
-                .append(" 报表类型=").append(tpl.getReportType())
-                .append(" 生成时间=").append(LocalDateTime.now()).append('\n');
+        sb.append("# 数据源=")
+                .append(tpl.getDataSource())
+                .append(" 报表类型=")
+                .append(tpl.getReportType())
+                .append(" 生成时间=")
+                .append(LocalDateTime.now())
+                .append('\n');
         return sb.toString();
     }
 
@@ -364,7 +388,7 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
                     throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "字段配置存在缺失 field 的项");
                 }
                 String label = n.path("label").asText(field);
-                out.add(new String[]{field, label});
+                out.add(new String[] {field, label});
             }
             return out;
         } catch (BizException e) {
@@ -399,11 +423,12 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         if (StringUtils.hasText(t.getFieldConfig())) {
             // 校验每个字段都属于该数据源
             List<String> allowed = DATA_SOURCE_FIELDS.get(t.getDataSource()).stream()
-                    .map(f -> f[0]).toList();
+                    .map(f -> f[0])
+                    .toList();
             for (String[] f : parseFields(t.getFieldConfig())) {
                 if (!allowed.contains(f[0])) {
-                    throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                            "字段 " + f[0] + " 不属于数据源 " + t.getDataSource());
+                    throw new BizException(
+                            ErrorCode.BUSINESS_RULE_VIOLATION, "字段 " + f[0] + " 不属于数据源 " + t.getDataSource());
                 }
             }
         }
@@ -420,10 +445,10 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         if (!StringUtils.hasText(s.getTemplateId())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "必须关联报表模板");
         }
-        String cycle = StringUtils.hasText(s.getCycleType()) ? s.getCycleType().trim().toUpperCase() : "";
+        String cycle =
+                StringUtils.hasText(s.getCycleType()) ? s.getCycleType().trim().toUpperCase() : "";
         if (!List.of("ONCE", "DAILY", "WEEKLY", "MONTHLY").contains(cycle)) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
-                    "周期类型必填且须为 ONCE/DAILY/WEEKLY/MONTHLY");
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "周期类型必填且须为 ONCE/DAILY/WEEKLY/MONTHLY");
         }
         s.setCycleType(cycle);
         if (!StringUtils.hasText(s.getReceiver())) {
@@ -438,18 +463,19 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
 
     private void requireTemplateEnabled(ReportTemplate tpl) {
         if (!TPL_ENABLED.equals(tpl.getStatus())) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "模板未启用，不可被定时任务引用: " + tpl.getTemplateName());
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "模板未启用，不可被定时任务引用: " + tpl.getTemplateName());
         }
     }
 
     private void pauseSchedulesOf(String templateId) {
         // 用 lambdaUpdate 显式 set，避免 updateById 对 null 字段跳过导致 NextRunDate 未清空
-        scheduleMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReportSchedule>()
-                .eq(ReportSchedule::getTemplateId, templateId)
-                .eq(ReportSchedule::getStatus, SCH_ENABLED)
-                .set(ReportSchedule::getStatus, SCH_DISABLED)
-                .set(ReportSchedule::getNextRunDate, null));
+        scheduleMapper.update(
+                null,
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ReportSchedule>()
+                        .eq(ReportSchedule::getTemplateId, templateId)
+                        .eq(ReportSchedule::getStatus, SCH_ENABLED)
+                        .set(ReportSchedule::getStatus, SCH_DISABLED)
+                        .set(ReportSchedule::getNextRunDate, null));
     }
 
     private ReportTemplate getOrThrow(String id) {
@@ -500,7 +526,8 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         try {
             return LocalDate.parse(n.path(key).asText());
         } catch (Exception e) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER, key + " 日期格式非法: " + n.path(key).asText());
+            throw new BizException(
+                    ErrorCode.MISSING_PARAMETER, key + " 日期格式非法: " + n.path(key).asText());
         }
     }
 
@@ -520,7 +547,8 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
         try {
             return DayOfWeek.valueOf(n.path(key).asText().trim().toUpperCase());
         } catch (Exception e) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
+            throw new BizException(
+                    ErrorCode.MISSING_PARAMETER,
                     key + " 取值非法(如 MONDAY): " + n.path(key).asText());
         }
     }
@@ -532,7 +560,7 @@ public class ReportCenterServiceImpl extends ServiceImpl<ReportTemplateMapper, R
 
     /** 发送日志（由渠道服务写入，这里仅暴露查询辅助） */
     List<MessageSendLog> logsOf(String messageId) {
-        return sendLogMapper.selectList(new LambdaQueryWrapper<MessageSendLog>()
-                .eq(MessageSendLog::getMessageId, messageId));
+        return sendLogMapper.selectList(
+                new LambdaQueryWrapper<MessageSendLog>().eq(MessageSendLog::getMessageId, messageId));
     }
 }

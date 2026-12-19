@@ -1,13 +1,12 @@
 package com.easywing.platform.scm.finance.entity;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmAuditBase;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * PrePayHeader 实体
@@ -44,6 +43,4 @@ public class PrePayHeader extends ScmAuditBase {
     /** 退款账号（提交前校验必填） */
     @TableField("RefundAccount")
     private String refundAccount;
-
 }
-

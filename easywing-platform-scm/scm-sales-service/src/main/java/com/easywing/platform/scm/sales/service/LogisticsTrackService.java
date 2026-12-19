@@ -9,5 +9,4 @@ import com.easywing.platform.scm.sales.entity.LogisticsTrack;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface LogisticsTrackService extends IService<LogisticsTrack> {
-}
+public interface LogisticsTrackService extends IService<LogisticsTrack> {}

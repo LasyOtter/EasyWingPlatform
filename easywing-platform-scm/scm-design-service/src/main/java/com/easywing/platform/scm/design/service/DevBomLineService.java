@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.DevBomLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DevBomLineService extends IService<DevBomLine> {
-}
+public interface DevBomLineService extends IService<DevBomLine> {}

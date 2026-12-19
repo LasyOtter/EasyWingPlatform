@@ -19,14 +19,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class BaseIngredientsServiceImpl
-        extends ServiceImpl<BaseIngredientsMapper, BaseIngredients>
+public class BaseIngredientsServiceImpl extends ServiceImpl<BaseIngredientsMapper, BaseIngredients>
         implements BaseIngredientsService {
 
     @Override
     public boolean save(BaseIngredients entity) {
-        if (!StringUtils.hasText(entity.getVdCode()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdCode必填");
+        if (!StringUtils.hasText(entity.getVdCode())) throw new BizException(ErrorCode.MISSING_PARAMETER, "vdCode必填");
         if (!StringUtils.hasText(entity.getItemName()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "itemName必填");
         if (entity.getBasePrice() != null && entity.getBasePrice() < 0)

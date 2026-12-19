@@ -11,6 +11,7 @@ import com.easywing.platform.scm.design.entity.TechAttr;
 import com.easywing.platform.scm.design.service.TechAttrService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,8 +20,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * TechAttr 控制器
@@ -79,8 +78,8 @@ public class TechAttrController {
 
     @PostMapping("/{id}/status")
     @Operation(summary = "启停（启用直接生效；停用需主管审批通过后生效）")
-    public Result<Map<String, Object>> setStatus(@PathVariable String id,
-                                                 @RequestBody(required = false) StatusRequest req) {
+    public Result<Map<String, Object>> setStatus(
+            @PathVariable String id, @RequestBody(required = false) StatusRequest req) {
         boolean enabled = req == null || req.getEnabled() == null || req.getEnabled();
         String opinion = req == null ? null : req.getOpinion();
         String user = req == null ? null : req.getUser();
@@ -93,12 +92,29 @@ public class TechAttrController {
         private String opinion;
         private String user;
 
-        public Boolean getEnabled() { return enabled; }
-        public void setEnabled(Boolean enabled) { this.enabled = enabled; }
-        public String getOpinion() { return opinion; }
-        public void setOpinion(String opinion) { this.opinion = opinion; }
-        public String getUser() { return user; }
-        public void setUser(String user) { this.user = user; }
+        public Boolean getEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(Boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getOpinion() {
+            return opinion;
+        }
+
+        public void setOpinion(String opinion) {
+            this.opinion = opinion;
+        }
+
+        public String getUser() {
+            return user;
+        }
+
+        public void setUser(String user) {
+            this.user = user;
+        }
     }
 
     @DeleteMapping("/{id}")

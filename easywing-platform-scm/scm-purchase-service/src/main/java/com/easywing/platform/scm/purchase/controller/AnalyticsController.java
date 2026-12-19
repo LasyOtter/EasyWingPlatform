@@ -5,14 +5,13 @@ import com.easywing.platform.scm.purchase.entity.ProductHeader;
 import com.easywing.platform.scm.purchase.mapper.ProductHeaderMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 采购/订单分析 控制器（Task 80 采购订单分析 + Task 92 采购分析 + Task 94 订单分析）
@@ -50,8 +49,14 @@ public class AnalyticsController {
     public Result<Map<String, List<ProductHeader>>> ordersOntime() {
         List<ProductHeader> all = productHeaderMapper.selectList(null);
         return Result.ok(Map.of(
-                "ontime", all.stream().filter(p -> p.getStorageOntimeDate() != null).toList(),
-                "delayed", all.stream().filter(p -> p.getStorageOntimeDate() == null).toList()));
+                "ontime",
+                        all.stream()
+                                .filter(p -> p.getStorageOntimeDate() != null)
+                                .toList(),
+                "delayed",
+                        all.stream()
+                                .filter(p -> p.getStorageOntimeDate() == null)
+                                .toList()));
     }
 
     @GetMapping("/orders/trend")
@@ -60,7 +65,8 @@ public class AnalyticsController {
         return Result.ok(productHeaderMapper.selectList(null).stream()
                 .filter(p -> p.getCreateDate() != null)
                 .collect(Collectors.groupingBy(
-                        p -> p.getCreateDate().getYear() + "-" + String.format("%02d", p.getCreateDate().getMonthValue()),
+                        p -> p.getCreateDate().getYear() + "-"
+                                + String.format("%02d", p.getCreateDate().getMonthValue()),
                         Collectors.counting())));
     }
 
@@ -75,7 +81,8 @@ public class AnalyticsController {
     public Result<List<Map<String, Object>>> purchaseSupplier() {
         return Result.ok(productHeaderMapper.selectList(null).stream()
                 .collect(Collectors.groupingBy(p -> p.getPoVdId() == null ? "未知供应商" : p.getPoVdId()))
-                .entrySet().stream()
+                .entrySet()
+                .stream()
                 .sorted((a, b) -> Double.compare(sumQty(b.getValue()), sumQty(a.getValue())))
                 .map(e -> Map.<String, Object>of(
                         "vdId", e.getKey(),
@@ -98,14 +105,21 @@ public class AnalyticsController {
         long completed = all.stream().filter(p -> p.getCompleteDate() != null).count();
         long ontime = all.stream().filter(p -> p.getStorageOntimeDate() != null).count();
         return Map.of(
-                "orderCount", all.size(),
-                "totalQty", totalQty,
-                "completeRate", all.isEmpty() ? 0 : Math.round(completed * 1000.0 / all.size()) / 10.0,
-                "ontimeRate", all.isEmpty() ? 0 : Math.round(ontime * 1000.0 / all.size()) / 10.0,
-                "generatedAt", LocalDateTime.now());
+                "orderCount",
+                all.size(),
+                "totalQty",
+                totalQty,
+                "completeRate",
+                all.isEmpty() ? 0 : Math.round(completed * 1000.0 / all.size()) / 10.0,
+                "ontimeRate",
+                all.isEmpty() ? 0 : Math.round(ontime * 1000.0 / all.size()) / 10.0,
+                "generatedAt",
+                LocalDateTime.now());
     }
 
     private double sumQty(List<ProductHeader> list) {
-        return list.stream().mapToDouble(p -> p.getPoQtyTotal() == null ? 0 : p.getPoQtyTotal()).sum();
+        return list.stream()
+                .mapToDouble(p -> p.getPoQtyTotal() == null ? 0 : p.getPoQtyTotal())
+                .sum();
     }
 }

@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class MaterielCodeServiceImpl extends ServiceImpl<MaterielCodeMapper, MaterielCode> implements MaterielCodeService {
+public class MaterielCodeServiceImpl extends ServiceImpl<MaterielCodeMapper, MaterielCode>
+        implements MaterielCodeService {
 
     @Override
     public boolean save(MaterielCode e) {
@@ -31,8 +32,14 @@ public class MaterielCodeServiceImpl extends ServiceImpl<MaterielCodeMapper, Mat
     }
 
     private void validate(MaterielCode e) {
-        if (!StringUtils.hasText(e.getMtrId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrId 不能为空"); }
-        if (!StringUtils.hasText(e.getItemName())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "itemName 不能为空"); }
-        if (e.getSDevPrice() != null && e.getSDevPrice() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "sDevPrice 不能为负"); }
+        if (!StringUtils.hasText(e.getMtrId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getItemName())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "itemName 不能为空");
+        }
+        if (e.getSDevPrice() != null && e.getSDevPrice() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "sDevPrice 不能为负");
+        }
     }
 }

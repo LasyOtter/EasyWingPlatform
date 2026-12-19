@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class QualityCheckServiceImpl extends ServiceImpl<QualityCheckMapper, QualityCheck> implements QualityCheckService {
+public class QualityCheckServiceImpl extends ServiceImpl<QualityCheckMapper, QualityCheck>
+        implements QualityCheckService {
 
     @Override
     public boolean save(QualityCheck e) {
@@ -31,6 +32,8 @@ public class QualityCheckServiceImpl extends ServiceImpl<QualityCheckMapper, Qua
     }
 
     private void validate(QualityCheck e) {
-        if (!StringUtils.hasText(e.getVdMtrId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdMtrId 不能为空"); }
+        if (!StringUtils.hasText(e.getVdMtrId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdMtrId 不能为空");
+        }
     }
 }

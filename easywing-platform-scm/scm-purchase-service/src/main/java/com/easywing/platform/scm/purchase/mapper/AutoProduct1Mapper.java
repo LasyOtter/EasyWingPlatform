@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface AutoProduct1Mapper extends BaseMapper<AutoProduct1> {
-}
+public interface AutoProduct1Mapper extends BaseMapper<AutoProduct1> {}

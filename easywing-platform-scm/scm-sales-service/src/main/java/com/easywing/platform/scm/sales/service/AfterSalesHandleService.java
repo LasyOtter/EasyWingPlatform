@@ -9,5 +9,4 @@ import com.easywing.platform.scm.sales.entity.AfterSalesHandle;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AfterSalesHandleService extends IService<AfterSalesHandle> {
-}
+public interface AfterSalesHandleService extends IService<AfterSalesHandle> {}

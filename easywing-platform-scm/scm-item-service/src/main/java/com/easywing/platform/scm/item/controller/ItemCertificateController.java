@@ -49,7 +49,8 @@ public class ItemCertificateController {
     @GetMapping("/with-detail")
     @Operation(summary = "合格证列表（关联回填款号/设计/尺码等，原 _Data 口径）")
     public Result<java.util.List<java.util.Map<String, Object>>> withDetail() {
-        return Result.ok(((com.easywing.platform.scm.item.service.impl.ItemCertificateServiceImpl) service).listWithDetail());
+        return Result.ok(
+                ((com.easywing.platform.scm.item.service.impl.ItemCertificateServiceImpl) service).listWithDetail());
     }
 
     @GetMapping("/{id}")

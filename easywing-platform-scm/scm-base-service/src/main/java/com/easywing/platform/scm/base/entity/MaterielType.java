@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 物料分类 实体
  * <p>
@@ -61,6 +60,4 @@ public class MaterielType extends ScmBaseEntity {
      */
     @TableField("RankNo")
     private Integer rankNo;
-
 }
-

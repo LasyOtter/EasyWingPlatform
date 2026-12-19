@@ -3,16 +3,15 @@ package com.easywing.platform.scm.system.notify;
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 /**
  * 钉钉 自定义机器人投递器（扩展需求 9）
@@ -63,8 +62,7 @@ public class DingTalkMessageSender implements MessageSender {
         if (StringUtils.hasText(secret)) {
             try {
                 String sign = sign(secret, timestamp);
-                url = webhook + (webhook.contains("?") ? "&" : "?")
-                        + "timestamp=" + timestamp + "&sign=" + sign;
+                url = webhook + (webhook.contains("?") ? "&" : "?") + "timestamp=" + timestamp + "&sign=" + sign;
             } catch (Exception e) {
                 return SendOutcome.fail("钉钉加签失败: " + e.getMessage());
             }

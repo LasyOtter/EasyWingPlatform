@@ -4,13 +4,21 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
+import com.easywing.platform.scm.base.entity.ComReqField;
+import com.easywing.platform.scm.base.entity.ComReqFieldCross;
+import com.easywing.platform.scm.base.entity.StyleType;
+import com.easywing.platform.scm.base.mapper.ComReqFieldCrossMapper;
+import com.easywing.platform.scm.base.mapper.ComReqFieldMapper;
+import com.easywing.platform.scm.base.mapper.StyleTypeMapper;
+import com.easywing.platform.scm.base.service.ComReqFieldCrossService;
 import com.easywing.platform.scm.common.api.PageQuery;
 import com.easywing.platform.scm.common.api.PageResult;
 import com.easywing.platform.scm.common.api.Result;
-import com.easywing.platform.scm.base.entity.ComReqFieldCross;
-import com.easywing.platform.scm.base.service.ComReqFieldCrossService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
+import java.util.Map;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,10 +28,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.util.StringUtils;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * ComReqFieldCross 控制器
@@ -37,12 +41,19 @@ import java.util.Map;
 public class ComReqFieldCrossController {
 
     private final ComReqFieldCrossService service;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final ComReqFieldMapper comReqFieldMapper;
+    private final StyleTypeMapper styleTypeMapper;
+    private final ComReqFieldCrossMapper comReqFieldCrossMapper;
 
-    public ComReqFieldCrossController(ComReqFieldCrossService service,
-                                      org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public ComReqFieldCrossController(
+            ComReqFieldCrossService service,
+            ComReqFieldMapper comReqFieldMapper,
+            StyleTypeMapper styleTypeMapper,
+            ComReqFieldCrossMapper comReqFieldCrossMapper) {
         this.service = service;
-        this.jdbcTemplate = jdbcTemplate;
+        this.comReqFieldMapper = comReqFieldMapper;
+        this.styleTypeMapper = styleTypeMapper;
+        this.comReqFieldCrossMapper = comReqFieldCrossMapper;
     }
 
     @GetMapping
@@ -65,18 +76,30 @@ public class ComReqFieldCrossController {
         if (!StringUtils.hasText(styleTypeId)) {
             return Result.ok(List.of());
         }
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT CASE WHEN bcf.Id IS NULL THEN 'false' ELSE 'true' END AS isCheck,
-                       bc.Id            AS id,
-                       bc.FieldName     AS fieldName,
-                       bc.FieldDesc     AS fieldDesc,
-                       bc.Remark        AS remark,
-                       bc.RankNo        AS rankNo
-                FROM BASE_ComReqField bc
-                LEFT JOIN (SELECT * FROM BASE_ComReqFieldCross WHERE SourceId = ?) bcf
-                       ON bc.Id = bcf.ReqFieldId
-                ORDER BY bc.RankNo
-                """, styleTypeId);
+        // 原 SQL：字段定义 LEFT JOIN 交叉表，交叉表有记录 = 已勾选。
+        // 改为「字段定义 + 勾选集合」两次 Wrapper 查询后在内存合并。
+        List<ComReqFieldCross> crosses = comReqFieldCrossMapper.selectList(new LambdaQueryWrapper<ComReqFieldCross>()
+                .select(ComReqFieldCross::getReqFieldId)
+                .eq(ComReqFieldCross::getSourceId, styleTypeId));
+        java.util.Set<String> checked = new java.util.HashSet<>();
+        for (ComReqFieldCross c : crosses) {
+            if (c.getReqFieldId() != null) {
+                checked.add(c.getReqFieldId());
+            }
+        }
+        List<ComReqField> fields =
+                comReqFieldMapper.selectList(new LambdaQueryWrapper<ComReqField>().orderByAsc(ComReqField::getRankNo));
+        List<Map<String, Object>> rows = new java.util.ArrayList<>(fields.size());
+        for (ComReqField bc : fields) {
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("isCheck", checked.contains(bc.getId()) ? "true" : "false");
+            row.put("id", bc.getId());
+            row.put("fieldName", bc.getFieldName());
+            row.put("fieldDesc", bc.getFieldDesc());
+            row.put("remark", bc.getRemark());
+            row.put("rankNo", bc.getRankNo());
+            rows.add(row);
+        }
         return Result.ok(rows);
     }
 
@@ -94,9 +117,7 @@ public class ComReqFieldCrossController {
         if (!StringUtils.hasText(styleTypeId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "品类(StyleTypeId)必填");
         }
-        Integer exists = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM BASE_StyleType WHERE Id = ?", Integer.class, styleTypeId);
-        if (exists == null || exists == 0) {
+        if (styleTypeMapper.selectCount(new LambdaQueryWrapper<StyleType>().eq(StyleType::getId, styleTypeId)) == 0) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "品类不存在: " + styleTypeId);
         }
 
@@ -117,18 +138,20 @@ public class ComReqFieldCrossController {
         }
 
         // 全量覆盖：先清空该品类的配置
-        jdbcTemplate.update("DELETE FROM BASE_ComReqFieldCross WHERE SourceId = ?", styleTypeId);
+        comReqFieldCrossMapper.delete(
+                new LambdaQueryWrapper<ComReqFieldCross>().eq(ComReqFieldCross::getSourceId, styleTypeId));
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         for (String reqFieldId : ids) {
-            Integer ok = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM BASE_ComReqField WHERE Id = ?", Integer.class, reqFieldId);
-            if (ok == null || ok == 0) {
+            if (comReqFieldMapper.selectCount(new LambdaQueryWrapper<ComReqField>().eq(ComReqField::getId, reqFieldId))
+                    == 0) {
                 throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "必填字段不存在: " + reqFieldId);
             }
-            jdbcTemplate.update("""
-                    INSERT INTO BASE_ComReqFieldCross (Id, SourceId, ReqFieldId, CreateDate)
-                    VALUES (?, ?, ?, ?)
-                    """, java.util.UUID.randomUUID().toString(), styleTypeId, reqFieldId, now);
+            ComReqFieldCross cross = new ComReqFieldCross();
+            cross.setId(java.util.UUID.randomUUID().toString());
+            cross.setSourceId(styleTypeId);
+            cross.setReqFieldId(reqFieldId);
+            cross.setCreateDate(now);
+            comReqFieldCrossMapper.insert(cross);
         }
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("styleTypeId", styleTypeId);

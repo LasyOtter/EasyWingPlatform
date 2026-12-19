@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleOutProcess;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleOutProcessService extends IService<SampleOutProcess> {
-}
+public interface SampleOutProcessService extends IService<SampleOutProcess> {}

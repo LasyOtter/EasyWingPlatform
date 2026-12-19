@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.TakeDelivery;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TakeDeliveryService extends IService<TakeDelivery> {
-}
+public interface TakeDeliveryService extends IService<TakeDelivery> {}

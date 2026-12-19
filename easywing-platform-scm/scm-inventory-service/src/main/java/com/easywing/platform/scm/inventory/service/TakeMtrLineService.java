@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.TakeMtrLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface TakeMtrLineService extends IService<TakeMtrLine> {
-}
+public interface TakeMtrLineService extends IService<TakeMtrLine> {}

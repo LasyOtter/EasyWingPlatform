@@ -15,8 +15,7 @@ import org.springframework.util.StringUtils;
  * HeadId必填，DelayReason必填，NewReqStorageDate必填。
  */
 @Service
-public class DelayApplyLineServiceImpl
-        extends ServiceImpl<DelayApplyLineMapper, DelayApplyLine>
+public class DelayApplyLineServiceImpl extends ServiceImpl<DelayApplyLineMapper, DelayApplyLine>
         implements DelayApplyLineService {
 
     @Override

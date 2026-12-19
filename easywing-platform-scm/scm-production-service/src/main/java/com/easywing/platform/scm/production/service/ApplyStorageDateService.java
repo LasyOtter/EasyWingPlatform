@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.ApplyStorageDate;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ApplyStorageDateService extends IService<ApplyStorageDate> {
-}
+public interface ApplyStorageDateService extends IService<ApplyStorageDate> {}

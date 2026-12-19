@@ -66,7 +66,8 @@ public class TakeDeliveryQualityCheckRDController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<TakeDeliveryQualityCheckRD> update(@PathVariable String id, @RequestBody TakeDeliveryQualityCheckRD entity) {
+    public Result<TakeDeliveryQualityCheckRD> update(
+            @PathVariable String id, @RequestBody TakeDeliveryQualityCheckRD entity) {
         if (service.getById(id) == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "TakeDeliveryQualityCheckRD不存在: " + id);
         }

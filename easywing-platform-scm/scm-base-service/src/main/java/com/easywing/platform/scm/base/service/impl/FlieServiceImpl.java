@@ -7,12 +7,11 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.base.entity.Flie;
 import com.easywing.platform.scm.base.mapper.FlieMapper;
 import com.easywing.platform.scm.base.service.FlieService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * Flie 服务实现（Task 31 文件中心）
@@ -27,9 +26,8 @@ import java.util.Set;
 public class FlieServiceImpl extends ServiceImpl<FlieMapper, Flie> implements FlieService {
 
     /** 允许的扩展名白名单（图片/PDF/文档） */
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
-            "jpg", "jpeg", "png", "gif", "bmp", "webp",
-            "pdf", "doc", "docx", "xls", "xlsx", "txt");
+    private static final Set<String> ALLOWED_EXTENSIONS =
+            Set.of("jpg", "jpeg", "png", "gif", "bmp", "webp", "pdf", "doc", "docx", "xls", "xlsx", "txt");
 
     /** 大小上限：20MB */
     private static final double MAX_SIZE_BYTES = 20.0 * 1024 * 1024;
@@ -56,15 +54,12 @@ public class FlieServiceImpl extends ServiceImpl<FlieMapper, Flie> implements Fl
         if (!StringUtils.hasText(entity.getFilePath())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "文件路径必填");
         }
-        if (!StringUtils.hasText(entity.getSourceId())
-                || !StringUtils.hasText(entity.getSourceTable())) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
-                    "文件必须关联业务对象（SourceId/SourceTable 必填）");
+        if (!StringUtils.hasText(entity.getSourceId()) || !StringUtils.hasText(entity.getSourceTable())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "文件必须关联业务对象（SourceId/SourceTable 必填）");
         }
         String extension = extensionOf(entity.getFileName());
         if (!ALLOWED_EXTENSIONS.contains(extension)) {
-            throw new BizException(ErrorCode.INVALID_PARAMETER,
-                    "不支持的文件类型: " + extension + "，允许: 图片/PDF/文档");
+            throw new BizException(ErrorCode.INVALID_PARAMETER, "不支持的文件类型: " + extension + "，允许: 图片/PDF/文档");
         }
         if (entity.getAtt1() == null || entity.getAtt1() <= 0) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "文件大小（Att1，字节）必填且为正");
@@ -80,8 +75,7 @@ public class FlieServiceImpl extends ServiceImpl<FlieMapper, Flie> implements Fl
                 .orderByDesc(Flie::getAtt2)
                 .last("LIMIT 1")
                 .one();
-        double nextVersion = latest != null && latest.getAtt2() != null
-                ? latest.getAtt2() + 1 : 1.0;
+        double nextVersion = latest != null && latest.getAtt2() != null ? latest.getAtt2() + 1 : 1.0;
         entity.setAtt2(nextVersion);
         save(entity);
         return entity;

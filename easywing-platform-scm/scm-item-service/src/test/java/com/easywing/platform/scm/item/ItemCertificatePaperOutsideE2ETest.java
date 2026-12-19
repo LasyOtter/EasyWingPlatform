@@ -1,5 +1,9 @@
 package com.easywing.platform.scm.item;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.item.controller.ItemCertificateController;
 import com.easywing.platform.scm.item.controller.ItemPaperController;
@@ -7,19 +11,14 @@ import com.easywing.platform.scm.item.controller.OutsideItemController;
 import com.easywing.platform.scm.item.entity.ItemCertificate;
 import com.easywing.platform.scm.item.entity.ItemPaper;
 import com.easywing.platform.scm.item.entity.OutsideItem;
+import com.easywing.platform.scm.item.mapper.ItemTestFixtureMapper;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 商品域三项（合格证 / 图纸 / 外部款号）端到端测试，移植原 DS 控制器校验。
@@ -29,10 +28,17 @@ class ItemCertificatePaperOutsideE2ETest {
 
     private static final String P = "icp-";
 
-    @Autowired private ItemCertificateController certificateController;
-    @Autowired private ItemPaperController paperController;
-    @Autowired private OutsideItemController outsideController;
-    @Autowired private JdbcTemplate jdbc;
+    @Autowired
+    private ItemCertificateController certificateController;
+
+    @Autowired
+    private ItemPaperController paperController;
+
+    @Autowired
+    private OutsideItemController outsideController;
+
+    @Autowired
+    private ItemTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -41,21 +47,18 @@ class ItemCertificatePaperOutsideE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM DS_ItemCertificate WHERE ItemSku LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemPaper WHERE ItemSpu LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_OutsideItem WHERE DesignCode LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_ItemSkc WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM DS_Design WHERE DesignCode LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Size WHERE SizeCode LIKE ?", P + "%");
-        jdbc.update("DELETE FROM BASE_Color WHERE Id LIKE ?", P + "%");
+        fixture.deleteCertificatesByPrefix(P);
+        fixture.deletePapersByPrefix(P);
+        fixture.deleteOutsideItemsByPrefix(P);
+        fixture.deleteSkcsByPrefix(P);
+        fixture.deleteDesignsByPrefix(P);
+        fixture.deleteSizesByPrefix(P);
+        fixture.deleteColorsByPrefix(P);
     }
 
     private String skc(String spu, String skc) {
         String id = uid();
-        jdbc.update("""
-                INSERT INTO DS_ItemSkc (Id, ItemSkc, ItemSpu, ItemName, CreateDate)
-                VALUES (?, ?, ?, ?, NOW())
-                """, id, skc, spu, P + "款名");
+        fixture.insertSkc(id, skc, spu, P + "款名");
         return id;
     }
 
@@ -65,7 +68,7 @@ class ItemCertificatePaperOutsideE2ETest {
         String skcCode = P + "SKC001";
         skc(P + "SPU001", skcCode);
         String sizeCode = P + "S001";
-        jdbc.update("INSERT INTO BASE_Size (Id, RankNo, SizeCode, SizeName, CreateDate) VALUES (?, 1, ?, ?, NOW())", uid(), sizeCode, P + "S");
+        fixture.insertSize(uid(), sizeCode, P + "S");
 
         ItemCertificate ok = new ItemCertificate();
         ok.setItemSkc(skcCode);

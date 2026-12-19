@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.QtyCheckHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface QtyCheckHeaderService extends IService<QtyCheckHeader> {
-}
+public interface QtyCheckHeaderService extends IService<QtyCheckHeader> {}

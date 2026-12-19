@@ -19,8 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ProductMtrRegServiceImpl
-        extends ServiceImpl<ProductMtrRegMapper, ProductMtrReg>
+public class ProductMtrRegServiceImpl extends ServiceImpl<ProductMtrRegMapper, ProductMtrReg>
         implements ProductMtrRegService {
 
     @Override

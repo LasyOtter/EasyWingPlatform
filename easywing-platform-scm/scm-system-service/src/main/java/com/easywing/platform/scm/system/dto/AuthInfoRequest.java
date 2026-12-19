@@ -1,9 +1,8 @@
 package com.easywing.platform.scm.system.dto;
 
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
+import lombok.Data;
 
 /**
  * 认证信息查询请求

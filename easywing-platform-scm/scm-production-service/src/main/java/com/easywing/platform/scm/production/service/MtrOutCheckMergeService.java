@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.MtrOutCheckMerge;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrOutCheckMergeService extends IService<MtrOutCheckMerge> {
-}
+public interface MtrOutCheckMergeService extends IService<MtrOutCheckMerge> {}

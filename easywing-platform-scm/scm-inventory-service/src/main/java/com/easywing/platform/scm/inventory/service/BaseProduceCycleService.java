@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.BaseProduceCycle;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface BaseProduceCycleService extends IService<BaseProduceCycle> {
-}
+public interface BaseProduceCycleService extends IService<BaseProduceCycle> {}

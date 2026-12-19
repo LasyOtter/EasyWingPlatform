@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * ApplyPoCloseDate 服务实现
  */
 @Service
-public class ApplyPoCloseDateServiceImpl
-        extends ServiceImpl<ApplyPoCloseDateMapper, ApplyPoCloseDate>
+public class ApplyPoCloseDateServiceImpl extends ServiceImpl<ApplyPoCloseDateMapper, ApplyPoCloseDate>
         implements ApplyPoCloseDateService {
 
     @Override

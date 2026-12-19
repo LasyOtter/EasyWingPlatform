@@ -3,10 +3,9 @@ package com.easywing.platform.scm.base.entity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmIntIdEntity;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.time.LocalDateTime;
 
 /**
  * OPMYearSeasonPlan 实体
@@ -104,6 +103,4 @@ public class OPMYearSeasonPlan extends ScmIntIdEntity {
      */
     @TableField("PoQtyOfInc")
     private Integer poQtyOfInc;
-
 }
-

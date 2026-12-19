@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.ComReqFieldCross;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ComReqFieldCrossService extends IService<ComReqFieldCross> {
-}
+public interface ComReqFieldCrossService extends IService<ComReqFieldCross> {}

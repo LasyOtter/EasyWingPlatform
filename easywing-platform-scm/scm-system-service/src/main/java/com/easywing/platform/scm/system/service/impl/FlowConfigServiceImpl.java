@@ -8,13 +8,12 @@ import com.easywing.platform.scm.system.entity.FlowConfig;
 import com.easywing.platform.scm.system.mapper.FlowConfigMapper;
 import com.easywing.platform.scm.system.service.AuditHisService;
 import com.easywing.platform.scm.system.service.FlowConfigService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 工作流配置 服务实现（Task 87 审批中心 + Task 88 工作流配置）
@@ -33,6 +32,7 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
     public static final String DISABLED = "DISABLED";
     /** AuditHis.AuditFlag 取值：审批实例进行中 / 全通过 / 驳回 */
     public static final String PENDING = "PENDING";
+
     public static final String APPROVED = "APPROVED";
     public static final String REJECTED = "REJECTED";
 
@@ -97,7 +97,8 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
                 next = 1;
             }
         }
-        lambdaUpdate().eq(FlowConfig::getId, id)
+        lambdaUpdate()
+                .eq(FlowConfig::getId, id)
                 .set(FlowConfig::getFlag, PUBLISHED)
                 .set(FlowConfig::getFlowFlag, "V" + next)
                 .set(FlowConfig::getTotalLevel, exist.getLevel())
@@ -116,7 +117,8 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
         if (DRAFT.equals(exist.getFlag())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "草稿流程无需停用");
         }
-        lambdaUpdate().eq(FlowConfig::getId, id)
+        lambdaUpdate()
+                .eq(FlowConfig::getId, id)
                 .set(FlowConfig::getFlag, DISABLED)
                 .set(FlowConfig::getUpdatedOn, LocalDateTime.now())
                 .update();
@@ -138,7 +140,8 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
             throw new BizException(ErrorCode.MISSING_PARAMETER, "驳回时必须填写审批意见");
         }
         int cur = exist.getCurLevel() == null ? 0 : exist.getCurLevel();
-        int total = exist.getTotalLevel() == null ? exist.getLevel() == null ? 1 : exist.getLevel() : exist.getTotalLevel();
+        int total =
+                exist.getTotalLevel() == null ? exist.getLevel() == null ? 1 : exist.getLevel() : exist.getTotalLevel();
         Integer newStatus;
         Integer newCur = cur;
         if (pass) {
@@ -147,7 +150,8 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
         } else {
             newStatus = 2;
         }
-        lambdaUpdate().eq(FlowConfig::getId, id)
+        lambdaUpdate()
+                .eq(FlowConfig::getId, id)
                 .set(FlowConfig::getCurLevel, newCur)
                 .set(FlowConfig::getAuditStatus, newStatus)
                 .set(FlowConfig::getOpinion, opinion)
@@ -166,8 +170,10 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
 
     @Override
     public FlowConfig startApproval(String flowCode, String bsnId, String bsnType, String user) {
-        FlowConfig flow = lambdaQuery().eq(FlowConfig::getName, flowCode)
-                .eq(FlowConfig::getFlag, PUBLISHED).one();
+        FlowConfig flow = lambdaQuery()
+                .eq(FlowConfig::getName, flowCode)
+                .eq(FlowConfig::getFlag, PUBLISHED)
+                .one();
         if (flow == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "未找到已发布的流程定义: " + flowCode);
         }
@@ -176,9 +182,11 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
         }
         // 已有进行中实例则拒绝重复启动（存在终结记录即视为已结束，可重新发起）
         if (!hasTerminal(bsnId)
-                && auditHisService.lambdaQuery()
+                && auditHisService
+                        .lambdaQuery()
                         .eq(AuditHis::getBsnId, bsnId)
-                        .eq(AuditHis::getAuditFlag, PENDING).exists()) {
+                        .eq(AuditHis::getAuditFlag, PENDING)
+                        .exists()) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "该单据已有进行中的审批: " + bsnId);
         }
         AuditHis his = new AuditHis();
@@ -213,12 +221,16 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
         }
         // 按 PageName(=flowCode) 反查流程定义（存量数据回退 Att1）
         String flowCode = st.anchor.getPageName();
-        FlowConfig flow = lambdaQuery().eq(FlowConfig::getName, flowCode)
-                .eq(FlowConfig::getFlag, PUBLISHED).one();
+        FlowConfig flow = lambdaQuery()
+                .eq(FlowConfig::getName, flowCode)
+                .eq(FlowConfig::getFlag, PUBLISHED)
+                .one();
         if (flow == null && StringUtils.hasText(st.anchor.getAtt1())) {
             flowCode = st.anchor.getAtt1();
-            flow = lambdaQuery().eq(FlowConfig::getName, flowCode)
-                    .eq(FlowConfig::getFlag, PUBLISHED).one();
+            flow = lambdaQuery()
+                    .eq(FlowConfig::getName, flowCode)
+                    .eq(FlowConfig::getFlag, PUBLISHED)
+                    .one();
         }
         if (flow == null || flow.getLevel() == null) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "流程定义无效: " + flowCode);
@@ -261,7 +273,8 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
      * （同秒写入时排序不稳定，会把旧记录误判为当前状态）。
      */
     private InstanceState instanceState(String bsnId) {
-        List<AuditHis> chain = auditHisService.lambdaQuery()
+        List<AuditHis> chain = auditHisService
+                .lambdaQuery()
                 .eq(AuditHis::getBsnId, bsnId)
                 .orderByAsc(AuditHis::getCurActionId)
                 .orderByAsc(AuditHis::getCreateDate)
@@ -285,9 +298,11 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
 
     /** 单据是否已有终结（通过/驳回）记录 */
     private boolean hasTerminal(String bsnId) {
-        return auditHisService.lambdaQuery()
+        return auditHisService
+                .lambdaQuery()
                 .eq(AuditHis::getBsnId, bsnId)
-                .in(AuditHis::getAuditFlag, APPROVED, REJECTED).exists();
+                .in(AuditHis::getAuditFlag, APPROVED, REJECTED)
+                .exists();
     }
 
     /** 审批实例推导状态 */
@@ -302,8 +317,10 @@ public class FlowConfigServiceImpl extends ServiceImpl<FlowConfigMapper, FlowCon
         if (!StringUtils.hasText(e.getName())) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "流程名称必填");
         }
-        if (lambdaQuery().eq(FlowConfig::getName, e.getName())
-                .ne(e.getId() != null, FlowConfig::getId, e.getId()).exists()) {
+        if (lambdaQuery()
+                .eq(FlowConfig::getName, e.getName())
+                .ne(e.getId() != null, FlowConfig::getId, e.getId())
+                .exists()) {
             throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "流程名称已存在: " + e.getName());
         }
         if (e.getLevel() != null && e.getLevel() < 0) {

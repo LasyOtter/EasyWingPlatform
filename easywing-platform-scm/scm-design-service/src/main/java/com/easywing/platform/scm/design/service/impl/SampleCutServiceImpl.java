@@ -19,9 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SampleCutServiceImpl
-        extends ServiceImpl<SampleCutMapper, SampleCut>
-        implements SampleCutService {
+public class SampleCutServiceImpl extends ServiceImpl<SampleCutMapper, SampleCut> implements SampleCutService {
 
     @Override
     public boolean save(SampleCut entity) {

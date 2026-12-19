@@ -19,7 +19,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class SaleCategoryServiceImpl extends ServiceImpl<SaleCategoryMapper, SaleCategory> implements SaleCategoryService {
+public class SaleCategoryServiceImpl extends ServiceImpl<SaleCategoryMapper, SaleCategory>
+        implements SaleCategoryService {
 
     @Override
     public boolean save(SaleCategory entity) {

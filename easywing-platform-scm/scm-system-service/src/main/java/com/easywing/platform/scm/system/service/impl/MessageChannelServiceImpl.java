@@ -14,14 +14,13 @@ import com.easywing.platform.scm.system.notify.EmailMessageSender;
 import com.easywing.platform.scm.system.notify.MessageSender;
 import com.easywing.platform.scm.system.notify.SmsMessageSender;
 import com.easywing.platform.scm.system.service.MessageChannelService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 消息推送渠道 服务实现（扩展需求 9）
@@ -44,10 +43,11 @@ public class MessageChannelServiceImpl implements MessageChannelService {
     /** 渠道类型 → 投递器 */
     private final Map<String, MessageSender> senders;
 
-    public MessageChannelServiceImpl(MessageChannelConfigMapper channelMapper,
-                                     MessageSendLogMapper logMapper,
-                                     NoticeMapper noticeMapper,
-                                     List<MessageSender> senderList) {
+    public MessageChannelServiceImpl(
+            MessageChannelConfigMapper channelMapper,
+            MessageSendLogMapper logMapper,
+            NoticeMapper noticeMapper,
+            List<MessageSender> senderList) {
         this.channelMapper = channelMapper;
         this.logMapper = logMapper;
         this.noticeMapper = noticeMapper;
@@ -67,8 +67,8 @@ public class MessageChannelServiceImpl implements MessageChannelService {
                 .eq(MessageChannelConfig::getChannelType, c.getChannelType())
                 .eq(MessageChannelConfig::getAccount, c.getAccount()));
         if (dup != null && dup > 0) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "同渠道类型同账号已存在: " + c.getChannelType() + "/" + c.getAccount());
+            throw new BizException(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS, "同渠道类型同账号已存在: " + c.getChannelType() + "/" + c.getAccount());
         }
         if (!StringUtils.hasText(c.getStatus())) {
             c.setStatus(STATUS_DISABLED);
@@ -86,8 +86,8 @@ public class MessageChannelServiceImpl implements MessageChannelService {
                 .eq(MessageChannelConfig::getAccount, c.getAccount())
                 .ne(MessageChannelConfig::getId, c.getId()));
         if (dup != null && dup > 0) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "同渠道类型同账号已存在: " + c.getChannelType() + "/" + c.getAccount());
+            throw new BizException(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS, "同渠道类型同账号已存在: " + c.getChannelType() + "/" + c.getAccount());
         }
         // 未传密钥时保留原值（前端脱敏回显不会带真实密钥）
         if (!StringUtils.hasText(c.getSecretKey())) {
@@ -133,8 +133,7 @@ public class MessageChannelServiceImpl implements MessageChannelService {
         List<String> missing = new ArrayList<>();
         if (!StringUtils.hasText(c.getAccount())) missing.add("账号");
         // 密钥：钉钉开启加签时必填；企业微信群机器人与站内不需要
-        if (DingTalkMessageSender.CHANNEL.equals(c.getChannelType())
-                && !StringUtils.hasText(c.getSecretKey())) {
+        if (DingTalkMessageSender.CHANNEL.equals(c.getChannelType()) && !StringUtils.hasText(c.getSecretKey())) {
             missing.add("加签密钥");
         }
         if (!missing.isEmpty()) {
@@ -175,8 +174,7 @@ public class MessageChannelServiceImpl implements MessageChannelService {
         MessageChannelConfig c = getChannelOrThrow(id);
         Map<String, Object> test = testChannel(id);
         if (!Boolean.TRUE.equals(test.get("success"))) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "测试发送未通过，禁止启用: " + test.get("reason"));
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "测试发送未通过，禁止启用: " + test.get("reason"));
         }
         c.setStatus(STATUS_ENABLED);
         channelMapper.updateById(c);
@@ -192,8 +190,7 @@ public class MessageChannelServiceImpl implements MessageChannelService {
     // ------------------------------------------------------------------ 发送
 
     @Override
-    public Map<String, Object> send(String sendType, String receiver, String content,
-                                    String messageId, String bizRef) {
+    public Map<String, Object> send(String sendType, String receiver, String content, String messageId, String bizRef) {
         String type = StringUtils.hasText(sendType) ? sendType.trim().toUpperCase() : "STATION";
         MessageSendLog log = new MessageSendLog();
         log.setMessageId(messageId);
@@ -277,8 +274,8 @@ public class MessageChannelServiceImpl implements MessageChannelService {
         }
         int retry = (log.getRetryCount() == null ? 0 : log.getRetryCount()) + 1;
         log.setRetryCount(retry);
-        Map<String, Object> r = send(log.getChannelType(), log.getReceiver(), log.getContent(),
-                log.getMessageId(), log.getTemplateId());
+        Map<String, Object> r = send(
+                log.getChannelType(), log.getReceiver(), log.getContent(), log.getMessageId(), log.getTemplateId());
         boolean ok = Boolean.TRUE.equals(r.get("success"));
         if (ok) {
             log.setStatus(SEND_SUCCESS);
@@ -326,10 +323,11 @@ public class MessageChannelServiceImpl implements MessageChannelService {
     }
 
     private void validateChannel(MessageChannelConfig c) {
-        String type = StringUtils.hasText(c.getChannelType()) ? c.getChannelType().trim().toUpperCase() : "";
+        String type = StringUtils.hasText(c.getChannelType())
+                ? c.getChannelType().trim().toUpperCase()
+                : "";
         if (!SUPPORTED.contains(type)) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
-                    "渠道类型必填且须为 STATION/EMAIL/SMS/WECHAT/DINGTALK");
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "渠道类型必填且须为 STATION/EMAIL/SMS/WECHAT/DINGTALK");
         }
         c.setChannelType(type);
         if (!StringUtils.hasText(c.getAccount())) {

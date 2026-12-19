@@ -1,10 +1,9 @@
 package com.easywing.platform.scm.common.dto;
 
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import lombok.Data;
 
 /**
  * DTO 基类（API 文档 §2）：审计字段 camelCase 映射

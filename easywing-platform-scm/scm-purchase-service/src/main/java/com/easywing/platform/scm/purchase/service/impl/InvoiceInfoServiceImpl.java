@@ -18,14 +18,11 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class InvoiceInfoServiceImpl
-        extends ServiceImpl<InvoiceInfoMapper, InvoiceInfo>
-        implements InvoiceInfoService {
+public class InvoiceInfoServiceImpl extends ServiceImpl<InvoiceInfoMapper, InvoiceInfo> implements InvoiceInfoService {
 
     @Override
     public boolean save(InvoiceInfo entity) {
-        if (!StringUtils.hasText(entity.getVdId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId必填");
+        if (!StringUtils.hasText(entity.getVdId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId必填");
         if (!StringUtils.hasText(entity.getInvoiceTitle()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "invoiceTitle必填");
         return super.save(entity);

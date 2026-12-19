@@ -9,10 +9,9 @@ import com.easywing.platform.scm.purchase.entity.Vendor;
 import com.easywing.platform.scm.purchase.mapper.ProductHeaderMapper;
 import com.easywing.platform.scm.purchase.mapper.VendorMapper;
 import com.easywing.platform.scm.purchase.service.VendorService;
+import java.io.Serializable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.io.Serializable;
 
 /**
  * 供应商管理 服务实现
@@ -26,12 +25,11 @@ import java.io.Serializable;
 public class VendorServiceImpl extends ServiceImpl<VendorMapper, Vendor> implements VendorService {
 
     private final ProductHeaderMapper productHeaderMapper;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final VendorMapper vendorMapper;
 
-    public VendorServiceImpl(ProductHeaderMapper productHeaderMapper,
-                             org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public VendorServiceImpl(ProductHeaderMapper productHeaderMapper, VendorMapper vendorMapper) {
         this.productHeaderMapper = productHeaderMapper;
-        this.jdbcTemplate = jdbcTemplate;
+        this.vendorMapper = vendorMapper;
     }
 
     /** 必填：名称、类别、类型 */
@@ -174,8 +172,8 @@ public class VendorServiceImpl extends ServiceImpl<VendorMapper, Vendor> impleme
     // ==================== 产能 / 质检代码（原 PDC 三页） ====================
 
     @Override
-    public void updateCapacity(String id, Integer mthCapacityAvg, Integer dayCapacityAvg,
-                               Double dayCapacityAvgUpRatio) {
+    public void updateCapacity(
+            String id, Integer mthCapacityAvg, Integer dayCapacityAvg, Double dayCapacityAvgUpRatio) {
         Vendor e = getById(id);
         if (e == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "供应商不存在: " + id);
@@ -209,8 +207,8 @@ public class VendorServiceImpl extends ServiceImpl<VendorMapper, Vendor> impleme
                     .ne(Vendor::getId, id)
                     .exists();
             if (dup) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        String.format("检验号代号【%s】已存在，不能重复添加！", qcCode));
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS, String.format("检验号代号【%s】已存在，不能重复添加！", qcCode));
             }
         }
         e.setQcNo(qcNo);
@@ -253,12 +251,7 @@ public class VendorServiceImpl extends ServiceImpl<VendorMapper, Vendor> impleme
             return java.util.List.of();
         }
         // 明细行 = HeadCode 非空；AttVal1 里含类型名的都算命中（与原模糊匹配一致）
-        return jdbcTemplate.queryForList("""
-                SELECT Code FROM BASE_ComDataHeader
-                WHERE HeadCode IS NOT NULL AND HeadCode <> ''
-                  AND Code IS NOT NULL AND Code <> ''
-                  AND (Name LIKE ? OR IFNULL(AttVal1,'') LIKE ?)
-                """, String.class, "%" + vdTypeName + "%", "%" + vdTypeName + "%");
+        return vendorMapper.selectVdTypeIds(vdTypeName);
     }
 
     @Override
@@ -267,49 +260,19 @@ public class VendorServiceImpl extends ServiceImpl<VendorMapper, Vendor> impleme
         int p = page == null || page < 1 ? 1 : page;
         int s = size == null || size < 1 ? 20 : Math.min(size, 200);
 
-        StringBuilder where = new StringBuilder(" WHERE 1=1 ");
-        java.util.List<Object> args = new java.util.ArrayList<>();
+        boolean hasTypeFilter = org.springframework.util.StringUtils.hasText(vdTypeName);
         java.util.List<String> typeIds = resolveVdTypeIds(vdTypeName);
-        if (org.springframework.util.StringUtils.hasText(vdTypeName)) {
-            if (typeIds.isEmpty()) {
-                // 类型在公共数据里不存在 → 结果为空（原系统同样查不到）
-                where.append(" AND 1=0 ");
-            } else {
-                where.append(" AND vd.VdType IN (")
-                        .append(String.join(",", java.util.Collections.nCopies(typeIds.size(), "?")))
-                        .append(") ");
-                args.addAll(typeIds);
-            }
-        }
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            where.append(" AND (vd.VdShortName LIKE ? OR vd.VdName LIKE ? OR vd.VdCodeOld LIKE ?) ");
-            String like = "%" + keyword + "%";
-            args.add(like);
-            args.add(like);
-            args.add(like);
-        }
+        String kw = org.springframework.util.StringUtils.hasText(keyword) ? keyword : null;
 
-        Long total = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM VD_Vendor vd" + where, Long.class, args.toArray());
+        // 类型在公共数据里不存在 → Mapper 中 AND 1=0，结果为空（原系统同样查不到）
+        long total = vendorMapper.countVendorPage(hasTypeFilter, typeIds, kw);
 
-        args.add(s);
-        args.add((p - 1) * s);
-        java.util.List<java.util.Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT vd.Id AS id, vd.VdCodeOld AS vdCode, vd.VdName AS vdName,
-                       vd.VdShortName AS vdShortName, vd.VdType AS vdType,
-                       vd.ProvinceId AS provinceId, vd.CityId AS cityId, vd.Addr AS addr,
-                       vd.Merchandiser AS merchandiser, vd.QC AS qc,
-                       vd.MthCapacityAvg AS mthCapacityAvg, vd.DayCapacityAvg AS dayCapacityAvg,
-                       vd.QcNo AS qcNo, vd.QcCode AS qcCode, vd.IsEnabled AS isEnabled
-                FROM VD_Vendor vd
-                """ + where + " ORDER BY vd.VdShortName LIMIT ? OFFSET ?", args.toArray());
+        java.util.List<java.util.Map<String, Object>> rows =
+                vendorMapper.selectVendorPage(hasTypeFilter, typeIds, kw, s, (p - 1) * s);
 
         // 类型名称回填：原系统列表要显示 VdTypeName
         java.util.Map<String, String> typeNameById = new java.util.HashMap<>();
-        for (java.util.Map<String, Object> r : jdbcTemplate.queryForList("""
-                SELECT Code, Name FROM BASE_ComDataHeader
-                WHERE HeadCode IS NOT NULL AND HeadCode <> '' AND Code IS NOT NULL AND Code <> ''
-                """)) {
+        for (java.util.Map<String, Object> r : vendorMapper.selectAllVdTypeNameMap()) {
             Object c = r.get("Code");
             Object n = r.get("Name");
             if (c != null && n != null) {
@@ -320,35 +283,18 @@ public class VendorServiceImpl extends ServiceImpl<VendorMapper, Vendor> impleme
             Object t = row.get("vdType");
             row.put("vdTypeName", t == null ? null : typeNameById.get(String.valueOf(t)));
         }
-        return com.easywing.platform.scm.common.api.PageResult.of(rows, total == null ? 0L : total);
+        return com.easywing.platform.scm.common.api.PageResult.of(rows, total);
     }
 
     @Override
     public java.util.List<java.util.Map<String, Object>> listOptions(String vdTypeName, String keyword) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT vd.Id AS id,
-                       CONCAT(IFNULL(vd.VdCodeOld,''), '_', IFNULL(vd.VdShortName,'')) AS vdInfo,
-                       vd.VdShortName AS vdShortName, vd.VdType AS vdType
-                FROM VD_Vendor vd WHERE IFNULL(vd.IsEnabled, 1) = 1
-                """);
-        java.util.List<Object> args = new java.util.ArrayList<>();
+        boolean hasTypeFilter = org.springframework.util.StringUtils.hasText(vdTypeName);
         java.util.List<String> typeIds = resolveVdTypeIds(vdTypeName);
-        if (org.springframework.util.StringUtils.hasText(vdTypeName)) {
-            if (typeIds.isEmpty()) {
-                return java.util.List.of();
-            }
-            sql.append(" AND vd.VdType IN (")
-                    .append(String.join(",", java.util.Collections.nCopies(typeIds.size(), "?")))
-                    .append(") ");
-            args.addAll(typeIds);
+        if (hasTypeFilter && typeIds.isEmpty()) {
+            // 类型在公共数据里不存在 → 结果为空（原系统同样查不到）
+            return java.util.List.of();
         }
-        if (org.springframework.util.StringUtils.hasText(keyword)) {
-            sql.append(" AND (vd.VdShortName LIKE ? OR vd.VdName LIKE ?) ");
-            String like = "%" + keyword + "%";
-            args.add(like);
-            args.add(like);
-        }
-        sql.append(" ORDER BY vd.VdShortName LIMIT 500");
-        return jdbcTemplate.queryForList(sql.toString(), args.toArray());
+        return vendorMapper.selectVendorOptions(
+                hasTypeFilter, typeIds, org.springframework.util.StringUtils.hasText(keyword) ? keyword : null);
     }
 }

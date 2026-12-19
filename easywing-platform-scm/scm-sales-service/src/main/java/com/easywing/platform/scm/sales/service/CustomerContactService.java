@@ -9,5 +9,4 @@ import com.easywing.platform.scm.sales.entity.CustomerContact;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface CustomerContactService extends IService<CustomerContact> {
-}
+public interface CustomerContactService extends IService<CustomerContact> {}

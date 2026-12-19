@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.LuoWenProData;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface LuoWenProDataService extends IService<LuoWenProData> {
-}
+public interface LuoWenProDataService extends IService<LuoWenProData> {}

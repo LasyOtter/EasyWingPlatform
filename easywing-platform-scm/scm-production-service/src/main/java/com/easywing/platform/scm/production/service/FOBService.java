@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.FOB;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface FOBService extends IService<FOB> {
-}
+public interface FOBService extends IService<FOB> {}

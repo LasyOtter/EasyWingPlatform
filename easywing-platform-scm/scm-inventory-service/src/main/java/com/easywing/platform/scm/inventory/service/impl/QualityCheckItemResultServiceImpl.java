@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class QualityCheckItemResultServiceImpl extends ServiceImpl<QualityCheckItemResultMapper, QualityCheckItemResult> implements QualityCheckItemResultService {
+public class QualityCheckItemResultServiceImpl extends ServiceImpl<QualityCheckItemResultMapper, QualityCheckItemResult>
+        implements QualityCheckItemResultService {
 
     @Override
     public boolean save(QualityCheckItemResult e) {
@@ -31,7 +32,11 @@ public class QualityCheckItemResultServiceImpl extends ServiceImpl<QualityCheckI
     }
 
     private void validate(QualityCheckItemResult e) {
-        if (!StringUtils.hasText(e.getQualityCheckId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "qualityCheckId 不能为空"); }
-        if (!StringUtils.hasText(e.getQualityCheckItemId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "qualityCheckItemId 不能为空"); }
+        if (!StringUtils.hasText(e.getQualityCheckId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "qualityCheckId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getQualityCheckItemId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "qualityCheckItemId 不能为空");
+        }
     }
 }

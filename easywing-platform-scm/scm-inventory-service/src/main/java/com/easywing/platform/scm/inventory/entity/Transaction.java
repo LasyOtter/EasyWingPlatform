@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * Transaction 实体
  * <p>
@@ -49,6 +48,4 @@ public class Transaction extends ScmBaseEntity {
      */
     @TableField("SourceLineId")
     private String sourceLineId;
-
 }
-

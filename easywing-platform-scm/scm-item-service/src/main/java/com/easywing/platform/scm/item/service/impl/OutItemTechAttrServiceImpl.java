@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class OutItemTechAttrServiceImpl extends ServiceImpl<OutItemTechAttrMapper, OutItemTechAttr> implements OutItemTechAttrService {
-}
+public class OutItemTechAttrServiceImpl extends ServiceImpl<OutItemTechAttrMapper, OutItemTechAttr>
+        implements OutItemTechAttrService {}

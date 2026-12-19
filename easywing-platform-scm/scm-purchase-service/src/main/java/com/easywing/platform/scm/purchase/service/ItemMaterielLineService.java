@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.ItemMaterielLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemMaterielLineService extends IService<ItemMaterielLine> {
-}
+public interface ItemMaterielLineService extends IService<ItemMaterielLine> {}

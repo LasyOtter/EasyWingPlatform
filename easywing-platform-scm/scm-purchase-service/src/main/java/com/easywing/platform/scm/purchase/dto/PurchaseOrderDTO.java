@@ -2,10 +2,9 @@ package com.easywing.platform.scm.purchase.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
 import com.easywing.platform.scm.purchase.entity.MaterielHeader;
+import java.io.Serial;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.io.Serial;
 
 /**
  * PurchaseOrderDTO（API 文档 §13，数据库表 `PO_MaterielHeader`）

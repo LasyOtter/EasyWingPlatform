@@ -1,23 +1,22 @@
 package com.easywing.platform.scm.item;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.common.constant.ScmStatus;
 import com.easywing.platform.scm.item.entity.ItemSkc;
+import com.easywing.platform.scm.item.mapper.ItemTestFixtureMapper;
 import com.easywing.platform.scm.item.service.ItemSkcService;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 商品「设计 + 颜色」级联校验 端到端测试
@@ -36,8 +35,9 @@ class ItemSkcDesignColorE2ETest {
 
     @Autowired
     private ItemSkcService service;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private ItemTestFixtureMapper fixture;
 
     private static String uid() {
         return P + UUID.randomUUID().toString().replace("-", "");
@@ -47,7 +47,7 @@ class ItemSkcDesignColorE2ETest {
     @AfterEach
     void clean() {
         service.lambdaUpdate().likeRight(ItemSkc::getItemSkc, P).remove();
-        jdbc.update("DELETE FROM DS_DevBomHeader WHERE DsId LIKE ?", P + "%");
+        fixture.deleteDevBomHeadersByPrefix(P);
     }
 
     private ItemSkc base() {
@@ -61,10 +61,7 @@ class ItemSkcDesignColorE2ETest {
 
     /** 造一条开发 BOM 头（DsId + ColorId） */
     private void bomHeader(String dsId, String colorId) {
-        jdbc.update("""
-                INSERT INTO DS_DevBomHeader (HeadId, DsId, ColorId, BomStatus, Category)
-                VALUES (?, ?, ?, '大货', '齐色样')
-                """, uid(), dsId, colorId);
+        fixture.insertDevBomHeader(uid(), dsId, colorId);
     }
 
     @Test

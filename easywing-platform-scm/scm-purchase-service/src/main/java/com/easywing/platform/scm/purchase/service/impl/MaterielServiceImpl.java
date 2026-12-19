@@ -19,9 +19,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class MaterielServiceImpl
-        extends ServiceImpl<MaterielMapper, Materiel>
-        implements MaterielService {
+public class MaterielServiceImpl extends ServiceImpl<MaterielMapper, Materiel> implements MaterielService {
 
     @Override
     public boolean save(Materiel entity) {

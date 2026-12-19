@@ -17,8 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class AutoProduct1ServiceImpl
-        extends ServiceImpl<AutoProduct1Mapper, AutoProduct1>
+public class AutoProduct1ServiceImpl extends ServiceImpl<AutoProduct1Mapper, AutoProduct1>
         implements AutoProduct1Service {
 
     @Override

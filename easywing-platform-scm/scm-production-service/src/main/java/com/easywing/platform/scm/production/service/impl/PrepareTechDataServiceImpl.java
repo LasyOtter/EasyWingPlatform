@@ -13,8 +13,7 @@ import org.springframework.util.StringUtils;
  * PrepareTechData 服务实现
  */
 @Service
-public class PrepareTechDataServiceImpl
-        extends ServiceImpl<PrepareTechDataMapper, PrepareTechData>
+public class PrepareTechDataServiceImpl extends ServiceImpl<PrepareTechDataMapper, PrepareTechData>
         implements PrepareTechDataService {
 
     @Override

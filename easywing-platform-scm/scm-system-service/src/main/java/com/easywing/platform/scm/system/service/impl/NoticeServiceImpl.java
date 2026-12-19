@@ -8,11 +8,10 @@ import com.easywing.platform.scm.system.entity.NoticeViewLog;
 import com.easywing.platform.scm.system.mapper.NoticeMapper;
 import com.easywing.platform.scm.system.service.NoticeService;
 import com.easywing.platform.scm.system.service.NoticeViewLogService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 消息通知 服务实现（Task 89 消息通知 + Task 83 采购消息）
@@ -73,7 +72,8 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "通知已发布，无需重复发布");
         }
         LocalDateTime now = LocalDateTime.now();
-        lambdaUpdate().eq(Notice::getId, id)
+        lambdaUpdate()
+                .eq(Notice::getId, id)
                 .set(Notice::getIsPublish, true)
                 .set(Notice::getPublishDate, now)
                 .set(Notice::getPublishBy, StringUtils.hasText(user) ? user : "system")
@@ -101,7 +101,8 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "通知不存在: " + id);
         }
         String reader = StringUtils.hasText(user) ? user : "anonymous";
-        boolean logged = viewLogService.lambdaQuery()
+        boolean logged = viewLogService
+                .lambdaQuery()
                 .eq(NoticeViewLog::getNoticeId, id)
                 .eq(NoticeViewLog::getCreateBy, reader)
                 .exists();
@@ -111,7 +112,8 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             log.setCreateBy(reader);
             log.setCreateDate(LocalDateTime.now());
             viewLogService.save(log);
-            lambdaUpdate().eq(Notice::getId, id)
+            lambdaUpdate()
+                    .eq(Notice::getId, id)
                     .setSql("Pageview = Pageview + 1")
                     .update();
         }

@@ -13,9 +13,8 @@ import com.easywing.platform.scm.production.service.ReserveStorageHeaderService;
 import com.easywing.platform.scm.production.service.ReserveStorageLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 预留入库单 控制器
@@ -31,8 +30,7 @@ public class ReserveStorageHeaderController {
     private final ReserveStorageHeaderService service;
     private final ReserveStorageLineService lineService;
 
-    public ReserveStorageHeaderController(ReserveStorageHeaderService service,
-                                          ReserveStorageLineService lineService) {
+    public ReserveStorageHeaderController(ReserveStorageHeaderService service, ReserveStorageLineService lineService) {
         this.service = service;
         this.lineService = lineService;
     }
@@ -57,9 +55,8 @@ public class ReserveStorageHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "预留明细列表")
     public Result<List<ReserveStorageLine>> lines(@PathVariable String id) {
-        List<ReserveStorageLine> lines = lineService.lambdaQuery()
-                .eq(ReserveStorageLine::getHeadId, id)
-                .list();
+        List<ReserveStorageLine> lines =
+                lineService.lambdaQuery().eq(ReserveStorageLine::getHeadId, id).list();
         return Result.ok(lines);
     }
 
@@ -73,10 +70,8 @@ public class ReserveStorageHeaderController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<ReserveStorageHeader> update(@PathVariable String id,
-                                                @RequestBody ReserveStorageHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预留入库单不存在: " + id);
+    public Result<ReserveStorageHeader> update(@PathVariable String id, @RequestBody ReserveStorageHeader entity) {
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预留入库单不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -85,8 +80,7 @@ public class ReserveStorageHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预留入库单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "预留入库单不存在: " + id);
         lineService.lambdaUpdate().eq(ReserveStorageLine::getHeadId, id).remove();
         service.removeById(id);
         return Result.ok();

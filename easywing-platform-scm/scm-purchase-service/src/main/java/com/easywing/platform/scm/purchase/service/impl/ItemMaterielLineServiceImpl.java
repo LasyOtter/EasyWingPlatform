@@ -19,14 +19,12 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemMaterielLineServiceImpl
-        extends ServiceImpl<ItemMaterielLineMapper, ItemMaterielLine>
+public class ItemMaterielLineServiceImpl extends ServiceImpl<ItemMaterielLineMapper, ItemMaterielLine>
         implements ItemMaterielLineService {
 
     @Override
     public boolean save(ItemMaterielLine entity) {
-        if (!StringUtils.hasText(entity.getHeadId()))
-            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
+        if (!StringUtils.hasText(entity.getHeadId())) throw new BizException(ErrorCode.MISSING_PARAMETER, "headId必填");
         if (!StringUtils.hasText(entity.getItemSkcId()))
             throw new BizException(ErrorCode.MISSING_PARAMETER, "itemSkcId必填");
         if (entity.getQuantity() != null && entity.getQuantity() < 0)

@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.purchase.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
@@ -12,15 +14,12 @@ import com.easywing.platform.scm.purchase.mapper.MtrReceiveHeaderMapper;
 import com.easywing.platform.scm.purchase.mapper.StorageQualityCheckHeaderMapper;
 import com.easywing.platform.scm.purchase.service.StorageQualityCheckHeaderService;
 import com.easywing.platform.scm.purchase.service.StorageQualityCheckLineService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 采购质检单 服务实现（Task 52）
@@ -45,15 +44,17 @@ public class StorageQualityCheckHeaderServiceImpl
 
     /** 质检行判定值：通过/不通过 */
     public static final String CHECK_PASS = "PASS";
+
     public static final String CHECK_FAIL = "FAIL";
 
     private final StorageQualityCheckLineService lineService;
     private final MtrReceiveHeaderMapper mtrReceiveHeaderMapper;
     private final ProductionReturnClient returnClient;
 
-    public StorageQualityCheckHeaderServiceImpl(StorageQualityCheckLineService lineService,
-                                                MtrReceiveHeaderMapper mtrReceiveHeaderMapper,
-                                                ProductionReturnClient returnClient) {
+    public StorageQualityCheckHeaderServiceImpl(
+            StorageQualityCheckLineService lineService,
+            MtrReceiveHeaderMapper mtrReceiveHeaderMapper,
+            ProductionReturnClient returnClient) {
         this.lineService = lineService;
         this.mtrReceiveHeaderMapper = mtrReceiveHeaderMapper;
         this.returnClient = returnClient;
@@ -97,7 +98,8 @@ public class StorageQualityCheckHeaderServiceImpl
         if (!PENDING.equals(e.getAtt4())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "仅待质检(PENDING)状态可开始质检");
         }
-        lambdaUpdate().eq(StorageQualityCheckHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(StorageQualityCheckHeader::getHeadId, id)
                 .set(StorageQualityCheckHeader::getAtt4, CHECKING)
                 .update();
     }
@@ -108,30 +110,33 @@ public class StorageQualityCheckHeaderServiceImpl
         if (locked(e.getAtt4())) {
             throw new BizException(ErrorCode.RESOURCE_CONFLICT, "质检结果已提交");
         }
-        List<StorageQualityCheckLine> lines = lineService.lambdaQuery()
-                .eq(StorageQualityCheckLine::getHeadId, id).list();
+        List<StorageQualityCheckLine> lines = lineService
+                .lambdaQuery()
+                .eq(StorageQualityCheckLine::getHeadId, id)
+                .list();
         if (lines.isEmpty()) {
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "质检单无质检行，不可提交判定");
         }
         boolean hasFail = false;
         for (StorageQualityCheckLine line : lines) {
-            if (!CHECK_PASS.equals(line.getCheckStatus())
-                    && !CHECK_FAIL.equals(line.getCheckStatus())) {
-                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                        "质检行未完成判定: " + line.getMtrCodeId());
+            if (!CHECK_PASS.equals(line.getCheckStatus()) && !CHECK_FAIL.equals(line.getCheckStatus())) {
+                throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "质检行未完成判定: " + line.getMtrCodeId());
             }
             if (CHECK_FAIL.equals(line.getCheckStatus())) {
                 hasFail = true;
             }
         }
         String result = hasFail ? FAILED : PASSED;
-        lambdaUpdate().eq(StorageQualityCheckHeader::getHeadId, id)
+        lambdaUpdate()
+                .eq(StorageQualityCheckHeader::getHeadId, id)
                 .set(StorageQualityCheckHeader::getAtt4, result)
                 .update();
         // 回写收货单质检结果（收货单状态同样存 Att4）
-        mtrReceiveHeaderMapper.update(null, new LambdaUpdateWrapper<MtrReceiveHeader>()
-                .eq(MtrReceiveHeader::getHeadId, e.getPoMtrReceiveId())
-                .set(MtrReceiveHeader::getAtt4, result));
+        mtrReceiveHeaderMapper.update(
+                null,
+                new LambdaUpdateWrapper<MtrReceiveHeader>()
+                        .eq(MtrReceiveHeader::getHeadId, e.getPoMtrReceiveId())
+                        .set(MtrReceiveHeader::getAtt4, result));
         // 不合格自动触发退货申请（Feign 生产服务 /api/v1/returns，单号确定性保证幂等）
         if (hasFail) {
             Map<String, Object> ret = new HashMap<>();
@@ -140,8 +145,7 @@ public class StorageQualityCheckHeaderServiceImpl
             ret.put("remark", "质检不合格自动退货申请: " + id);
             var remote = returnClient.create(ret);
             if (!remote.isSuccess()) {
-                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                        "退货申请创建失败: " + remote.getMessage());
+                throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "退货申请创建失败: " + remote.getMessage());
             }
         }
     }

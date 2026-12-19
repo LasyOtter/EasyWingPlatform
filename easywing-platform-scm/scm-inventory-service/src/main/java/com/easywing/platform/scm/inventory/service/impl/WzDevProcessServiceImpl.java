@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class WzDevProcessServiceImpl extends ServiceImpl<WzDevProcessMapper, WzDevProcess> implements WzDevProcessService {
+public class WzDevProcessServiceImpl extends ServiceImpl<WzDevProcessMapper, WzDevProcess>
+        implements WzDevProcessService {
 
     @Override
     public boolean save(WzDevProcess e) {
@@ -31,9 +32,17 @@ public class WzDevProcessServiceImpl extends ServiceImpl<WzDevProcessMapper, WzD
     }
 
     private void validate(WzDevProcess e) {
-        if (!StringUtils.hasText(e.getDsId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空"); }
-        if (!StringUtils.hasText(e.getSupplierName())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "supplierName 不能为空"); }
-        if (e.getPoUnitPrice() != null && e.getPoUnitPrice() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "poUnitPrice 不能为负"); }
-        if (e.getWzStandardPrice() != null && e.getWzStandardPrice() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "wzStandardPrice 不能为负"); }
+        if (!StringUtils.hasText(e.getDsId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "dsId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getSupplierName())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "supplierName 不能为空");
+        }
+        if (e.getPoUnitPrice() != null && e.getPoUnitPrice() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "poUnitPrice 不能为负");
+        }
+        if (e.getWzStandardPrice() != null && e.getWzStandardPrice() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "wzStandardPrice 不能为负");
+        }
     }
 }

@@ -7,7 +7,6 @@ import com.easywing.platform.scm.inventory.entity.NewAdvance;
 import com.easywing.platform.scm.inventory.mapper.NewAdvanceMapper;
 import com.easywing.platform.scm.inventory.service.NewAdvanceService;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 /**
  * NewAdvance 服务实现（批量生成：req/nonNeg/uniq 校验 + 标准 CRUD）
@@ -31,7 +30,11 @@ public class NewAdvanceServiceImpl extends ServiceImpl<NewAdvanceMapper, NewAdva
     }
 
     private void validate(NewAdvance e) {
-        if (e.getNewDeliveryDate() == null) { throw new BizException(ErrorCode.MISSING_PARAMETER, "newDeliveryDate 不能为空"); }
-        if (e.getOrderQty() != null && e.getOrderQty() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "orderQty 不能为负"); }
+        if (e.getNewDeliveryDate() == null) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "newDeliveryDate 不能为空");
+        }
+        if (e.getOrderQty() != null && e.getOrderQty() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "orderQty 不能为负");
+        }
     }
 }

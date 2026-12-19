@@ -49,7 +49,8 @@ public class OutsideItemController {
     @GetMapping("/with-detail")
     @Operation(summary = "外部款号列表（关联回填款号/设计/尺码等，原 _Data 口径）")
     public Result<java.util.List<java.util.Map<String, Object>>> withDetail() {
-        return Result.ok(((com.easywing.platform.scm.item.service.impl.OutsideItemServiceImpl) service).listWithDetail());
+        return Result.ok(
+                ((com.easywing.platform.scm.item.service.impl.OutsideItemServiceImpl) service).listWithDetail());
     }
 
     @GetMapping("/{id}")

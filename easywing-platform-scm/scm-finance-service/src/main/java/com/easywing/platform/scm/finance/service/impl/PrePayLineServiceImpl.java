@@ -6,10 +6,9 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.finance.entity.PrePayLine;
 import com.easywing.platform.scm.finance.mapper.PrePayLineMapper;
 import com.easywing.platform.scm.finance.service.PrePayLineService;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.math.BigDecimal;
 
 /**
  * 预付款明细 服务实现
@@ -20,9 +19,7 @@ import java.math.BigDecimal;
  * @since 1.0.0
  */
 @Service
-public class PrePayLineServiceImpl
-        extends ServiceImpl<PrePayLineMapper, PrePayLine>
-        implements PrePayLineService {
+public class PrePayLineServiceImpl extends ServiceImpl<PrePayLineMapper, PrePayLine> implements PrePayLineService {
 
     @Override
     public boolean save(PrePayLine entity) {
@@ -43,8 +40,8 @@ public class PrePayLineServiceImpl
         if (e.getPrePayAmt() != null && e.getPrePayAmt().compareTo(BigDecimal.ZERO) < 0)
             throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "预付金额(PrePayAmt)不可为负");
         if (e.getPrePayPer() != null) {
-            if (e.getPrePayPer().compareTo(BigDecimal.ZERO) < 0 ||
-                e.getPrePayPer().compareTo(new BigDecimal("100")) > 0)
+            if (e.getPrePayPer().compareTo(BigDecimal.ZERO) < 0
+                    || e.getPrePayPer().compareTo(new BigDecimal("100")) > 0)
                 throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "预付比例(PrePayPer)须在0-100之间");
         }
     }

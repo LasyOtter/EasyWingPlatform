@@ -14,7 +14,11 @@ import org.springframework.web.bind.annotation.RequestParam;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-@FeignClient(contextId = "inventoryClient", name = "scm-inventory-service", url = "${scm.services.inventory-url}", fallbackFactory = InventoryClientFallbackFactory.class)
+@FeignClient(
+        contextId = "inventoryClient",
+        name = "scm-inventory-service",
+        url = "${scm.services.inventory-url}",
+        fallbackFactory = InventoryClientFallbackFactory.class)
 public interface InventoryClient {
 
     @GetMapping("/api/v1/inventory/stocks")

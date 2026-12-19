@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 库存管理 实体
  * <p>
@@ -43,6 +42,4 @@ public class Inventory extends ScmBaseEntity {
      */
     @TableField("Quantity")
     private Double quantity;
-
 }
-

@@ -10,11 +10,10 @@ import com.easywing.platform.scm.item.entity.ItemSkcPrice;
 import com.easywing.platform.scm.item.mapper.ItemSkcMapper;
 import com.easywing.platform.scm.item.service.ItemSkcPriceService;
 import com.easywing.platform.scm.item.service.ItemSkcService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 商品 SKC 服务实现
@@ -32,20 +31,21 @@ public class ItemSkcServiceImpl extends ServiceImpl<ItemSkcMapper, ItemSkc> impl
     private final com.easywing.platform.scm.item.client.PurchaseItemSkcRefClient purchaseRefClient;
     private final com.easywing.platform.scm.item.client.InventoryItemSkcRefClient inventoryRefClient;
     private final com.easywing.platform.scm.item.client.ProductionItemSkcRefClient productionRefClient;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final com.easywing.platform.scm.item.mapper.ItemLookupMapper lookupMapper;
 
-    public ItemSkcServiceImpl(ItemSkcPriceService priceService,
-                              com.easywing.platform.scm.item.client.SalesOrderClient salesOrderClient,
-                              com.easywing.platform.scm.item.client.PurchaseItemSkcRefClient purchaseRefClient,
-                              com.easywing.platform.scm.item.client.InventoryItemSkcRefClient inventoryRefClient,
-                              com.easywing.platform.scm.item.client.ProductionItemSkcRefClient productionRefClient,
-                              org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
+    public ItemSkcServiceImpl(
+            ItemSkcPriceService priceService,
+            com.easywing.platform.scm.item.client.SalesOrderClient salesOrderClient,
+            com.easywing.platform.scm.item.client.PurchaseItemSkcRefClient purchaseRefClient,
+            com.easywing.platform.scm.item.client.InventoryItemSkcRefClient inventoryRefClient,
+            com.easywing.platform.scm.item.client.ProductionItemSkcRefClient productionRefClient,
+            com.easywing.platform.scm.item.mapper.ItemLookupMapper lookupMapper) {
         this.priceService = priceService;
         this.salesOrderClient = salesOrderClient;
         this.purchaseRefClient = purchaseRefClient;
         this.inventoryRefClient = inventoryRefClient;
         this.productionRefClient = productionRefClient;
-        this.jdbcTemplate = jdbcTemplate;
+        this.lookupMapper = lookupMapper;
     }
 
     // ==================== 校验规则 ====================
@@ -127,19 +127,14 @@ public class ItemSkcServiceImpl extends ServiceImpl<ItemSkcMapper, ItemSkc> impl
         boolean hasDs = StringUtils.hasText(e.getDsId());
         boolean hasColor = StringUtils.hasText(e.getColorId());
         if (hasDs != hasColor) {
-            throw new BizException(ErrorCode.MISSING_PARAMETER,
-                    "设计(DsId)与颜色(ColorId)须同时维护");
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "设计(DsId)与颜色(ColorId)须同时维护");
         }
         if (!hasDs) {
             return;
         }
-        Integer n = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*) FROM DS_DevBomHeader
-                WHERE DsId = ? AND ColorId = ?
-                """, Integer.class, e.getDsId(), e.getColorId());
-        if (n == null || n == 0) {
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "所选颜色不属于该设计的开发 BOM，请先在设计端维护 BOM");
+        long n = lookupMapper.countDevBomByDesignColor(e.getDsId(), e.getColorId());
+        if (n == 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "所选颜色不属于该设计的开发 BOM，请先在设计端维护 BOM");
         }
     }
 
@@ -185,23 +180,26 @@ public class ItemSkcServiceImpl extends ServiceImpl<ItemSkcMapper, ItemSkc> impl
         long production = refCount("生产", () -> productionRefClient.count(itemSkcId));
         long total = purchase + inventory + production;
         if (total > 0) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    String.format("商品已被业务单据引用，禁止删除（采购 %d / 库存 %d / 生产 %d）",
-                            purchase, inventory, production));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED,
+                    String.format("商品已被业务单据引用，禁止删除（采购 %d / 库存 %d / 生产 %d）", purchase, inventory, production));
         }
     }
 
     /** 调用下游统计引用数；服务不可用时抛错（保守拒绝） */
-    private long refCount(String domain, java.util.function.Supplier<com.easywing.platform.scm.common.api.Result<java.util.Map<String, Object>>> call) {
+    private long refCount(
+            String domain,
+            java.util.function.Supplier<com.easywing.platform.scm.common.api.Result<java.util.Map<String, Object>>>
+                    call) {
         com.easywing.platform.scm.common.api.Result<java.util.Map<String, Object>> r;
         try {
             r = call.get();
         } catch (Exception ex) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    domain + "服务不可用，无法确认商品引用情况: " + ex.getMessage());
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, domain + "服务不可用，无法确认商品引用情况: " + ex.getMessage());
         }
         if (r == null || !r.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED,
                     domain + "服务不可用，无法确认商品引用情况: " + (r == null ? "无响应" : r.getMessage()));
         }
         Object v = r.getData() == null ? null : r.getData().get("count");
@@ -280,8 +278,7 @@ public class ItemSkcServiceImpl extends ServiceImpl<ItemSkcMapper, ItemSkc> impl
             // 下架：不允许存在未完成的销售订单（CANCELLED/COMPLETED 以外均视为未完成）
             long unfinished = unfinishedOrderCount(id);
             if (unfinished > 0) {
-                throw new BizException(ErrorCode.RESOURCE_CONFLICT,
-                        "该商品存在 " + unfinished + " 张未完成销售订单，不可下架");
+                throw new BizException(ErrorCode.RESOURCE_CONFLICT, "该商品存在 " + unfinished + " 张未完成销售订单，不可下架");
             }
         }
         e.setEnabled(enabled);
@@ -297,12 +294,11 @@ public class ItemSkcServiceImpl extends ServiceImpl<ItemSkcMapper, ItemSkc> impl
         try {
             r = salesOrderClient.unfinishedBySkc(itemSkcId);
         } catch (Exception ex) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "销售服务不可用，无法确认是否可下架: " + ex.getMessage());
+            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED, "销售服务不可用，无法确认是否可下架: " + ex.getMessage());
         }
         if (r == null || !r.isSuccess()) {
-            throw new BizException(ErrorCode.OPERATION_NOT_ALLOWED,
-                    "销售服务不可用，无法确认是否可下架: " + (r == null ? "无响应" : r.getMessage()));
+            throw new BizException(
+                    ErrorCode.OPERATION_NOT_ALLOWED, "销售服务不可用，无法确认是否可下架: " + (r == null ? "无响应" : r.getMessage()));
         }
         Object v = r.getData() == null ? null : r.getData().get("unfinishedCount");
         if (v instanceof Number n) {

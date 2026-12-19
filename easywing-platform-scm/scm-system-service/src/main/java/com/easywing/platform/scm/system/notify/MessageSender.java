@@ -1,7 +1,6 @@
 package com.easywing.platform.scm.system.notify;
 
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
-
 import java.util.Map;
 
 /**

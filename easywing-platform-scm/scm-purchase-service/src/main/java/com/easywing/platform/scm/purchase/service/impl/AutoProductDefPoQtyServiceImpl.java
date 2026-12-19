@@ -17,8 +17,7 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class AutoProductDefPoQtyServiceImpl
-        extends ServiceImpl<AutoProductDefPoQtyMapper, AutoProductDefPoQty>
+public class AutoProductDefPoQtyServiceImpl extends ServiceImpl<AutoProductDefPoQtyMapper, AutoProductDefPoQty>
         implements AutoProductDefPoQtyService {
 
     @Override

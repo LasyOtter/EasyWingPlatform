@@ -7,15 +7,14 @@ import com.easywing.platform.scm.inventory.mapper.InventoryMapper;
 import com.easywing.platform.scm.inventory.mapper.TransactionMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 库存分析 控制器（Task 65 库龄 / 66 呆滞 / 67 报表）
@@ -56,10 +55,11 @@ public class AnalyticsController {
                 continue;
             }
             long age = java.time.Duration.between(inv.getCreateDate(), now).toDays();
-            String key = age <= AGE_BOUNDS[0] ? "0-30天"
-                    : age <= AGE_BOUNDS[1] ? "31-60天"
-                    : age <= AGE_BOUNDS[2] ? "61-90天"
-                    : age <= AGE_BOUNDS[3] ? "91-180天" : "180天以上";
+            String key = age <= AGE_BOUNDS[0]
+                    ? "0-30天"
+                    : age <= AGE_BOUNDS[1]
+                            ? "31-60天"
+                            : age <= AGE_BOUNDS[2] ? "61-90天" : age <= AGE_BOUNDS[3] ? "91-180天" : "180天以上";
             AgeBucket b = buckets.get(key);
             buckets.put(key, new AgeBucket(key, b.totalQty() + inv.getQuantity(), b.skuCount() + 1));
         }
@@ -80,7 +80,8 @@ public class AnalyticsController {
     public Result<?> reports(@RequestParam(defaultValue = "detail") String type) {
         if ("summary".equals(type)) {
             Map<String, Double> summary = transactionMapper.selectList(null).stream()
-                    .collect(Collectors.groupingBy(Transaction::getTransactionType,
+                    .collect(Collectors.groupingBy(
+                            Transaction::getTransactionType,
                             Collectors.summingDouble(t -> t.getTransactionQty() == null ? 0 : t.getTransactionQty())));
             return Result.ok(summary);
         }
@@ -93,14 +94,23 @@ public class AnalyticsController {
     @Operation(summary = "库存分析总览（Task 93：总量/可用/SKU/冻结）")
     public Result<Map<String, Object>> inventoryOverview() {
         List<Inventory> all = inventoryMapper.selectList(null);
-        double totalQty = all.stream().mapToDouble(i -> i.getQuantity() == null ? 0 : i.getQuantity()).sum();
-        double frozenQty = all.stream().mapToDouble(i -> i.getAtt1() == null ? 0 : i.getAtt1()).sum();
+        double totalQty = all.stream()
+                .mapToDouble(i -> i.getQuantity() == null ? 0 : i.getQuantity())
+                .sum();
+        double frozenQty = all.stream()
+                .mapToDouble(i -> i.getAtt1() == null ? 0 : i.getAtt1())
+                .sum();
         return Result.ok(Map.of(
-                "totalQty", totalQty,
-                "availableQty", totalQty - frozenQty,
-                "frozenQty", frozenQty,
-                "skuCount", all.size(),
-                "generatedAt", LocalDateTime.now()));
+                "totalQty",
+                totalQty,
+                "availableQty",
+                totalQty - frozenQty,
+                "frozenQty",
+                frozenQty,
+                "skuCount",
+                all.size(),
+                "generatedAt",
+                LocalDateTime.now()));
     }
 
     @GetMapping("/inventory/aging")

@@ -1,5 +1,7 @@
 package com.easywing.platform.scm.sales.service.impl;
 
+import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.core.exception.ErrorCode;
@@ -8,13 +10,10 @@ import com.easywing.platform.scm.sales.entity.SoLine;
 import com.easywing.platform.scm.sales.mapper.SoHeaderMapper;
 import com.easywing.platform.scm.sales.mapper.SoLineMapper;
 import com.easywing.platform.scm.sales.service.SoLineService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
-
-import static com.easywing.platform.scm.common.constant.ScmStatus.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 销售订单明细 服务实现（Task 71）
@@ -27,8 +26,7 @@ import static com.easywing.platform.scm.common.constant.ScmStatus.*;
  * @since 1.0.0
  */
 @Service
-public class SoLineServiceImpl extends ServiceImpl<SoLineMapper, SoLine>
-        implements SoLineService {
+public class SoLineServiceImpl extends ServiceImpl<SoLineMapper, SoLine> implements SoLineService {
 
     private final SoHeaderMapper headerMapper;
 
@@ -96,8 +94,8 @@ public class SoLineServiceImpl extends ServiceImpl<SoLineMapper, SoLine>
             q.ne(SoLine::getLineId, e.getLineId());
         }
         if (q.exists()) {
-            throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                    "该订单下颜色+尺码组合已存在: " + e.getColorId() + "/" + e.getSizeId());
+            throw new BizException(
+                    ErrorCode.RESOURCE_ALREADY_EXISTS, "该订单下颜色+尺码组合已存在: " + e.getColorId() + "/" + e.getSizeId());
         }
     }
 
@@ -118,9 +116,12 @@ public class SoLineServiceImpl extends ServiceImpl<SoLineMapper, SoLine>
             return;
         }
         List<SoLine> lines = lambdaQuery().eq(SoLine::getHeadId, headId).list();
-        double totalQty = lines.stream().mapToDouble(l -> l.getQty() == null ? 0 : l.getQty()).sum();
+        double totalQty = lines.stream()
+                .mapToDouble(l -> l.getQty() == null ? 0 : l.getQty())
+                .sum();
         double totalAmount = lines.stream()
-                .mapToDouble(l -> l.getAmount() == null ? 0 : l.getAmount()).sum();
+                .mapToDouble(l -> l.getAmount() == null ? 0 : l.getAmount())
+                .sum();
         SoHeader header = new SoHeader();
         header.setHeadId(headId);
         header.setTotalQty(totalQty);

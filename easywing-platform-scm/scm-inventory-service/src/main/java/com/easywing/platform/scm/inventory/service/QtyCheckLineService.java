@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.QtyCheckLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface QtyCheckLineService extends IService<QtyCheckLine> {
-}
+public interface QtyCheckLineService extends IService<QtyCheckLine> {}

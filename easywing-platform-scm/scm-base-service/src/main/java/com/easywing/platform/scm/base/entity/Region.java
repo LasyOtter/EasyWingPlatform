@@ -6,7 +6,6 @@ import com.easywing.platform.scm.common.entity.ScmIntIdEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-
 /**
  * 地区字典 实体
  * <p>
@@ -73,6 +72,4 @@ public class Region extends ScmIntIdEntity {
      */
     @TableField("region_area")
     private String regionarea;
-
 }
-

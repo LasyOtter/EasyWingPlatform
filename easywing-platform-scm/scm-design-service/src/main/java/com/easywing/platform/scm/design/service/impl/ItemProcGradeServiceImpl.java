@@ -18,8 +18,7 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemProcGradeServiceImpl
-        extends ServiceImpl<ItemProcGradeMapper, ItemProcGrade>
+public class ItemProcGradeServiceImpl extends ServiceImpl<ItemProcGradeMapper, ItemProcGrade>
         implements ItemProcGradeService {
 
     @Override
@@ -35,8 +34,7 @@ public class ItemProcGradeServiceImpl
     @Override
     public boolean updateById(ItemProcGrade entity) {
         if (StringUtils.hasText(entity.getProcGrade())) {
-            if (entity.getProcGrade().isBlank())
-                throw new BizException(ErrorCode.MISSING_PARAMETER, "procGrade不可为空");
+            if (entity.getProcGrade().isBlank()) throw new BizException(ErrorCode.MISSING_PARAMETER, "procGrade不可为空");
             validateGradeUnique(entity.getProcGrade(), entity.getId());
         }
         if (entity.getHourlySalary() != null && entity.getHourlySalary() < 0)
@@ -50,7 +48,6 @@ public class ItemProcGradeServiceImpl
                 .eq(ItemProcGrade::getProcGrade, procGrade)
                 .ne(selfId != null, ItemProcGrade::getId, selfId)
                 .exists();
-        if (exists) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                "procGrade已存在: " + procGrade);
+        if (exists) throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS, "procGrade已存在: " + procGrade);
     }
 }

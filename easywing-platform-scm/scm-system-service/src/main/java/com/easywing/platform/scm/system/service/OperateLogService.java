@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.OperateLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface OperateLogService extends IService<OperateLog> {
-}
+public interface OperateLogService extends IService<OperateLog> {}

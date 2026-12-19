@@ -13,10 +13,9 @@ import com.easywing.platform.scm.production.service.AccidentOrderHeaderService;
 import com.easywing.platform.scm.production.service.AccidentOrderLineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * 事故单 控制器
@@ -53,8 +52,8 @@ public class AccidentOrderHeaderController {
     @GetMapping("/{id}/lines")
     @Operation(summary = "事故明细列表")
     public Result<List<AccidentOrderLine>> lines(@PathVariable String id) {
-        return Result.ok(lineService.lambdaQuery()
-                .eq(AccidentOrderLine::getHeadId, id).list());
+        return Result.ok(
+                lineService.lambdaQuery().eq(AccidentOrderLine::getHeadId, id).list());
     }
 
     @PostMapping
@@ -67,10 +66,8 @@ public class AccidentOrderHeaderController {
 
     @PutMapping("/{id}")
     @Operation(summary = "更新")
-    public Result<AccidentOrderHeader> update(@PathVariable String id,
-                                               @RequestBody AccidentOrderHeader entity) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "事故单不存在: " + id);
+    public Result<AccidentOrderHeader> update(@PathVariable String id, @RequestBody AccidentOrderHeader entity) {
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "事故单不存在: " + id);
         entity.setHeadId(id);
         service.updateById(entity);
         return Result.ok(entity);
@@ -79,8 +76,7 @@ public class AccidentOrderHeaderController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除")
     public Result<Void> delete(@PathVariable String id) {
-        if (service.getById(id) == null)
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "事故单不存在: " + id);
+        if (service.getById(id) == null) throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "事故单不存在: " + id);
         lineService.lambdaUpdate().eq(AccidentOrderLine::getHeadId, id).remove();
         service.removeById(id);
         return Result.ok();

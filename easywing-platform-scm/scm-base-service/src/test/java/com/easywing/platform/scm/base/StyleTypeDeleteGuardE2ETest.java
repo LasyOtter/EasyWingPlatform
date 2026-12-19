@@ -1,21 +1,5 @@
 package com.easywing.platform.scm.base;
 
-import com.easywing.platform.core.exception.BizException;
-import com.easywing.platform.scm.base.client.DesignClient;
-import com.easywing.platform.scm.base.entity.StyleType;
-import com.easywing.platform.scm.base.service.StyleTypeService;
-import com.easywing.platform.scm.common.api.Result;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-
-import java.util.Map;
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -24,6 +8,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+
+import com.easywing.platform.core.exception.BizException;
+import com.easywing.platform.scm.base.client.DesignClient;
+import com.easywing.platform.scm.base.entity.StyleType;
+import com.easywing.platform.scm.base.service.StyleTypeService;
+import com.easywing.platform.scm.common.api.Result;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 
 /**
  * 款式类型删除保护 端到端测试
@@ -53,8 +52,7 @@ class StyleTypeDeleteGuardE2ETest {
     void setUp() {
         clean();
         // 默认：无关联设计
-        when(designClient.listByStyleType(anyString(), anyLong(), anyLong()))
-                .thenReturn(Result.ok(Map.of("total", 0)));
+        when(designClient.listByStyleType(anyString(), anyLong(), anyLong())).thenReturn(Result.ok(Map.of("total", 0)));
     }
 
     @AfterEach
@@ -86,8 +84,7 @@ class StyleTypeDeleteGuardE2ETest {
     @DisplayName("存在关联设计档案时禁止删除")
     void blockWhenReferencedByDesign() {
         StyleType t = newType(uid(), null);
-        when(designClient.listByStyleType(anyString(), anyLong(), anyLong()))
-                .thenReturn(Result.ok(Map.of("total", 3)));
+        when(designClient.listByStyleType(anyString(), anyLong(), anyLong())).thenReturn(Result.ok(Map.of("total", 3)));
 
         BizException e = assertThrows(BizException.class, () -> service.removeById(t.getId()));
         assertTrue(e.getMessage().contains("关联设计档案"));
@@ -109,8 +106,7 @@ class StyleTypeDeleteGuardE2ETest {
     @DisplayName("设计服务不可用时降级放行（保持既有行为，避免跨服务故障阻断基础资料维护）")
     void degradeWhenDesignServiceDown() {
         StyleType t = newType(uid(), null);
-        when(designClient.listByStyleType(anyString(), anyLong(), anyLong()))
-                .thenReturn(Result.fail(503, "设计服务降级"));
+        when(designClient.listByStyleType(anyString(), anyLong(), anyLong())).thenReturn(Result.fail(503, "设计服务降级"));
 
         service.removeById(t.getId());
 
@@ -121,8 +117,7 @@ class StyleTypeDeleteGuardE2ETest {
     @DisplayName("删除保护不影响被引用分类的状态字段")
     void guardDoesNotMutateEntity() {
         StyleType t = newType(uid(), null);
-        when(designClient.listByStyleType(anyString(), anyLong(), anyLong()))
-                .thenReturn(Result.ok(Map.of("total", 1)));
+        when(designClient.listByStyleType(anyString(), anyLong(), anyLong())).thenReturn(Result.ok(Map.of("total", 1)));
 
         assertThrows(BizException.class, () -> service.removeById(t.getId()));
         StyleType after = service.getById(t.getId());

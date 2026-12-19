@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.MtrReceiveHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrReceiveHeaderService extends IService<MtrReceiveHeader> {
-}
+public interface MtrReceiveHeaderService extends IService<MtrReceiveHeader> {}

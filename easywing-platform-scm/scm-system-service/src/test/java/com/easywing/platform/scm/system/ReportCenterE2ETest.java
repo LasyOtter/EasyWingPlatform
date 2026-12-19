@@ -1,5 +1,11 @@
 package com.easywing.platform.scm.system;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.system.entity.MessageChannelConfig;
@@ -13,26 +19,17 @@ import com.easywing.platform.scm.system.mapper.NoticeMapper;
 import com.easywing.platform.scm.system.mapper.ReportScheduleMapper;
 import com.easywing.platform.scm.system.service.MessageChannelService;
 import com.easywing.platform.scm.system.service.ReportCenterService;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 报表模板中心 + 消息推送渠道 端到端测试（扩展需求 8/9）
@@ -51,14 +48,19 @@ class ReportCenterE2ETest {
 
     @Autowired
     private ReportCenterService reportCenter;
+
     @Autowired
     private MessageChannelService channelService;
+
     @Autowired
     private ReportScheduleMapper scheduleMapper;
+
     @Autowired
     private MessageChannelConfigMapper channelMapper;
+
     @Autowired
     private MessageSendLogMapper logMapper;
+
     @Autowired
     private NoticeMapper noticeMapper;
 
@@ -76,17 +78,19 @@ class ReportCenterE2ETest {
 
     @AfterEach
     void clean() {
-        scheduleMapper.delete(new LambdaQueryWrapper<ReportSchedule>()
-                .likeRight(ReportSchedule::getScheduleName, P));
-        reportCenter.lambdaUpdate().likeRight(ReportTemplate::getTemplateName, P).remove();
+        scheduleMapper.delete(new LambdaQueryWrapper<ReportSchedule>().likeRight(ReportSchedule::getScheduleName, P));
+        reportCenter
+                .lambdaUpdate()
+                .likeRight(ReportTemplate::getTemplateName, P)
+                .remove();
         channelMapper.delete(new LambdaQueryWrapper<MessageChannelConfig>()
                 .likeRight(MessageChannelConfig::getAccount, P)
-                .or().like(MessageChannelConfig::getAccount, "127.0.0.1:1")
-                .or().eq(MessageChannelConfig::getAccount, "not-a-webhook-url"));
-        logMapper.delete(new LambdaQueryWrapper<MessageSendLog>()
-                .likeRight(MessageSendLog::getReceiver, P));
-        noticeMapper.delete(new LambdaQueryWrapper<Notice>()
-                .likeRight(Notice::getNoticeTitle, P));
+                .or()
+                .like(MessageChannelConfig::getAccount, "127.0.0.1:1")
+                .or()
+                .eq(MessageChannelConfig::getAccount, "not-a-webhook-url"));
+        logMapper.delete(new LambdaQueryWrapper<MessageSendLog>().likeRight(MessageSendLog::getReceiver, P));
+        noticeMapper.delete(new LambdaQueryWrapper<Notice>().likeRight(Notice::getNoticeTitle, P));
     }
 
     /** 建一个启用态模板（含字段配置） */
@@ -188,8 +192,7 @@ class ReportCenterE2ETest {
         assertNotNull(logs.get(0).getMessageId());
 
         // 站内通知落 SYS_Notice
-        Long notices = noticeMapper.selectCount(new LambdaQueryWrapper<Notice>()
-                .likeRight(Notice::getNoticeTitle, P));
+        Long notices = noticeMapper.selectCount(new LambdaQueryWrapper<Notice>().likeRight(Notice::getNoticeTitle, P));
         assertTrue(notices != null && notices > 0, "站内应落 SYS_Notice");
 
         // 上次执行时间已更新
@@ -242,8 +245,7 @@ class ReportCenterE2ETest {
         assertTrue(((Number) r.get("contentLength")).intValue() > 0);
 
         reportCenter.disableTemplate(t.getId());
-        BizException e = assertThrows(BizException.class,
-                () -> reportCenter.triggerSchedule(saved.getId(), true));
+        BizException e = assertThrows(BizException.class, () -> reportCenter.triggerSchedule(saved.getId(), true));
         assertTrue(e.getMessage().contains("模板未启用"));
     }
 
@@ -284,23 +286,24 @@ class ReportCenterE2ETest {
     void nextRunCalculation() {
         LocalDateTime from = LocalDateTime.of(2026, 12, 12, 10, 0);
         // 日：今日 02:00 已过 → 次日 02:00
-        assertEquals(LocalDateTime.of(2026, 12, 13, 2, 0),
-                reportCenter.nextRun("DAILY", "{\"time\":\"02:00\"}", from));
+        assertEquals(LocalDateTime.of(2026, 12, 13, 2, 0), reportCenter.nextRun("DAILY", "{\"time\":\"02:00\"}", from));
         // 日：今日 18:00 未到 → 今日 18:00
-        assertEquals(LocalDateTime.of(2026, 12, 12, 18, 0),
-                reportCenter.nextRun("DAILY", "{\"time\":\"18:00\"}", from));
+        assertEquals(
+                LocalDateTime.of(2026, 12, 12, 18, 0), reportCenter.nextRun("DAILY", "{\"time\":\"18:00\"}", from));
         // 周：下个周一 09:00（2026-12-12 为周六）
-        assertEquals(LocalDateTime.of(2026, 12, 14, 9, 0),
+        assertEquals(
+                LocalDateTime.of(2026, 12, 14, 9, 0),
                 reportCenter.nextRun("WEEKLY", "{\"dayOfWeek\":\"MONDAY\",\"time\":\"09:00\"}", from));
         // 月：每月 15 日
-        assertEquals(LocalDateTime.of(2026, 12, 15, 8, 0),
+        assertEquals(
+                LocalDateTime.of(2026, 12, 15, 8, 0),
                 reportCenter.nextRun("MONTHLY", "{\"dayOfMonth\":15,\"time\":\"08:00\"}", from));
         // 一次性未来
-        assertEquals(LocalDateTime.of(2026, 12, 20, 9, 0),
+        assertEquals(
+                LocalDateTime.of(2026, 12, 20, 9, 0),
                 reportCenter.nextRun("ONCE", "{\"date\":\"2026-12-20\",\"time\":\"09:00\"}", from));
         // 一次性过去 → null
-        assertEquals(null,
-                reportCenter.nextRun("ONCE", "{\"date\":\"2026-12-01\",\"time\":\"09:00\"}", from));
+        assertEquals(null, reportCenter.nextRun("ONCE", "{\"date\":\"2026-12-01\",\"time\":\"09:00\"}", from));
     }
 
     // ---------------------------------------------------------------- 消息渠道
@@ -317,7 +320,9 @@ class ReportCenterE2ETest {
         // 脱敏
         Object masked = channelService.listChannels().stream()
                 .filter(x -> saved.getId().equals(x.get("id")))
-                .findFirst().orElseThrow().get("secretKey");
+                .findFirst()
+                .orElseThrow()
+                .get("secretKey");
         assertTrue(String.valueOf(masked).contains("****"), "密钥应脱敏");
         assertFalse(String.valueOf(masked).contains("ABCDEFG"));
 
@@ -332,8 +337,7 @@ class ReportCenterE2ETest {
         Map<String, Object> test = channelService.testChannel(saved.getId());
         assertEquals(false, test.get("success"), "虚构 SMTP 主机不可达，测试应失败");
         assertTrue(String.valueOf(test.get("reason")).contains("测试发送失败"));
-        BizException cannotEnable = assertThrows(BizException.class,
-                () -> channelService.enableChannel(saved.getId()));
+        BizException cannotEnable = assertThrows(BizException.class, () -> channelService.enableChannel(saved.getId()));
         assertTrue(cannotEnable.getMessage().contains("禁止启用"));
         assertEquals("DISABLED", channelMapper.selectById(saved.getId()).getStatus());
 
@@ -371,8 +375,7 @@ class ReportCenterE2ETest {
         sms.setAccount("http://127.0.0.1:1/send?phone={mobile}&msg={content}");
         sms.setSecretKey("SK-9999");
         MessageChannelConfig saved = channelService.saveChannel(sms);
-        BizException cannotEnable = assertThrows(BizException.class,
-                () -> channelService.enableChannel(saved.getId()));
+        BizException cannotEnable = assertThrows(BizException.class, () -> channelService.enableChannel(saved.getId()));
         assertTrue(cannotEnable.getMessage().contains("禁止启用"));
         assertEquals("DISABLED", channelMapper.selectById(saved.getId()).getStatus());
     }

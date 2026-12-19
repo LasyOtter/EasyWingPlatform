@@ -25,22 +25,20 @@ public interface ReportService {
      * @param mtrCodeId   物料编码 id（可选）
      * @param groupBy     维度：none/mtr/warehouse/day/month
      */
-    Map<String, Object> summary(LocalDate start, LocalDate end, String warehouseId,
-                                String mtrCodeId, String groupBy);
+    Map<String, Object> summary(LocalDate start, LocalDate end, String warehouseId, String mtrCodeId, String groupBy);
 
     /** 流水明细（期间/仓库/物料过滤，分页） */
-    Map<String, Object> detail(LocalDate start, LocalDate end, String warehouseId,
-                               String mtrCodeId, Integer page, Integer size);
+    Map<String, Object> detail(
+            LocalDate start, LocalDate end, String warehouseId, String mtrCodeId, Integer page, Integer size);
 
     /** 多维度统计（按物料/颜色/仓库/日/月聚合入库出库净额与现存） */
-    List<Map<String, Object>> dimension(LocalDate start, LocalDate end, String dimension,
-                                        String warehouseId);
+    List<Map<String, Object>> dimension(LocalDate start, LocalDate end, String dimension, String warehouseId);
 
     /**
      * 导出 CSV（UTF-8 BOM，Excel 可直接打开）。
      *
      * @param reportType summary/detail/dimension
      */
-    String exportCsv(String reportType, LocalDate start, LocalDate end, String warehouseId,
-                     String mtrCodeId, String groupBy);
+    String exportCsv(
+            String reportType, LocalDate start, LocalDate end, String warehouseId, String mtrCodeId, String groupBy);
 }

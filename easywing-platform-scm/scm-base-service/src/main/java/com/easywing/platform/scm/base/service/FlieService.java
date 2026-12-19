@@ -2,7 +2,6 @@ package com.easywing.platform.scm.base.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.easywing.platform.scm.base.entity.Flie;
-
 import java.util.List;
 
 /**

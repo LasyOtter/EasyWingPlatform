@@ -2,11 +2,10 @@ package com.easywing.platform.scm.base.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import lombok.Data;
-
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import lombok.Data;
 
 /**
  * OMS_BaseDateCycle 日期周期表（源 LBI.sllsky_dw.dbo.OMS_BaseDateCycle，本地只读副本，无主键）

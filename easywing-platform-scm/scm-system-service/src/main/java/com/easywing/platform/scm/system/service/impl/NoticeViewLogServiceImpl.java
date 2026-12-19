@@ -6,9 +6,8 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.system.entity.NoticeViewLog;
 import com.easywing.platform.scm.system.mapper.NoticeViewLogMapper;
 import com.easywing.platform.scm.system.service.NoticeViewLogService;
-import org.springframework.stereotype.Service;
-
 import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
 
 /**
  * 通知阅读日志 服务实现
@@ -19,7 +18,8 @@ import java.time.LocalDateTime;
  * @since 1.0.0
  */
 @Service
-public class NoticeViewLogServiceImpl extends ServiceImpl<NoticeViewLogMapper, NoticeViewLog> implements NoticeViewLogService {
+public class NoticeViewLogServiceImpl extends ServiceImpl<NoticeViewLogMapper, NoticeViewLog>
+        implements NoticeViewLogService {
 
     @Override
     public boolean save(NoticeViewLog e) {
@@ -29,8 +29,10 @@ public class NoticeViewLogServiceImpl extends ServiceImpl<NoticeViewLogMapper, N
         if (e.getCreateDate() == null) {
             e.setCreateDate(LocalDateTime.now());
         }
-        if (lambdaQuery().eq(NoticeViewLog::getNoticeId, e.getNoticeId())
-                .eq(NoticeViewLog::getCreateBy, e.getCreateBy()).exists()) {
+        if (lambdaQuery()
+                .eq(NoticeViewLog::getNoticeId, e.getNoticeId())
+                .eq(NoticeViewLog::getCreateBy, e.getCreateBy())
+                .exists()) {
             return false;
         }
         return super.save(e);

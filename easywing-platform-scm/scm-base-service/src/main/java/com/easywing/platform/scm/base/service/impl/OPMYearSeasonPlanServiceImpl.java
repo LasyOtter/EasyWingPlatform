@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class OPMYearSeasonPlanServiceImpl extends ServiceImpl<OPMYearSeasonPlanMapper, OPMYearSeasonPlan> implements OPMYearSeasonPlanService {
-}
+public class OPMYearSeasonPlanServiceImpl extends ServiceImpl<OPMYearSeasonPlanMapper, OPMYearSeasonPlan>
+        implements OPMYearSeasonPlanService {}

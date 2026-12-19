@@ -13,5 +13,5 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ToOmsProductHeaderServiceImpl extends ServiceImpl<ToOmsProductHeaderMapper, ToOmsProductHeader> implements ToOmsProductHeaderService {
-}
+public class ToOmsProductHeaderServiceImpl extends ServiceImpl<ToOmsProductHeaderMapper, ToOmsProductHeader>
+        implements ToOmsProductHeaderService {}

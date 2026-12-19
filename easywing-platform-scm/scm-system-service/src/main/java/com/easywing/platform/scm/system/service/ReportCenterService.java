@@ -3,7 +3,6 @@ package com.easywing.platform.scm.system.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.easywing.platform.scm.system.entity.ReportSchedule;
 import com.easywing.platform.scm.system.entity.ReportTemplate;
-
 import java.util.List;
 import java.util.Map;
 
@@ -20,10 +19,12 @@ public interface ReportCenterService extends IService<ReportTemplate> {
 
     /** 模板状态 */
     String TPL_DRAFT = "DRAFT";
+
     String TPL_ENABLED = "ENABLED";
     String TPL_DISABLED = "DISABLED";
     /** 任务状态 */
     String SCH_ENABLED = "ENABLED";
+
     String SCH_DISABLED = "DISABLED";
 
     ReportTemplate saveTemplate(ReportTemplate t);

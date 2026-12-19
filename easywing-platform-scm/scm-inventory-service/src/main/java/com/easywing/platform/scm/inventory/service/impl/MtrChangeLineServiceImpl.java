@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class MtrChangeLineServiceImpl extends ServiceImpl<MtrChangeLineMapper, MtrChangeLine> implements MtrChangeLineService {
+public class MtrChangeLineServiceImpl extends ServiceImpl<MtrChangeLineMapper, MtrChangeLine>
+        implements MtrChangeLineService {
 
     @Override
     public boolean save(MtrChangeLine e) {
@@ -31,7 +32,11 @@ public class MtrChangeLineServiceImpl extends ServiceImpl<MtrChangeLineMapper, M
     }
 
     private void validate(MtrChangeLine e) {
-        if (!StringUtils.hasText(e.getHeaderId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "headerId 不能为空"); }
-        if (!StringUtils.hasText(e.getOrderNum())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "orderNum 不能为空"); }
+        if (!StringUtils.hasText(e.getHeaderId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "headerId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getOrderNum())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "orderNum 不能为空");
+        }
     }
 }

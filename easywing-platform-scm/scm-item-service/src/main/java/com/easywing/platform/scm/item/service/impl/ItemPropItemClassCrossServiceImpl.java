@@ -19,7 +19,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class ItemPropItemClassCrossServiceImpl extends ServiceImpl<ItemPropItemClassCrossMapper, ItemPropItemClassCross> implements ItemPropItemClassCrossService {
+public class ItemPropItemClassCrossServiceImpl extends ServiceImpl<ItemPropItemClassCrossMapper, ItemPropItemClassCross>
+        implements ItemPropItemClassCrossService {
 
     @Override
     public boolean save(ItemPropItemClassCross entity) {
@@ -40,7 +41,7 @@ public class ItemPropItemClassCrossServiceImpl extends ServiceImpl<ItemPropItemC
         }
         LambdaQueryWrapper<ItemPropItemClassCross> q = new LambdaQueryWrapper<>();
         q.eq(ItemPropItemClassCross::getItemClass, e.getItemClass())
-         .eq(ItemPropItemClassCross::getItemPropId, e.getItemPropId());
+                .eq(ItemPropItemClassCross::getItemPropId, e.getItemPropId());
         if (StringUtils.hasText(e.getId())) {
             q.ne(ItemPropItemClassCross::getId, e.getId());
         }

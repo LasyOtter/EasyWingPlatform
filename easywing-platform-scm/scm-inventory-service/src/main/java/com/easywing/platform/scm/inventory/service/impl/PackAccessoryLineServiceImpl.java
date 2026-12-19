@@ -16,7 +16,8 @@ import org.springframework.util.StringUtils;
  * @since 1.0.0
  */
 @Service
-public class PackAccessoryLineServiceImpl extends ServiceImpl<PackAccessoryLineMapper, PackAccessoryLine> implements PackAccessoryLineService {
+public class PackAccessoryLineServiceImpl extends ServiceImpl<PackAccessoryLineMapper, PackAccessoryLine>
+        implements PackAccessoryLineService {
 
     @Override
     public boolean save(PackAccessoryLine e) {
@@ -31,8 +32,14 @@ public class PackAccessoryLineServiceImpl extends ServiceImpl<PackAccessoryLineM
     }
 
     private void validate(PackAccessoryLine e) {
-        if (!StringUtils.hasText(e.getHeadId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "headId 不能为空"); }
-        if (!StringUtils.hasText(e.getMtrCodeId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空"); }
-        if (e.getUseNum() != null && e.getUseNum() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "useNum 不能为负"); }
+        if (!StringUtils.hasText(e.getHeadId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "headId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getMtrCodeId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "mtrCodeId 不能为空");
+        }
+        if (e.getUseNum() != null && e.getUseNum() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "useNum 不能为负");
+        }
     }
 }

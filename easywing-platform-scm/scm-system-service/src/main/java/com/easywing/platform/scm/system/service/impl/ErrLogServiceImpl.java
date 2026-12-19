@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class ErrLogServiceImpl extends ServiceImpl<ErrLogMapper, ErrLog> implements ErrLogService {
-}
+public class ErrLogServiceImpl extends ServiceImpl<ErrLogMapper, ErrLog> implements ErrLogService {}

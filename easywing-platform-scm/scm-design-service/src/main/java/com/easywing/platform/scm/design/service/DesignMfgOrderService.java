@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.DesignMfgOrder;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface DesignMfgOrderService extends IService<DesignMfgOrder> {
-}
+public interface DesignMfgOrderService extends IService<DesignMfgOrder> {}

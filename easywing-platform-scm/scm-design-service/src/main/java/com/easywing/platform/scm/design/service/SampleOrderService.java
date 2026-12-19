@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.SampleOrder;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SampleOrderService extends IService<SampleOrder> {
-}
+public interface SampleOrderService extends IService<SampleOrder> {}

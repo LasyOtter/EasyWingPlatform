@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface AccountHeaderMapper extends BaseMapper<AccountHeader> {
-}
+public interface AccountHeaderMapper extends BaseMapper<AccountHeader> {}

@@ -8,10 +8,9 @@ import com.easywing.platform.scm.common.constant.ScmStatus;
 import com.easywing.platform.scm.purchase.entity.MaterielHeader;
 import com.easywing.platform.scm.purchase.mapper.MaterielHeaderMapper;
 import com.easywing.platform.scm.purchase.service.MaterielHeaderService;
+import java.io.Serializable;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.io.Serializable;
 
 /**
  * 物料采购订单 服务实现

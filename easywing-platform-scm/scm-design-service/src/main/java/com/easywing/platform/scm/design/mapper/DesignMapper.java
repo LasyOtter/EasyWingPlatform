@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface DesignMapper extends BaseMapper<Design> {
-}
+public interface DesignMapper extends BaseMapper<Design> {}

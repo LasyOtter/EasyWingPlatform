@@ -9,5 +9,4 @@ import com.easywing.platform.scm.production.entity.AccidentOrderHeader;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface AccidentOrderHeaderService extends IService<AccidentOrderHeader> {
-}
+public interface AccidentOrderHeaderService extends IService<AccidentOrderHeader> {}

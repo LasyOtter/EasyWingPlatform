@@ -13,5 +13,4 @@ import org.springframework.stereotype.Service;
  * @since 1.0.0
  */
 @Service
-public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> implements RegionService {
-}
+public class RegionServiceImpl extends ServiceImpl<RegionMapper, Region> implements RegionService {}

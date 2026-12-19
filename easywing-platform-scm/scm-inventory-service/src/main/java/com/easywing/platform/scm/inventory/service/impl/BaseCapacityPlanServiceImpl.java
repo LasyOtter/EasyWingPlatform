@@ -6,12 +6,11 @@ import com.easywing.platform.core.exception.ErrorCode;
 import com.easywing.platform.scm.inventory.entity.BaseCapacityPlan;
 import com.easywing.platform.scm.inventory.mapper.BaseCapacityPlanMapper;
 import com.easywing.platform.scm.inventory.service.BaseCapacityPlanService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 产能规划 服务实现（移植自原 {@code WARN/BaseCapacityPlanController}）
@@ -29,72 +28,85 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class BaseCapacityPlanServiceImpl extends ServiceImpl<BaseCapacityPlanMapper, BaseCapacityPlan> implements BaseCapacityPlanService {
+public class BaseCapacityPlanServiceImpl extends ServiceImpl<BaseCapacityPlanMapper, BaseCapacityPlan>
+        implements BaseCapacityPlanService {
 
     private static final int AUDIT_UNSTART_OR_BACK_0 = 0;
     private static final int AUDIT_BACK = 2;
 
-    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    private final com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper;
 
-    public BaseCapacityPlanServiceImpl(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
+    public BaseCapacityPlanServiceImpl(com.easywing.platform.scm.inventory.mapper.InventoryLookupMapper lookupMapper) {
+        this.lookupMapper = lookupMapper;
     }
 
     private void validateRequiredAndNonNegative(BaseCapacityPlan e) {
-        if (!StringUtils.hasText(e.getVdId())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空"); }
-        if (!StringUtils.hasText(e.getSeason())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "season 不能为空"); }
-        if (!StringUtils.hasText(e.getStyleType())) { throw new BizException(ErrorCode.MISSING_PARAMETER, "styleType 不能为空"); }
-        if (e.getMthCapacity() != null && e.getMthCapacity() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mthCapacity 不能为负"); }
-        if (e.getCapacityCoefficient() != null && e.getCapacityCoefficient() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "capacityCoefficient 不能为负"); }
-        if (e.getAllotPer() != null && e.getAllotPer() < 0) { throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "allotPer 不能为负"); }
+        if (!StringUtils.hasText(e.getVdId())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "vdId 不能为空");
+        }
+        if (!StringUtils.hasText(e.getSeason())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "season 不能为空");
+        }
+        if (!StringUtils.hasText(e.getStyleType())) {
+            throw new BizException(ErrorCode.MISSING_PARAMETER, "styleType 不能为空");
+        }
+        if (e.getMthCapacity() != null && e.getMthCapacity() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "mthCapacity 不能为负");
+        }
+        if (e.getCapacityCoefficient() != null && e.getCapacityCoefficient() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "capacityCoefficient 不能为负");
+        }
+        if (e.getAllotPer() != null && e.getAllotPer() < 0) {
+            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION, "allotPer 不能为负");
+        }
         if (e.getSeason() != null) {
             e.setSeason(e.getSeason().trim());
         }
     }
 
     private String vendorShortName(String vdId) {
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
-                "SELECT VdShortName FROM VD_Vendor WHERE Id = ?", vdId);
+        List<Map<String, Object>> rows = lookupMapper.selectVendorShortName(vdId);
         if (rows.isEmpty()) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND,
-                    String.format("工厂简称【%s】不存在！", vdId));
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, String.format("工厂简称【%s】不存在！", vdId));
         }
-        Object v = rows.get(0).get("VdShortName");
+        Map<String, Object> row = rows.get(0);
+        Object v = row.containsKey("VdShortName") ? row.get("VdShortName") : row.get("vdshortname");
         return v == null ? "" : String.valueOf(v);
     }
 
     private String styleTypeName(String styleTypeId) {
-        List<String> r = jdbcTemplate.queryForList(
-                "SELECT Name FROM BASE_StyleType WHERE Id = ?", String.class, styleTypeId);
+        List<String> r = lookupMapper.selectStyleTypeName(styleTypeId);
         return r.isEmpty() ? styleTypeId : r.get(0);
     }
 
     private void validateUniqueAndAllot(BaseCapacityPlan e, String selfId) {
-        List<Map<String, Object>> dup = jdbcTemplate.queryForList("""
-                SELECT Id FROM WARN_BaseCapacityPlan
-                WHERE VdId = ? AND Season = ? AND StyleType = ?
-                """, e.getVdId(), e.getSeason(), e.getStyleType());
+        List<Map<String, Object>> dup =
+                lookupMapper.selectCapacityPlanDuplicates(e.getVdId(), e.getSeason(), e.getStyleType());
         for (Map<String, Object> r : dup) {
             Object id = r.get("Id") != null ? r.get("Id") : r.get("id");
             if (selfId == null || !selfId.equals(String.valueOf(id))) {
-                throw new BizException(ErrorCode.RESOURCE_ALREADY_EXISTS,
-                        String.format("工厂【%s】，季节【%s】，品类【%s】已存在，不可重复添加！",
+                throw new BizException(
+                        ErrorCode.RESOURCE_ALREADY_EXISTS,
+                        String.format(
+                                "工厂【%s】，季节【%s】，品类【%s】已存在，不可重复添加！",
                                 vendorShortName(e.getVdId()), e.getSeason(), styleTypeName(e.getStyleType())));
             }
         }
 
         double allotPer = e.getAllotPer() == null ? 0d : e.getAllotPer();
-        Double existed = jdbcTemplate.queryForObject("""
-                SELECT SUM(IFNULL(AllotPer, 0)) FROM WARN_BaseCapacityPlan
-                WHERE Season = ? AND StyleType = ? AND (? IS NULL OR Id <> ?)
-                """, Double.class, e.getSeason(), e.getStyleType(), selfId, selfId);
+        Double existed = lookupMapper.selectOtherAllotPerSum(e.getSeason(), e.getStyleType(), selfId);
         double already = existed == null ? 0d : existed;
         if (already + allotPer > 100d) {
             double total = already + allotPer;
-            throw new BizException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    String.format("季节【%s】，品类【%s】，已填写分配占比【%s%%】，当前填写分配占比为【%s%%】，合计后总分配占比为【%s%%】，其分配占比总和不能超过100%%",
-                            e.getSeason(), styleTypeName(e.getStyleType()),
-                            fmtPct(already), fmtPct(allotPer), fmtPct(total)));
+            throw new BizException(
+                    ErrorCode.BUSINESS_RULE_VIOLATION,
+                    String.format(
+                            "季节【%s】，品类【%s】，已填写分配占比【%s%%】，当前填写分配占比为【%s%%】，合计后总分配占比为【%s%%】，其分配占比总和不能超过100%%",
+                            e.getSeason(),
+                            styleTypeName(e.getStyleType()),
+                            fmtPct(already),
+                            fmtPct(allotPer),
+                            fmtPct(total)));
         }
     }
 

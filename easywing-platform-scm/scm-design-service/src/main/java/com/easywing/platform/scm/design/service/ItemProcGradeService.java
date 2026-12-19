@@ -9,5 +9,4 @@ import com.easywing.platform.scm.design.entity.ItemProcGrade;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface ItemProcGradeService extends IService<ItemProcGrade> {
-}
+public interface ItemProcGradeService extends IService<ItemProcGrade> {}

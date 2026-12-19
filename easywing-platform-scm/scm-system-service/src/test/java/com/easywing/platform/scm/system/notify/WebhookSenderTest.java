@@ -1,15 +1,14 @@
 package com.easywing.platform.scm.system.notify;
 
-import com.easywing.platform.scm.system.entity.MessageChannelConfig;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.easywing.platform.scm.system.entity.MessageChannelConfig;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * 微信/钉钉 投递器单元测试（扩展需求 9）
@@ -73,8 +72,7 @@ class WebhookSenderTest {
         DingTalkMessageSender sender = new DingTalkMessageSender(poster, () -> 1700000000000L);
 
         MessageSender.SendOutcome r = sender.send(
-                config("DINGTALK", "https://oapi.dingtalk.com/robot/send?access_token=abc", null),
-                "group", "测试内容");
+                config("DINGTALK", "https://oapi.dingtalk.com/robot/send?access_token=abc", null), "group", "测试内容");
 
         assertTrue(r.success());
         assertTrue(poster.lastBody.contains("\"msgtype\":\"text\""));
@@ -90,8 +88,7 @@ class WebhookSenderTest {
         DingTalkMessageSender sender = new DingTalkMessageSender(poster, () -> ts);
 
         MessageSender.SendOutcome r = sender.send(
-                config("DINGTALK", "https://oapi.dingtalk.com/robot/send?access_token=abc", "SECxxxx"),
-                "group", "hi");
+                config("DINGTALK", "https://oapi.dingtalk.com/robot/send?access_token=abc", "SECxxxx"), "group", "hi");
 
         assertTrue(r.success());
         assertTrue(poster.lastUrl.contains("&timestamp=" + ts));
@@ -108,8 +105,7 @@ class WebhookSenderTest {
         DingTalkMessageSender sender = new DingTalkMessageSender(poster, () -> 1L);
 
         MessageSender.SendOutcome r = sender.send(
-                config("DINGTALK", "https://oapi.dingtalk.com/robot/send?access_token=abc", "SECxxxx"),
-                "group", "hi");
+                config("DINGTALK", "https://oapi.dingtalk.com/robot/send?access_token=abc", "SECxxxx"), "group", "hi");
 
         assertFalse(r.success());
         assertTrue(r.reason().contains("310000"));
@@ -139,8 +135,7 @@ class WebhookSenderTest {
         WeChatMessageSender sender = new WeChatMessageSender(poster);
 
         MessageSender.SendOutcome r = sender.send(
-                config("WECHAT", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc", null),
-                "group", "报表已生成");
+                config("WECHAT", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=abc", null), "group", "报表已生成");
 
         assertTrue(r.success());
         assertTrue(poster.lastBody.contains("\"msgtype\":\"text\""));
@@ -155,8 +150,7 @@ class WebhookSenderTest {
         WeChatMessageSender sender = new WeChatMessageSender(poster);
 
         MessageSender.SendOutcome r = sender.send(
-                config("WECHAT", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=bad", null),
-                "g", "x");
+                config("WECHAT", "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=bad", null), "g", "x");
 
         assertFalse(r.success());
         assertTrue(r.reason().contains("93000"));

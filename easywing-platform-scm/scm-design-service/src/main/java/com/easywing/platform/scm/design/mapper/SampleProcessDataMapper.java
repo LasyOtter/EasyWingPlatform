@@ -11,5 +11,4 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 1.0.0
  */
 @Mapper
-public interface SampleProcessDataMapper extends BaseMapper<SampleProcessData> {
-}
+public interface SampleProcessDataMapper extends BaseMapper<SampleProcessData> {}

@@ -9,5 +9,4 @@ import com.easywing.platform.scm.base.entity.MtrCalcUnit;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrCalcUnitService extends IService<MtrCalcUnit> {
-}
+public interface MtrCalcUnitService extends IService<MtrCalcUnit> {}

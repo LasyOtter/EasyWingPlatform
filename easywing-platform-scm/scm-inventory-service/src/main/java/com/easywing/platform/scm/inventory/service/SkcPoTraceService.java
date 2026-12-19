@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.SkcPoTrace;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface SkcPoTraceService extends IService<SkcPoTrace> {
-}
+public interface SkcPoTraceService extends IService<SkcPoTrace> {}

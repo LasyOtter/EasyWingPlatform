@@ -9,5 +9,4 @@ import com.easywing.platform.scm.purchase.entity.MtrReceiveLine;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface MtrReceiveLineService extends IService<MtrReceiveLine> {
-}
+public interface MtrReceiveLineService extends IService<MtrReceiveLine> {}

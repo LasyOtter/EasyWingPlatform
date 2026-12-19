@@ -4,6 +4,10 @@ import com.easywing.platform.scm.common.api.Result;
 import com.easywing.platform.scm.inventory.service.ReportEngineService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,11 +16,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
 
 /**
  * 通用报表引擎 控制器
@@ -53,12 +52,13 @@ public class ReportEngineController {
 
     @GetMapping("/{defCode}/data")
     @Operation(summary = "执行报表查询（分页）")
-    public Result<Map<String, Object>> data(@PathVariable String defCode,
-                                            @RequestParam Map<String, Object> params,
-                                            @RequestParam(defaultValue = "1") int page,
-                                            @RequestParam(defaultValue = "20") int size,
-                                            @RequestParam(required = false) String sortField,
-                                            @RequestParam(required = false) String sortOrder) {
+    public Result<Map<String, Object>> data(
+            @PathVariable String defCode,
+            @RequestParam Map<String, Object> params,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortOrder) {
         // 分页/排序参数从业务条件中剔除，避免被当作 SQL 参数
         params.remove("page");
         params.remove("size");
@@ -69,32 +69,32 @@ public class ReportEngineController {
 
     @GetMapping("/{defCode}/export")
     @Operation(summary = "导出报表 CSV（UTF-8 BOM）")
-    public ResponseEntity<byte[]> export(@PathVariable String defCode,
-                                         @RequestParam Map<String, Object> params,
-                                         @RequestParam(defaultValue = "50000") int maxRows) {
+    public ResponseEntity<byte[]> export(
+            @PathVariable String defCode,
+            @RequestParam Map<String, Object> params,
+            @RequestParam(defaultValue = "50000") int maxRows) {
         params.remove("maxRows");
         byte[] body = engine.exportCsv(defCode, params, maxRows);
         String filename = URLEncoder.encode(defCode + ".csv", StandardCharsets.UTF_8);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename*=UTF-8''" + filename)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + filename)
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .body(body);
     }
 
     @GetMapping("/{defCode}/export-excel")
     @Operation(summary = "导出报表 Excel（.xlsx）")
-    public ResponseEntity<byte[]> exportExcel(@PathVariable String defCode,
-                                              @RequestParam Map<String, Object> params,
-                                              @RequestParam(defaultValue = "50000") int maxRows) {
+    public ResponseEntity<byte[]> exportExcel(
+            @PathVariable String defCode,
+            @RequestParam Map<String, Object> params,
+            @RequestParam(defaultValue = "50000") int maxRows) {
         params.remove("maxRows");
         byte[] body = engine.exportExcel(defCode, params, maxRows);
         String filename = URLEncoder.encode(defCode + ".xlsx", StandardCharsets.UTF_8);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename*=UTF-8''" + filename)
-                .contentType(MediaType.parseMediaType(
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + filename)
+                .contentType(
+                        MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(body);
     }
 }

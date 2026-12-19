@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.Permission;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface PermissionService extends IService<Permission> {
-}
+public interface PermissionService extends IService<Permission> {}

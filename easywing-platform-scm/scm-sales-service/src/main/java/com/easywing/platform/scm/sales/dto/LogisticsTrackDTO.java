@@ -2,11 +2,10 @@ package com.easywing.platform.scm.sales.dto;
 
 import com.easywing.platform.scm.common.dto.BaseDTO;
 import com.easywing.platform.scm.sales.entity.LogisticsTrack;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-
 import java.io.Serial;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * LogisticsTrackDTO（API 文档 §13，数据库表 `LogisticsTrack`）

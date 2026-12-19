@@ -1,12 +1,11 @@
 package com.easywing.platform.scm.inventory.entity;
 
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.easywing.platform.scm.common.entity.ScmBaseEntity;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
 
 /**
  * SizeMateriel 实体
@@ -125,6 +124,4 @@ public class SizeMateriel extends ScmBaseEntity {
      */
     @TableField("Wastage")
     private Double wastage;
-
 }
-

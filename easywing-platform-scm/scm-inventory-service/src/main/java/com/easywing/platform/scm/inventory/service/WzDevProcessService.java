@@ -9,5 +9,4 @@ import com.easywing.platform.scm.inventory.entity.WzDevProcess;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface WzDevProcessService extends IService<WzDevProcess> {
-}
+public interface WzDevProcessService extends IService<WzDevProcess> {}

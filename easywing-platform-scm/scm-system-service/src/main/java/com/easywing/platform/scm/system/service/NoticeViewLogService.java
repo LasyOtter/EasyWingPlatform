@@ -9,5 +9,4 @@ import com.easywing.platform.scm.system.entity.NoticeViewLog;
  * @author EasyWing SCM Team
  * @since 1.0.0
  */
-public interface NoticeViewLogService extends IService<NoticeViewLog> {
-}
+public interface NoticeViewLogService extends IService<NoticeViewLog> {}

@@ -1,24 +1,23 @@
 package com.easywing.platform.scm.inventory;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.easywing.platform.core.exception.BizException;
 import com.easywing.platform.scm.inventory.controller.QualityCheckController;
 import com.easywing.platform.scm.inventory.entity.QualityCheck;
+import com.easywing.platform.scm.inventory.mapper.InventoryTestFixtureMapper;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 物料质检报告打印数据 端到端测试（原 {@code Print_QTReport}）。
@@ -32,8 +31,9 @@ class QualityCheckPrintDataE2ETest {
 
     @Autowired
     private QualityCheckController controller;
+
     @Autowired
-    private JdbcTemplate jdbc;
+    private InventoryTestFixtureMapper fixture;
 
     private String headId;
     private String item1Id;
@@ -46,9 +46,9 @@ class QualityCheckPrintDataE2ETest {
     @BeforeEach
     @AfterEach
     void clean() {
-        jdbc.update("DELETE FROM MTR_QualityCheckItemResult WHERE QualityCheckId LIKE ?", P + "%");
-        jdbc.update("DELETE FROM MTR_QualityCheckItem WHERE Id LIKE ?", P + "%");
-        jdbc.update("DELETE FROM MTR_QualityCheck WHERE Id LIKE ?", P + "%");
+        fixture.deleteQualityCheckItemResultsByPrefix(P);
+        fixture.deleteQualityCheckItemsByPrefix(P);
+        fixture.deleteQualityChecksByPrefix(P);
     }
 
     private void seed() {
@@ -56,32 +56,12 @@ class QualityCheckPrintDataE2ETest {
         item1Id = uid();
         item2Id = uid();
 
-        jdbc.update("""
-                INSERT INTO MTR_QualityCheck
-                  (Id, IsEnabled, VdMtrId, CheckCategory, ApplyDate, ResultDate,
-                   CheckEnt, MtrIngredient, KgPerMeter, MultipleJudge, CheckResult,
-                   CreateBy, CreateDate)
-                VALUES (?, ?, ?, '成分', NOW(), NULL, '测试实验室', '棉', 180.5,
-                        '送检中', '待判定', 'tester', NOW())
-                """, headId, 1, uid());
+        fixture.insertQualityCheck(headId, uid(), "成分");
+        fixture.insertQualityCheckItem(item2Id, headId, "缩水率", "水洗法", "≤3%", "物理", 2);
+        fixture.insertQualityCheckItem(item1Id, headId, "成分含量", "化学分析法", "棉≥95%", "成分", 1);
 
-        jdbc.update("""
-                INSERT INTO MTR_QualityCheckItem (Id, IsEnabled, RankNo, CheckItem, CheckMethod, CheckCategory, CheckStandard, CreateBy, CreateDate)
-                VALUES (?,?,2,'缩水率','水洗法','物理','≤3%','tester',NOW())
-                """, item2Id, 1);
-        jdbc.update("""
-                INSERT INTO MTR_QualityCheckItem (Id, IsEnabled, RankNo, CheckItem, CheckMethod, CheckCategory, CheckStandard, CreateBy, CreateDate)
-                VALUES (?,?,1,'成分含量','化学分析法','成分','棉≥95%','tester',NOW())
-                """, item1Id, 1);
-
-        jdbc.update("""
-                INSERT INTO MTR_QualityCheckItemResult (Id, QualityCheckId, QualityCheckItemId, CheckVaule, CheckResult, Remark, CreateBy, CreateDate)
-                VALUES (?, ?, ?, '2.8%', '合格', '第二项', 'tester', NOW())
-                """, uid(), headId, item2Id);
-        jdbc.update("""
-                INSERT INTO MTR_QualityCheckItemResult (Id, QualityCheckId, QualityCheckItemId, CheckVaule, CheckResult, Remark, CreateBy, CreateDate)
-                VALUES (?, ?, ?, '棉96%', '合格', '第一项', 'tester', NOW())
-                """, uid(), headId, item1Id);
+        fixture.insertQualityCheckItemResult(uid(), headId, item2Id, "2.8%", "合格", "第二项", "tester");
+        fixture.insertQualityCheckItemResult(uid(), headId, item1Id, "棉96%", "合格", "第一项", "tester");
     }
 
     private static Object ignoreCase(Map<?, ?> map, String key) {

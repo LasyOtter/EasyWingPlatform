@@ -11,11 +11,10 @@ import com.easywing.platform.scm.design.entity.DesignCollaboration;
 import com.easywing.platform.scm.design.mapper.DesignCollaborationMapper;
 import com.easywing.platform.scm.design.mapper.DesignMapper;
 import com.easywing.platform.scm.design.service.DesignCollaborationService;
-import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * 设计协同 服务实现（Task 30）
@@ -26,15 +25,13 @@ import java.util.Map;
  * @since 1.0.0
  */
 @Service
-public class DesignCollaborationServiceImpl
-        extends ServiceImpl<DesignCollaborationMapper, DesignCollaboration>
+public class DesignCollaborationServiceImpl extends ServiceImpl<DesignCollaborationMapper, DesignCollaboration>
         implements DesignCollaborationService {
 
     private final DesignMapper designMapper;
     private final SystemNoticeClient noticeClient;
 
-    public DesignCollaborationServiceImpl(DesignMapper designMapper,
-                                          SystemNoticeClient noticeClient) {
+    public DesignCollaborationServiceImpl(DesignMapper designMapper, SystemNoticeClient noticeClient) {
         this.designMapper = designMapper;
         this.noticeClient = noticeClient;
     }
@@ -66,8 +63,8 @@ public class DesignCollaborationServiceImpl
     }
 
     @Override
-    public DesignCollaboration reply(String parentId, String memberCode, String memberName,
-                                     String content, String mentionUser) {
+    public DesignCollaboration reply(
+            String parentId, String memberCode, String memberName, String content, String mentionUser) {
         if (!StringUtils.hasText(parentId)) {
             throw new BizException(ErrorCode.MISSING_PARAMETER, "被回复评论(ReplyToId)必填");
         }
@@ -96,7 +93,8 @@ public class DesignCollaborationServiceImpl
         if (exist == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "协同评论不存在: " + id);
         }
-        lambdaUpdate().eq(DesignCollaboration::getId, id)
+        lambdaUpdate()
+                .eq(DesignCollaboration::getId, id)
                 .set(DesignCollaboration::getIsRead, true)
                 .update();
     }
@@ -111,16 +109,18 @@ public class DesignCollaborationServiceImpl
         if (design != null && StringUtils.hasText(design.getDesignCode())) {
             designCode = design.getDesignCode();
         }
-        String brief = entity.getContent().length() > 50
-                ? entity.getContent().substring(0, 50) + "..."
-                : entity.getContent();
+        String brief =
+                entity.getContent().length() > 50 ? entity.getContent().substring(0, 50) + "..." : entity.getContent();
         try {
             Result<Object> created = noticeClient.create(Map.of(
-                    "noticeTitle", "设计协同@提醒",
-                    "noticeContent", "您在设计[" + designCode + "]的协同讨论中被@提及："
-                            + brief + "（成员 " + entity.getMentionUser() + "）",
-                    "publishBy", entity.getMemberCode() == null ? "system" : entity.getMemberCode()));
-            if (created != null && created.isSuccess()
+                    "noticeTitle",
+                    "设计协同@提醒",
+                    "noticeContent",
+                    "您在设计[" + designCode + "]的协同讨论中被@提及：" + brief + "（成员 " + entity.getMentionUser() + "）",
+                    "publishBy",
+                    entity.getMemberCode() == null ? "system" : entity.getMemberCode()));
+            if (created != null
+                    && created.isSuccess()
                     && created.getData() instanceof Map<?, ?> data
                     && data.get("id") != null) {
                 noticeClient.publish(data.get("id"));

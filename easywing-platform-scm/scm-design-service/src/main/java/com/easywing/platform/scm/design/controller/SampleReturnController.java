@@ -39,8 +39,8 @@ public class SampleReturnController {
 
     @GetMapping
     @Operation(summary = "列表（分页）")
-    public Result<PageResult<SampleReturn>> list(PageQuery query,
-                                       @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleId) {
+    public Result<PageResult<SampleReturn>> list(
+            PageQuery query, @org.springframework.web.bind.annotation.RequestParam(required = false) String sampleId) {
         LambdaQueryWrapper<SampleReturn> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(org.springframework.util.StringUtils.hasText(sampleId), SampleReturn::getSampleId, sampleId);
         wrapper.orderByDesc(SampleReturn::getCreateDate);
