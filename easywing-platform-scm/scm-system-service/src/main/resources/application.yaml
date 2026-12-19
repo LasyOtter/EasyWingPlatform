@@ -1,0 +1,70 @@
+server:
+  port: 8100
+  servlet.context-path: /system
+  shutdown: graceful
+
+spring:
+  application:
+    name: scm-system-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/scm?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      pool-name: SystemServiceHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+
+mybatis-plus:
+  mapper-scan: com.easywing.platform.scm.system.mapper
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+easywing:
+  data:
+    audit-enabled: false
+  security:
+    enabled: false
+
+scm:
+  services:
+    purchase-url: ${SCM_PURCHASE_URL:http://localhost:8140/purchase}
+    inventory-url: ${SCM_INVENTORY_URL:http://localhost:8150/inventory}
+    finance-url: ${SCM_FINANCE_URL:http://localhost:8170/finance}
+  # 邮件（SMTP）默认配置：⚠️ 以下 host/账号/授权码均为虚构占位值，接入真实邮件服务时用环境变量替换。
+  # 单个渠道可在 Msg_ChannelConfig.Att4 覆盖 host/port/ssl/from，账号与授权码取渠道 Account/SecretKey。
+  mail:
+    host: ${SCM_MAIL_HOST:smtp.example-mail.com}
+    port: ${SCM_MAIL_PORT:465}
+    ssl: ${SCM_MAIL_SSL:true}
+    from: ${SCM_MAIL_FROM:scm-noreply@example-mail.com}
+    username: ${SCM_MAIL_USERNAME:scm-noreply@example-mail.com}
+    password: ${SCM_MAIL_PASSWORD:PLACEHOLDER-AUTH-CODE}
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.easywing: DEBUG
+
+# 启用 OpenFeign + CircuitBreaker 集成（fallbackFactory 生效的前提；Spring Cloud 2023.0.1 默认关闭）
+spring.cloud.openfeign.circuitbreaker.enabled: true
+
+# Feign 客户端超时（避免下游宕机时长时间挂起；与 fallbackFactory 配合实现降级）
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 2000
+        read-timeout: 5000

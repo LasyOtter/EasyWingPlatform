@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-EasyWing Platform 是基于 Spring Boot 3.5 / Java 21 的企业级微服务框架，采用 Maven 多模块结构。包含自研框架层（framework + starters）、五个可运行服务（gateway / auth / system / ai / led）、示例服务（samples）以及 Vue 3 前端（easywing-ui）。
+EasyWing Platform 是基于 Spring Boot 3.5 / Java 21 的企业级微服务框架，采用 Maven 多模块结构。包含自研框架层（framework + starters）、可运行服务（gateway / auth / system / ai / led / aid，以及 SCM 的 9 个服务）、示例服务（samples）以及 Vue 3 前端（easywing-ui）。
 
 ## 常用命令
 
@@ -22,16 +22,17 @@ mvn -pl <module> -am install            # 只构建某模块及其依赖
 mvn test                                # 单元测试（surefire，匹配 **/*Test.java、**/*Tests.java）
 mvn test -Dtest=ClassName               # 单个测试类
 mvn test -Dtest=ClassName#method        # 单个测试方法
-mvn verify                              # 运行 failsafe 集成测试（*IT.java）
-mvn verify -Pintegration-test           # 贡献指南中提到的集成测试 profile
+mvn verify                              # 生命周期到 verify；failsafe 仅在父 POM 的 pluginManagement 声明，当前未实际启用
+# 注意：不存在 -Pintegration-test profile（CONTRIBUTING.md 中的说法已过时）
+# Windows/Git Bash 下 mvn 可能不在 PATH，用 H:/soft/apache-maven-3.9.16/bin/mvn 绝对路径
 ```
 
 ### 代码质量
 
 ```bash
 mvn spotless:apply                      # 自动格式化（Palantir Java Format，必须先 apply 再提交）
-mvn spotless:check                      # 格式化检查（CI 会跑）
-mvn checkstyle:check                    # 使用根目录 checkstyle.xml
+mvn spotless:check                      # 格式化检查（CI 会跑，阻断）
+mvn checkstyle:check                    # 使用根目录 checkstyle.xml（CI 中 continue-on-error）
 mvn com.github.spotbugs:spotbugs-maven-plugin:check
 ```
 
@@ -45,12 +46,14 @@ mvn spring-boot:run                     # 在对应模块目录下执行
 
 ```bash
 pnpm install
-pnpm dev            # 开发服务器（端口见 .env.* 的 VITE_APP_PORT，代理 /api 到后端 8080）
+pnpm dev            # 开发服务器（端口见 .env.* 的 VITE_APP_PORT，代理 /api 到网关 8080）
 pnpm lint / pnpm lint:fix
 pnpm type-check     # vue-tsc --noEmit
 pnpm test           # vitest run
 pnpm build          # 类型检查 + 生产构建
 ```
+
+SCM 页面还有 `/scm/design|purchase|inventory|base|item|system|sales|production|finance` 直连代理到 8100–8180。全站文案走 vue-i18n 词条（`src/locales/zh-CN.ts`，目前仅 `zh-CN` 一种语言，新增词条须同步该文件）；AI 聊天页的流式输出用 `src/api/ai/stream.ts` 的 `fetch` + `ReadableStream` 消费 SSE（axios 不支持浏览器流式响应体），`/chat/completions/stream` 本身不写库，发送后需同步会话消息列表。
 
 ### 基础设施
 
@@ -89,10 +92,12 @@ easywing-platform-starters/   场景启动器（每个 starter 一个 AutoConfig
 easywing-platform-gateway/     API 网关（Spring Cloud Gateway，WebFlux 响应式）
 easywing-platform-auth/        认证服务（RS256 JWT 签发/刷新/注销 + JWKS）
 easywing-platform-system/      系统管理服务（用户/角色/菜单/部门/岗位/字典/日志）
-easywing-platform-ai/          AI 服务（LangChain4j Agent/RAG/MCP/多模态）
+easywing-platform-ai/          AI 服务（LangChain4j Agent/RAG/MCP/多模态 + LibreChat 会话/分享/Agent 定义/Workspace）
 easywing-platform-led/         LED 显示服务（多厂商控制卡适配、节目下发、内码刷新）
+easywing-platform-aid/         AID 漫剧工坊（项目/资产/镜头/剧集/视觉设定 + FFmpeg 合成 + Redis Stream 任务队列）
+easywing-platform-scm/         供应链管理（9 个子服务共享 MySQL `scm` 库，自带 Result/错误码/审计约定，见下方专节）
 easywing-platform-samples/     示例：sample-user-service、sample-order-service
-easywing-ui/                   Vue 3 + Element Plus + Vite 前端
+easywing-ui/                   Vue 3 + Element Plus + Vite 前端（pnpm，含 vue-i18n）
 ```
 
 ### 自动配置机制
@@ -109,7 +114,7 @@ easywing-ui/                   Vue 3 + Element Plus + Vite 前端
 
 | 模块 | 配置前缀 | 默认 | 备注 |
 |------|----------|------|------|
-| starter-web | — | 始终生效 | 见下方「错误处理」的双实现说明 |
+| starter-web | — | 始终生效 | 由 `easywing-web` 提供唯一的全局异常处理器，见下方「异常处理器」 |
 | starter-otel / framework observability | `easywing.otel` | 开启 | `exporter.endpoint` 默认 `http://localhost:4317` |
 | starter-security-oauth2 | `easywing.oauth2` | 开启 | `JwtDecoder` 取自 `easywing.security.oauth2.jwt.jwk-set-uri` 或 `issuer-uri` |
 | framework security | `easywing.security` | 开启 | `public-paths` 放行清单；与 starter-security-oauth2 功能重叠，注意避免同时引入 |
@@ -121,14 +126,16 @@ easywing-ui/                   Vue 3 + Element Plus + Vite 前端
 | starter-gray | `easywing.gray` | **关闭** | 需显式 `enabled=true` |
 | starter-seata | `easywing.seata` | **关闭** | `matchIfMissing = false` |
 | starter-virtual-thread | `spring.threads.virtual` | 开启 | 注意前缀是 `spring.*` 而非 `easywing.*` |
-| starter-ai | `easywing.ai` | 开启 | 子开关 `easywing.ai.agent`（**默认关闭**）、`chat-model`、`embedding-model`、`rag`；`chat-model` 下按 `openai`/`deepseek`/`qwen`/`ollama` 的 `api-key`/`base-url` 条件创建 `ChatModel`。注意 `AiProperties` 的 `@ConfigurationProperties` 前缀是 `easywing.langchain4j`，与上面的条件注解前缀 `easywing.ai.*` **不一致**——条件装配读 `easywing.ai.*`，实际属性值读 `easywing.langchain4j.*` |
+| starter-ai | `easywing.ai` | 开启 | 子开关 `easywing.ai.agent`（**默认关闭**）、`chat-model`、`embedding-model`、`rag`；`chat-model` 下按 `openai`/`deepseek`/`qwen`/`ollama` 的 `api-key`/`base-url` 条件创建 `ChatModel`。`AiProperties` 前缀现为 `easywing.ai`（旧文档的 `easywing.langchain4j` 已过时） |
 | led 服务 | `easywing.led` | 开启 | `file-config-enabled` 控制是否加载 YAML 三层配置；`base-dir` 解析 SDK dll 相对路径。数据同时落库（`led_screen` 等三表，Flyway 管理） |
+| aid 服务 | `easywing.aid` | 开启 | `queue.type`（`redis-stream` 默认 / `local` 降级）、`ffmpeg.*`、`storage.*`、`data.tenant-enabled`（**默认关闭**，开启前需先接 JWT tenant_id → `TenantContext`）；详见下方 AID 专节 |
+| SCM 服务 | `easywing.security.enabled=false` + `easywing.data.audit-enabled=false` | 全放行 | SCM 各服务关闭平台 JWT 与蛇形审计填充，改用自带 `ScmSecurityConfig` / `ScmMetaObjectHandler`；详见下方 SCM 专节 |
 
 **新增 starter 检查清单**：① 建 `AutoConfiguration.imports`；② 类级 `@AutoConfiguration` + 条件注解；③ `@ConfigurationProperties` 类配合 `@EnableConfigurationProperties`；④ Bean 加 `@ConditionalOnMissingBean`；⑤ 在 BOM 中登记版本（如引入新依赖）。
 
 ### 请求处理与错误规范
 
-**端口**：Gateway `8080`、System `8083`、Auth `8085`、AI `8082`、LED `8084`、User 示例 `8081`。
+**端口**：Gateway `8080`、System `8083`、Auth `8085`、AI `8082`（`${AI_SERVER_PORT:8082}`）、LED `8084`、AID `8086`（`${AID_SERVER_PORT:8086}`）、User 示例 `8081`；SCM 九服务 `8100`–`8180`（见 SCM 专节）。网关已配置 `/api/v1/aid/**` → `aid-service` 路由。
 
 **统一错误格式**：所有服务返回 RFC 9457 Problem Details（`Content-Type: application/problem+json`），标准字段 `type`/`title`/`status`/`detail`/`instance`，扩展字段 `errorCode`/`timestamp`/`traceId`/`errors`。`type` 默认形如 `https://api.easywing.io/errors/<errorCode>`。
 
@@ -143,10 +150,10 @@ easywing-ui/                   Vue 3 + Element Plus + Vite 前端
 
 **异常处理器**（按服务选择）：
 - `easywing-web` 提供 `GlobalExceptionHandler`（`@RestControllerAdvice`），覆盖 `BizException`/`SystemException`/`ValidationException`、Spring Validation（`@Valid`/`BindException`/`ConstraintViolation`）、认证授权（`AuthenticationException`→401、`AccessDeniedException`→403）、Resilience4j（`RequestNotPermitted`→429 带 `Retry-After: 60`、`CallNotPermittedException`→503）、`ErrorResponseException` 与兜底 `Exception`。
-- `easywing-boot-starter-web` 内另有一个 `WebAutoConfiguration.GlobalExceptionHandler`（`@RestControllerAdvice`），是较早期实现（`type` 用 `easywing.io`、错误字段较简）。**引入 starter-web 会同时加载两者**，改动错误格式前先确认实际生效的处理器，避免只改一处。
+- `easywing-boot-starter-web` 的 `WebAutoConfiguration` 已移除早期重复的 `@RestControllerAdvice`（保留注释说明由 `easywing-web` 提供唯一处理器），改动错误格式时仍需全局搜索确认无第二实现。
 - AI 服务不依赖 `easywing-web`，自行实现 `AiGlobalExceptionHandler`（`web/` 包），字段与平台对齐。
-- Auth 服务有 `AuthExceptionHandler`（`exception/` 包），返回 `ProblemDetail` 但未带 `errorCode`/`traceId` 扩展字段。
-- Gateway（WebFlux）**没有** `ErrorWebExceptionHandler`，`RateLimitFilter` 直接写死 `{"error":"rate_limit_exceeded",...}` 纯文本 JSON，与 RFC 9457 不一致——如需统一，需要新增网关侧的响应式错误处理。
+- Auth 服务 `AuthExceptionHandler`（`exception/` 包）已改用 `Rfc9457ProblemDetail.builder()`，带 `errorCode`/`traceId`/`errors`。
+- Gateway（WebFlux）已有 `error/GatewayErrorWebExceptionHandler`（由 `GatewayAutoConfiguration` 装配）；`RateLimitFilter` 通过 `ProblemDetailSupport.writeTooManyRequests` 返回 RFC 9457 响应（errorCode=`RATE_LIMITED`、带 traceId），旧文档中“纯文本 JSON、无错误处理器”的说法已过时。
 
 **TraceId**：`easywing-observability` 的 `TraceIdFilter`（`Ordered.HIGHEST_PRECEDENCE + 10`）把 OTel TraceId 写入 MDC 与响应头 `X-Trace-Id`，异常处理器通过 MDC 取 `traceId`。网关侧由 `RequestIdFilter` 生成/透传 `X-Trace-Id`。
 
@@ -168,7 +175,43 @@ Auth 服务用 RS256 签发 JWT，暴露 `/.well-known/jwks.json`（`JwkSetContr
 
 ### AI 服务
 
-`easywing-platform-ai` 集成 LangChain4j，包结构按能力域划分（`agent/`、`tool/`、`skill/`、`rag/`、`multiagent/`、`mcp/`、`memory/`、`session/`、`multimodal/`、`sandbox/`、`cost/`、`provider/`、`websocket/`）。REST 入口集中在 `gateway/AiGatewayController`（`/api/v1/ai/**`），流式接口返回 `Flux`。Provider 通过 `AiProviderRegistry` 路由，配置属性见 `AiProperties` 与 `application-example.yml`。
+`easywing-platform-ai` 集成 LangChain4j，包结构按能力域划分（`agent/`、`agentdef/`、`workspace/`、`tool/`、`skill/`、`rag/`、`multiagent/`、`mcp/`、`memory/`、`session/`、`multimodal/`、`sandbox/`、`cost/`、`provider/`、`websocket/` 等）。REST 入口集中在 `gateway/AiGatewayController`（`/api/v1/ai/**`），流式接口返回 `Flux`/SSE；Provider 通过 `AiProviderRegistry` 路由，配置属性见 `AiProperties`（前缀 `easywing.ai`）与 `application-example.yml`。
+
+- **会话与分享**：`/sessions/**` 一组端点（列表/导出/搜索/分支/chat/share 等）；`ShareLinkService` 走 `ShareLinkStore`（`easywing.ai.share.storage-type=memory|redis`，默认关闭 `enabled=false`，限流 `rateLimitPerMinute`）。
+- **Agent 定义**：`agentdef/AgentDefinitionController`（`/api/v1/ai/agents`），需 `easywing.ai.agent-def.enabled=true`（默认开）；支持 `/share`、机器客户端 `admin/all` 与工具白名单，`AgentCaller` 统一 JWT 身份解析。存储由 `easywing.ai.agent-def.storage-type` 决定。
+- **Workspace（实验性）**：`workspace/WorkspaceController`（`/api/v1/ai/workspaces`），需 `easywing.ai.workspace.enabled=true`（**默认关闭**）；提供文件树/读写/`bash` 能力，`allowBash` 默认 false。Redis 存储实现 `RedisWorkspaceStore`，生产 profile 中 `share`/`workspace`/`agent-def`/`prompt` 的 `storage-type` 切为 `redis`。会话查询与 JWT 身份已按租户隔离，改动时保持 `TenantContext`/`SessionOwnership` 语义。
+- **WebSocket**：`/ws/agent` 由 `WebSocketTokenInterceptor` 在握手阶段独立校验（Spring Security 不拦截握手），执行链路已接入 Agent 定义。
+
+### AID 漫剧工坊服务
+
+`easywing-platform-aid` 是漫剧创作工坊，M0/M1 阶段骨架（数据模型 + CRUD + FFmpeg 合成 + 任务队列）；需求/预研文档在 `docs/AID漫剧工坊_*.md`。
+
+- **REST**：`/api/v1/aid/**` — `projects`、`episodes`、`visual-settings`（含 `/export`、`/import`）、`assets`（含 `/upload`、`/files/{fileName}`）、`shots`、`tasks`、`health`（public-paths 放行）；网关已配路由。
+- **数据**：Flyway 管理 6 张 `aid_*` 表（`V1__init_aid_schema.sql`）；MyBatis-Plus `assign_id` + 逻辑删除 `deleted`。
+- **任务队列**：`task/TaskQueueAutoConfiguration` 按 `easywing.aid.queue.type` 装配 `RedisStreamTaskQueue`（默认，需 `StringRedisTemplate`）或 `LocalTaskQueue`（无 Redis 降级，不跨实例/不持久化）。队列键默认 `aid:tasks`、组 `aid-workers`，含 reclaim/去重/max-len 配置。
+- **FFmpeg/存储**：`ffmpeg/FfmpegService`（时间线合成/配音对位/字幕烧录，需外部 `ffmpeg`/`ffprobe`，`AID_FFMPEG_*` 环境变量）；`storage/AssetStorageService` 默认本地磁盘 + 静态端点 `/api/v1/aid/assets/files`，生产换对象存储只需替换实现。
+- **多租户**：`easywing.aid.data.tenant-enabled` 默认 false；`TenantLineInnerInterceptor` 在无 `TenantContext` 时会退化为 `tenant_id = 0`，开启前必须先接 JWT tenant_id → TenantContext 的过滤器。
+
+### SCM 供应链管理服务
+
+`easywing-platform-scm` 是聚合模块（parent=`easywing-platform-parent`），含 `scm-common` + 9 个服务，**共享同一个 MySQL 库 `scm`**（9 服务通过不同 context-path 区分）。根 `pom.xml:87` 登记；SCM 依赖版本只在 SCM 根 POM 的 dependencyManagement 声明，未进 BOM。
+
+| 服务 | 端口 | context-path | 域 |
+|---|---:|---|---|
+| scm-system-service | 8100 | `/system` | 成员/日志/报表/工作流/消息渠道 |
+| scm-base-service | 8110 | `/base` | 字典/款式类型/地区/周日历 |
+| scm-item-service | 8120 | `/item` | 商品/SKC/条码/合格证 |
+| scm-design-service | 8130 | `/design` | 设计档案/BOM/工艺/样衣 |
+| scm-purchase-service | 8140 | `/purchase` | 供应商/采购单/询价 |
+| scm-inventory-service | 8150 | `/inventory` | 库存/PDA/报表引擎 |
+| scm-production-service | 8160 | `/production` | 生产跟单/送货/送检 |
+| scm-finance-service | 8170 | `/finance` | 结算/付款/OMS-POS |
+| scm-sales-service | 8180 | `/sales` | 销售订单/物流/售后 |
+
+- **平台约定例外（改动前必读）**：`scm-common` 自带 `api.Result`（`{code,message,data}`，HTTP 风格整型 code）、`PageQuery`/`PageResult`、`constant/ScmErrorCode`（含 503 降级码）；`ScmExceptionHandler` 用 `@Order(HIGHEST_PRECEDENCE)` 覆盖平台 RFC 9457 处理器；各服务设 `easywing.data.audit-enabled=false`，审计列（PascalCase + Att1~6/Remark）由 `ScmMetaObjectHandler` 填充；`easywing.security.enabled=false` 时 `ScmSecurityConfig` 全放行，`HeaderAuthenticationFilter` 把网关 `X-User-Id`/`Roles`/`Permissions` 转成 Authentication。新增实体沿用 `ScmBaseEntity`（GUID）/`ScmIntIdEntity`（INT），字段逐列 `@TableField("PascalCase")`。
+- **账号与隔离**：账号统一到平台 `maku_boot.sys_user`（SCM 只维护 `scm_*` 业务列）；`VdScopeResolver` 读 `sys_user.scm_vd_id` 做供应商数据隔离（表名 `scm.user.table` 可配），写操作必须 `assertOwnedByCurrentVd` 防越权。SMTP/OMS/POS 均为占位配置，靠 `SCM_MAIL_*`、`SCM_INTEGRATION_OMS_URL`、`SCM_INTEGRATION_POS_URL` 环境变量替换。
+- **迁移脚本**：`sql/migrate/` 从 SQL Server `sskscm` 迁到 MySQL `scm`。`bash run_migration_window.sh --dry-run` 只导出；无参则 `run_migration.py`（导出→编码探测→UTF-8→分批 INSERT→回填款式类型→`SYS_Member`→`sys_user` 映射）后跑 `verify.py`。凭据 `SCM_MYSQL_USER`/`SCM_MYSQL_PASSWORD`。**前置条件**：原库停写、新库数据已备份、`sys_user.username` 有唯一索引；正式窗口需停 9 个服务或切只读。迁移工具细节与踩坑见 `easywing-platform-scm/sql/migrate/README.md`。
+- **注意**：约 220 张表仍是仅表名骨架；SCM 服务 URL 要带 `/<context-path>` 前缀（README 中的 curl 示例缺前缀，照抄会 404）。
 
 ### LED 显示服务
 
@@ -197,9 +240,16 @@ Auth 服务用 RS256 签发 JWT，暴露 `/.well-known/jwks.json`（`JwkSetContr
 
 Conventional Commits：`<type>(<scope>): <subject>`。type 取 `feat|fix|docs|style|refactor|perf|test|chore|deps`，破坏性变更在 type 后加 `!`。提交前确保 `mvn spotless:apply` 与测试通过。
 
+## 文档与部署入口
+
+- `llms.txt` 是面向 LLM 的项目速查（模块/SCM/编码规范摘录），与 `README.md`、`CLAUDE.md` 并列维护。
+- `docs/Java开发手册(黄山版).pdf` 是编码规约来源；`llms.txt` 摘录了高频规约。`docs/` 下多数业务 PRD 属于外部项目（LED/漫剧/LibreChat/麦田），不是平台自身规范，见 `docs/README.md` 的「非本项目文档」。
+- Helm Chart 在 `helm/easywing-platform/`（入口 `values.yaml`、`templates/`，含 AI/Auth/Gateway/LED/System/MySQL/Nacos/Redis/Ingress），部署指南见 `docs/EasyWingPlatform_部署指南.md` 与 `docs/DEPLOYMENT_CHECKLIST.md`。
+- CI（`.github/workflows/`）：`build.yml` 跑 Maven 构建+测试、UI lint/type-check/test/build、Native 检查；`code-quality.yml` 跑 Spotless（阻断）、Checkstyle/SpotBugs/Sonar（continue-on-error）。
+
 ## 注意事项
 
 - `AGENTS.md` 当前内容为外部记忆上下文快照，非项目规则来源；以本文件与 `README.md` 为准。
 - 根 `docker-compose.yml` 会构建并启动全部服务，本地开发若只需基础设施可用 `easywing-platform-samples/docker-compose.yml`。
 - MySQL 初始化脚本位于 `docker/mysql/init/`（挂载为 `/docker-entrypoint-initdb.d`），仅在数据卷首次创建时执行，只建库授权，表结构交给各服务 Flyway。
-- 密钥/生产配置通过环境变量注入（如 `NACOS_AUTH_TOKEN`、`OPENAI_API_KEY`、`ADMIN_PASSWORD`），不要把默认凭据提交到仓库。
+- 密钥/生产配置通过环境变量注入（如 `NACOS_AUTH_TOKEN`、`OPENAI_API_KEY`、`ADMIN_PASSWORD`、`SCM_MYSQL_PASSWORD`），不要把默认凭据提交到仓库。

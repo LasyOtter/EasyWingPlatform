@@ -1,0 +1,50 @@
+package com.easywing.platform.scm.design.client;
+
+import com.easywing.platform.scm.common.api.Result;
+import com.easywing.platform.scm.common.constant.ScmErrorCode;
+import java.util.Map;
+import org.springframework.cloud.openfeign.FallbackFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * 系统服务工作流客户端降级工厂
+ * <p>
+ * 系统服务不可用时返回 503；调用方 WorkflowController 的 passThrough 在 {@code isSuccess()=false} 时抛 BizException。
+ *
+ * @author EasyWing SCM Team
+ * @since 1.0.0
+ */
+@Component
+public class SystemWorkflowClientFallbackFactory implements FallbackFactory<SystemWorkflowClient> {
+
+    @Override
+    public SystemWorkflowClient create(Throwable cause) {
+        String msg = "系统服务降级: " + (cause == null ? "未知" : cause.getClass().getSimpleName());
+        return new SystemWorkflowClient() {
+            @Override
+            public Result<Object> detail(String id) {
+                return Result.fail(ScmErrorCode.SERVICE_UNAVAILABLE, msg);
+            }
+
+            @Override
+            public Result<Object> approve(String id, Map<String, Object> request) {
+                return Result.fail(ScmErrorCode.SERVICE_UNAVAILABLE, msg);
+            }
+
+            @Override
+            public Result<Object> audits(String id) {
+                return Result.fail(ScmErrorCode.SERVICE_UNAVAILABLE, msg);
+            }
+
+            @Override
+            public Result<Object> createInstance(Map<String, Object> request) {
+                return Result.fail(ScmErrorCode.SERVICE_UNAVAILABLE, msg);
+            }
+
+            @Override
+            public Result<Object> approveBsn(String bsnId, Map<String, Object> request) {
+                return Result.fail(ScmErrorCode.SERVICE_UNAVAILABLE, msg);
+            }
+        };
+    }
+}

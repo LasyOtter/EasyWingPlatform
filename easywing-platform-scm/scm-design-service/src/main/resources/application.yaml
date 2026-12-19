@@ -1,0 +1,60 @@
+server:
+  port: 8130
+  servlet.context-path: /design
+  shutdown: graceful
+
+spring:
+  application:
+    name: scm-design-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/scm?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      pool-name: DesignServiceHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+
+mybatis-plus:
+  mapper-scan: com.easywing.platform.scm.design.mapper
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+easywing:
+  data:
+    audit-enabled: false
+  security:
+    enabled: false
+
+scm:
+  services:
+    system-url: ${SCM_SYSTEM_URL:http://localhost:8100/system}
+    base-url: ${SCM_BASE_URL:http://localhost:8110/base}
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.easywing: DEBUG
+
+# 启用 OpenFeign + CircuitBreaker 集成（fallbackFactory 生效的前提；Spring Cloud 2023.0.1 默认关闭）
+spring.cloud.openfeign.circuitbreaker.enabled: true
+
+# Feign 客户端超时（避免下游宕机时长时间挂起；与 fallbackFactory 配合实现降级）
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 2000
+        read-timeout: 5000

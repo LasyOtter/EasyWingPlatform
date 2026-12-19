@@ -1,0 +1,62 @@
+server:
+  port: 8120
+  servlet.context-path: /item
+  shutdown: graceful
+
+spring:
+  application:
+    name: scm-item-service
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/scm?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      pool-name: ItemServiceHikariCP
+      max-lifetime: 1800000
+      connection-timeout: 30000
+
+mybatis-plus:
+  mapper-scan: com.easywing.platform.scm.item.mapper
+  configuration:
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+easywing:
+  data:
+    audit-enabled: false
+  security:
+    enabled: false
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.easywing: DEBUG
+
+# 跨服务地址（下架校验调用销售服务）
+scm:
+  services:
+    sales-url: ${SCM_SALES_URL:http://localhost:8180/sales}
+    purchase-url: ${SCM_PURCHASE_URL:http://localhost:8140/purchase}
+    inventory-url: ${SCM_INVENTORY_URL:http://localhost:8150/inventory}
+    production-url: ${SCM_PRODUCTION_URL:http://localhost:8160/production}
+
+# 启用 OpenFeign + CircuitBreaker 集成（fallbackFactory 生效的前提）
+spring.cloud.openfeign.circuitbreaker.enabled: true
+
+feign:
+  client:
+    config:
+      default:
+        connect-timeout: 2000
+        read-timeout: 5000
